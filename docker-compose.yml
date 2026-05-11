@@ -34,13 +34,18 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_BASE: http://localhost:8000
     container_name: crystal_os_frontend
-    environment:
-      - VITE_API_BASE=http://localhost:8000
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
