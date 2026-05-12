@@ -1,5 +1,5 @@
 import { ActionIcon, Tooltip, useMantineColorScheme, useComputedColorScheme } from '@mantine/core'
-import { MoonIcon, SunIcon } from '../icons'
+import { IconMoon, IconSun } from '@tabler/icons-react'
 import styles from './ThemeToggle.module.css'
 
 export default function ThemeToggle() {
@@ -19,7 +19,7 @@ export default function ThemeToggle() {
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         onClick={toggleTheme}
       >
-        {isDark ? <SunIcon /> : <MoonIcon />}
+        {isDark ? <IconSun size={18} stroke={1.8} /> : <IconMoon size={18} stroke={1.8} />}
       </ActionIcon>
     </Tooltip>
   )

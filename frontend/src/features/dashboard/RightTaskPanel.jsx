@@ -1,5 +1,5 @@
 import { Button, Group, Paper, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
-import { ChevronDownIcon, ChevronRightIcon, FileIcon } from '../../components/icons'
+import { IconChevronDown, IconChevronRight, IconFileText } from '@tabler/icons-react'
 import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
 import { taskGroups } from './dashboardMockData'
 import styles from './RightTaskPanel.module.css'
@@ -8,7 +8,7 @@ function TaskItem({ task }) {
   return (
     <UnstyledButton className={styles.taskItem}>
       <ThemeIcon className={styles.taskIcon} variant="light">
-        <FileIcon size={16} />
+        <IconFileText size={16} stroke={1.8} />
       </ThemeIcon>
       <Stack className={styles.taskCopy} gap={2}>
         <Text className={styles.taskTitle}>{task.title}</Text>
@@ -30,7 +30,7 @@ function TaskGroup({ group }) {
       <Stack className={styles.taskList}>
         {group.tasks.map((task) => <TaskItem task={task} key={task.id} />)}
       </Stack>
-      <Button className={styles.groupFooter} variant="subtle" rightSection={<ChevronRightIcon size={14} />}>
+      <Button className={styles.groupFooter} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
         查看全部 ({group.count})
       </Button>
     </Stack>
@@ -57,7 +57,7 @@ export default function RightTaskPanel({ loading = false }) {
         <Text component="h2" className={styles.headerTitle}>
           待我处理 <Text component="span" className={styles.headerCount}>(15)</Text>
         </Text>
-        <Button className={styles.filterButton} variant="subtle" rightSection={<ChevronDownIcon size={14} />}>
+        <Button className={styles.filterButton} variant="subtle" rightSection={<IconChevronDown size={14} stroke={1.8} />}>
           全部
         </Button>
       </Group>

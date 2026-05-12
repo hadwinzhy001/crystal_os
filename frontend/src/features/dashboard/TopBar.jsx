@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Button, Group, Indicator, Kbd, Stack, Text, TextInput, Title } from '@mantine/core'
-import { BellIcon, ChevronDownIcon, PlusIcon, SearchIcon } from '../../components/icons'
+import { IconBell, IconChevronDown, IconPlus, IconSearch } from '@tabler/icons-react'
 import ThemeToggle from '../../components/ui/ThemeToggle'
 import styles from './TopBar.module.css'
 
@@ -14,7 +14,7 @@ export default function TopBar() {
       <Group className={styles.actions}>
         <TextInput
           classNames={{ root: styles.searchRoot, input: styles.searchInput, section: styles.searchSection }}
-          leftSection={<SearchIcon />}
+          leftSection={<IconSearch size={18} stroke={1.8} />}
           rightSection={<Kbd className={styles.shortcut}>⌘ K</Kbd>}
           rightSectionWidth={54}
           placeholder="Search anything..."
@@ -23,13 +23,17 @@ export default function TopBar() {
 
         <Indicator className={styles.notificationIndicator} label="2" size={16} offset={6}>
           <ActionIcon className={styles.notification} variant="subtle" aria-label="Notifications">
-            <BellIcon />
+            <IconBell size={21} stroke={1.8} />
           </ActionIcon>
         </Indicator>
 
         <ThemeToggle />
 
-        <Button className={styles.addButton} leftSection={<PlusIcon />} rightSection={<ChevronDownIcon size={16} />}>
+        <Button
+          className={styles.addButton}
+          leftSection={<IconPlus size={18} stroke={1.8} />}
+          rightSection={<IconChevronDown size={16} stroke={1.8} />}
+        >
           Add Input
         </Button>
       </Group>

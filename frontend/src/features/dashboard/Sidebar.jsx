@@ -12,10 +12,8 @@ import {
   ThemeIcon,
   UnstyledButton,
 } from '@mantine/core'
-import {
-  ChevronRightIcon,
-  CrystalIcon,
-} from '../../components/icons'
+import { CrystalIcon } from '../../components/icons'
+import { IconChevronRight } from '@tabler/icons-react'
 import { primaryNavItems, spaceNavItems, utilityNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
 import styles from './Sidebar.module.css'
@@ -71,7 +69,7 @@ export default function Sidebar({ onLogout }) {
           <Text className={styles.userName}>admin</Text>
           <Text className={styles.userRole}>Administrator</Text>
         </Stack>
-        <ChevronRightIcon size={16} />
+        <IconChevronRight size={16} stroke={1.8} />
       </UnstyledButton>
     </Paper>
   )

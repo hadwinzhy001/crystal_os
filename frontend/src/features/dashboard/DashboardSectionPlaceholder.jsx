@@ -1,5 +1,5 @@
 import { Box, Button, Group, Paper, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core'
-import { ChevronRightIcon } from '../../components/icons'
+import { IconChevronRight } from '@tabler/icons-react'
 import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
 import styles from './DashboardSectionPlaceholder.module.css'
 
@@ -14,7 +14,7 @@ export default function DashboardSectionPlaceholder({ section }) {
           <Title order={2} className={styles.title}>{section.title}</Title>
           <Text className={styles.description}>{section.description}</Text>
         </Group>
-        <Button className={styles.action} variant="subtle" rightSection={<ChevronRightIcon size={15} />}>
+        <Button className={styles.action} variant="subtle" rightSection={<IconChevronRight size={15} stroke={1.8} />}>
           {section.actionLabel}
         </Button>
       </Group>

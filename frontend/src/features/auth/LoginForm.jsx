@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Anchor, Button, Divider, PasswordInput, TextInput } from '@mantine/core'
-import { EyeIcon, EyeOffIcon, LockIcon, MailIcon } from '../../components/icons'
+import { IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
 import { login } from './authApi'
 import styles from './LoginForm.module.css'
 
@@ -53,7 +53,7 @@ export default function LoginForm({ onAuthenticated }) {
         placeholder="Email"
         value={username}
         disabled={loading}
-        leftSection={<MailIcon />}
+        leftSection={<IconMail size={18} stroke={1.8} />}
         leftSectionPointerEvents="none"
         classNames={fieldClassNames}
         onChange={(event) => setUsername(event.currentTarget.value)}
@@ -65,7 +65,7 @@ export default function LoginForm({ onAuthenticated }) {
         value={password}
         disabled={loading}
         error={error || undefined}
-        leftSection={<LockIcon />}
+        leftSection={<IconLock size={18} stroke={1.8} />}
         leftSectionPointerEvents="none"
         classNames={{
           ...fieldClassNames,
@@ -73,7 +73,9 @@ export default function LoginForm({ onAuthenticated }) {
           visibilityToggle: styles.passwordToggle,
         }}
         visibilityToggleButtonProps={{ 'aria-label': 'Toggle password visibility' }}
-        visibilityToggleIcon={({ reveal }) => (reveal ? <EyeOffIcon /> : <EyeIcon />)}
+        visibilityToggleIcon={({ reveal }) => (
+          reveal ? <IconEyeOff size={18} stroke={1.8} /> : <IconEye size={18} stroke={1.8} />
+        )}
         onChange={(event) => setPassword(event.currentTarget.value)}
       />
 
