@@ -1,3 +1,4 @@
+import { Box } from '@mantine/core'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Workspace from './Workspace'
@@ -6,12 +7,12 @@ import styles from './DashboardShell.module.css'
 
 export default function DashboardShell({ loading = false, onLogout }) {
   return (
-    <div className={styles.shell} style={{ backgroundImage: `url(${bgImage})` }}>
+    <Box className={styles.shell} style={{ backgroundImage: `url(${bgImage})` }}>
       <Sidebar onLogout={onLogout} />
       <main className={styles.mainArea}>
         <TopBar />
         <Workspace loading={loading} />
       </main>
-    </div>
+    </Box>
   )
 }

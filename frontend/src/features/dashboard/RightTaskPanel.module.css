@@ -13,20 +13,19 @@
 
 .header {
   flex: 0 0 48px;
-  display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
 }
 
-.header h2 {
+.headerTitle {
   margin: 0;
   color: #1c2b60;
   font-size: 16px;
   font-weight: 600;
 }
 
-.header span {
+.headerCount {
   color: #65709a;
   font-size: 13px;
 }
@@ -41,9 +40,7 @@
 
 .groupList {
   min-height: 0;
-  display: flex;
   flex: 1;
-  flex-direction: column;
   gap: 14px;
   overflow-y: auto;
   padding-right: 2px;
@@ -79,19 +76,18 @@
 
 .groupHeader {
   height: 28px;
-  display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.groupHeader h3 {
+.groupTitle {
   margin: 0;
   color: #263569;
   font-size: 13px;
   font-weight: 600;
 }
 
-.groupHeader strong {
+.groupCount {
   color: #263569;
   font-size: 13px;
   font-weight: 500;
@@ -100,16 +96,16 @@
 .dot {
   width: 7px;
   height: 7px;
+  min-width: 7px;
   border-radius: 999px;
 }
 
-.pink { background: #d7578f; }
-.amber { background: #b58b51; }
-.blue { background: var(--dashboard-blue); }
-.teal { background: var(--dashboard-green); }
+.pink { background: #d7578f; color: #d7578f; }
+.amber { background: #b58b51; color: #b58b51; }
+.blue { background: var(--dashboard-blue); color: var(--dashboard-blue); }
+.teal { background: var(--dashboard-green); color: var(--dashboard-green); }
 
 .taskList {
-  display: grid;
   gap: 4px;
 }
 
@@ -134,9 +130,7 @@
 .taskIcon {
   width: 24px;
   height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  min-width: 24px;
   border-radius: 7px;
   background: rgba(49, 120, 246, 0.08);
   color: var(--dashboard-blue);
@@ -144,8 +138,6 @@
 
 .taskCopy {
   min-width: 0;
-  display: grid;
-  gap: 2px;
 }
 
 .taskTitle {
@@ -167,6 +159,7 @@
 }
 
 .taskTime {
+  margin-left: auto;
   color: #7d89ad;
   font-size: 11px;
   font-weight: 400;
@@ -175,12 +168,7 @@
 
 .groupFooter {
   height: 28px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   margin: 3px 0 0 32px;
-  border: 0;
-  background: transparent;
   color: #3178f6;
   font-size: 11px;
   font-weight: 500;

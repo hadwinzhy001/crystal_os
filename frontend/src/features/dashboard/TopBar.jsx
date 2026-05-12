@@ -1,34 +1,35 @@
-import { Button, TextInput } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Indicator, Kbd, Stack, Text, TextInput, Title } from '@mantine/core'
 import { BellIcon, ChevronDownIcon, PlusIcon, SearchIcon } from '../../components/icons'
 import styles from './TopBar.module.css'
 
 export default function TopBar() {
   return (
-    <header className={styles.topbar}>
-      <div className={styles.greeting}>
-        <h1 className={styles.title}>Good morning, admin <span aria-hidden="true">👋</span></h1>
-        <p className={styles.subtitle}>系统正在高效运行中</p>
-      </div>
+    <Box component="header" className={styles.topbar}>
+      <Stack className={styles.greeting} gap={0}>
+        <Title order={1} className={styles.title}>Good morning, admin <span aria-hidden="true">👋</span></Title>
+        <Text className={styles.subtitle}>系统正在高效运行中</Text>
+      </Stack>
 
-      <div className={styles.actions}>
+      <Group className={styles.actions}>
         <TextInput
           classNames={{ root: styles.searchRoot, input: styles.searchInput, section: styles.searchSection }}
           leftSection={<SearchIcon />}
-          rightSection={<span className={styles.shortcut}>⌘ K</span>}
+          rightSection={<Kbd className={styles.shortcut}>⌘ K</Kbd>}
           rightSectionWidth={54}
           placeholder="Search anything..."
           aria-label="Search anything"
         />
 
-        <button className={styles.notification} type="button" aria-label="Notifications">
-          <BellIcon />
-          <span className={styles.notificationBadge}>2</span>
-        </button>
+        <Indicator className={styles.notificationIndicator} label="2" size={16} offset={6}>
+          <ActionIcon className={styles.notification} variant="subtle" aria-label="Notifications">
+            <BellIcon />
+          </ActionIcon>
+        </Indicator>
 
         <Button className={styles.addButton} leftSection={<PlusIcon />} rightSection={<ChevronDownIcon size={16} />}>
           Add Input
         </Button>
-      </div>
-    </header>
+      </Group>
+    </Box>
   )
 }
