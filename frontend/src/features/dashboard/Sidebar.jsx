@@ -2,7 +2,6 @@ import {
   Avatar,
   Badge,
   Box,
-  Button,
   Divider,
   Group,
   NavLink,
@@ -16,7 +15,6 @@ import {
 import {
   ChevronRightIcon,
   CrystalIcon,
-  SettingsIcon,
 } from '../../components/icons'
 import { primaryNavItems, spaceNavItems, utilityNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
@@ -75,12 +73,6 @@ export default function Sidebar({ onLogout }) {
         </Stack>
         <ChevronRightIcon size={16} />
       </UnstyledButton>
-
-      <Group className={styles.themeRow}>
-        <Button className={styles.themeButton} variant="subtle" aria-label="Settings">
-          <SettingsIcon size={18} />
-        </Button>
-      </Group>
     </Paper>
   )
 }

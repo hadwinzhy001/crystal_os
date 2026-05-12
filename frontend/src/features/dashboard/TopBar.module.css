@@ -37,24 +37,24 @@
 
 .searchInput {
   height: 38px;
-  border: 1px solid rgba(120, 144, 190, 0.14);
+  border: 1px solid var(--dashboard-border-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--dashboard-control-bg);
   box-shadow: 0 6px 18px rgba(59, 78, 130, 0.035);
   color: var(--dashboard-text);
   font-size: 12px;
 }
 
 .searchSection {
-  color: #7b86ad;
+  color: var(--dashboard-search-icon);
 }
 
 .shortcut {
   min-width: 32px;
   height: 22px;
   border-radius: 6px;
-  background: rgba(89, 103, 243, 0.06);
-  color: #65709a;
+  background: var(--dashboard-icon-bg);
+  color: var(--dashboard-icon-muted);
   font-size: 11px;
   font-weight: 500;
 }
@@ -69,11 +69,11 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  color: #4b5680;
+  color: var(--dashboard-icon-muted);
 }
 
 .notification:hover {
-  background: rgba(89, 103, 243, 0.08);
+  background: var(--dashboard-hover-bg);
 }
 
 .addButton {

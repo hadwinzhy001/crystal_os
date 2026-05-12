@@ -183,3 +183,20 @@ export function FileIcon({ size = 18 }) {
     </svg>
   )
 }
+
+export function SunIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 3.5v2M12 18.5v2M4.6 4.6 6 6M18 18l1.4 1.4M3.5 12h2M18.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function MoonIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.2 15.4A7.6 7.6 0 0 1 8.6 3.8 8.8 8.8 0 1 0 20.2 15.4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  )
+}

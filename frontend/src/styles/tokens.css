@@ -14,6 +14,7 @@
   --color-placeholder: #9ca6bb;
   --color-icon-muted: #8c97b1;
   --color-divider: #8e97ab;
+  --color-input-text: #20293c;
 
   --surface-glass: rgba(244, 247, 252, 0.74);
   --surface-glass-border: rgba(255, 255, 255, 0.56);
@@ -22,6 +23,7 @@
 
   --shadow-glass-card: 0 14px 36px rgba(48, 67, 104, 0.16);
   --shadow-primary-button: 0 8px 16px rgba(40, 110, 230, 0.22);
+  --app-background-blend-mode: normal;
 
   --radius-control: 10px;
   --size-control-height: 44px;
@@ -34,15 +36,75 @@
   --dashboard-card-bg: rgba(255, 255, 255, 0.66);
   --dashboard-panel-bg: rgba(255, 255, 255, 0.42);
   --dashboard-border: rgba(120, 144, 190, 0.12);
+  --dashboard-border-strong: rgba(120, 144, 190, 0.14);
   --dashboard-text: #111a3a;
+  --dashboard-text-soft: #3c466e;
+  --dashboard-text-strong: #1c2b60;
   --dashboard-muted: #697499;
+  --dashboard-muted-strong: #5b668e;
   --dashboard-primary: #5967f3;
   --dashboard-blue: #3178f6;
   --dashboard-green: #24aaa5;
   --dashboard-red: #ff4d57;
+  --dashboard-sidebar-bg: rgba(255, 255, 255, 0.72);
+  --dashboard-control-bg: rgba(255, 255, 255, 0.78);
+  --dashboard-icon-muted: #65709a;
+  --dashboard-search-icon: #7b86ad;
+  --dashboard-hover-bg: rgba(89, 103, 243, 0.08);
+  --dashboard-active-bg: rgba(89, 103, 243, 0.09);
+  --dashboard-icon-bg: rgba(89, 103, 243, 0.06);
+  --dashboard-blue-soft: rgba(49, 120, 246, 0.08);
   --dashboard-radius-lg: 14px;
   --dashboard-radius-md: 10px;
   --dashboard-shadow-card: 0 8px 24px rgba(61, 86, 130, 0.045);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  color: #edf3ff;
+
+  --color-surface-page: #08111f;
+  --color-text-primary: #edf3ff;
+  --color-text-muted: #9ba8c3;
+  --color-text-label: #c3cce0;
+  --color-brand-primary: #7aa7ff;
+  --color-border-soft: rgba(143, 159, 193, 0.28);
+  --color-placeholder: #72809d;
+  --color-icon-muted: #8390ad;
+  --color-divider: #52607a;
+  --color-input-text: #edf3ff;
+
+  --surface-glass: rgba(13, 20, 33, 0.74);
+  --surface-glass-border: rgba(171, 189, 226, 0.16);
+  --surface-input: rgba(12, 18, 31, 0.56);
+  --gradient-primary: linear-gradient(90deg, #3b78f4 0%, #4a8df8 52%, #356fe9 100%);
+
+  --shadow-glass-card: 0 18px 44px rgba(0, 0, 0, 0.34);
+  --shadow-primary-button: 0 8px 18px rgba(34, 94, 211, 0.28);
+  --app-background-blend-mode: normal;
+
+  --dashboard-page-bg: #08111f;
+  --dashboard-card-bg: rgba(13, 20, 33, 0.68);
+  --dashboard-panel-bg: rgba(10, 16, 28, 0.54);
+  --dashboard-border: rgba(143, 159, 193, 0.14);
+  --dashboard-border-strong: rgba(143, 159, 193, 0.18);
+  --dashboard-text: #edf3ff;
+  --dashboard-text-soft: #c1cbe0;
+  --dashboard-text-strong: #e5ecff;
+  --dashboard-muted: #9ba8c3;
+  --dashboard-muted-strong: #8794b0;
+  --dashboard-primary: #8b95ff;
+  --dashboard-blue: #74a8ff;
+  --dashboard-green: #3bc6c0;
+  --dashboard-red: #ff626b;
+  --dashboard-sidebar-bg: rgba(8, 14, 25, 0.72);
+  --dashboard-control-bg: rgba(10, 17, 30, 0.7);
+  --dashboard-icon-muted: #9aa6c0;
+  --dashboard-search-icon: #8794b0;
+  --dashboard-hover-bg: rgba(139, 149, 255, 0.12);
+  --dashboard-active-bg: rgba(139, 149, 255, 0.16);
+  --dashboard-icon-bg: rgba(139, 149, 255, 0.12);
+  --dashboard-blue-soft: rgba(116, 168, 255, 0.14);
+  --dashboard-shadow-card: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
 
 @media (max-width: 640px) {

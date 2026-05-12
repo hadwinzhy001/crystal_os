@@ -1,5 +1,6 @@
 import { ActionIcon, Box, Button, Group, Indicator, Kbd, Stack, Text, TextInput, Title } from '@mantine/core'
 import { BellIcon, ChevronDownIcon, PlusIcon, SearchIcon } from '../../components/icons'
+import ThemeToggle from '../../components/ui/ThemeToggle'
 import styles from './TopBar.module.css'
 
 export default function TopBar() {
@@ -25,6 +26,8 @@ export default function TopBar() {
             <BellIcon />
           </ActionIcon>
         </Indicator>
+
+        <ThemeToggle />
 
         <Button className={styles.addButton} leftSection={<PlusIcon />} rightSection={<ChevronDownIcon size={16} />}>
           Add Input

@@ -3,6 +3,8 @@
   display: grid;
   place-items: center;
   padding: 20px;
+  background-color: var(--color-surface-page);
+  background-blend-mode: var(--app-background-blend-mode);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;

@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   padding: 14px 14px 18px;
-  border-left: 1px solid rgba(120, 144, 190, 0.1);
+  border-left: 1px solid var(--dashboard-border);
   border-radius: var(--dashboard-radius-lg);
   background: var(--dashboard-panel-bg);
 }
@@ -20,13 +20,13 @@
 
 .headerTitle {
   margin: 0;
-  color: #1c2b60;
+  color: var(--dashboard-text-strong);
   font-size: 16px;
   font-weight: 600;
 }
 
 .headerCount {
-  color: #65709a;
+  color: var(--dashboard-icon-muted);
   font-size: 13px;
 }
 
@@ -34,7 +34,7 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 8px;
-  color: #65709a;
+  color: var(--dashboard-icon-muted);
   font-size: 11px;
 }
 
@@ -67,7 +67,7 @@
 
 .group {
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(120, 144, 190, 0.1);
+  border-bottom: 1px solid var(--dashboard-border);
 }
 
 .group:last-child {
@@ -82,13 +82,13 @@
 
 .groupTitle {
   margin: 0;
-  color: #263569;
+  color: var(--dashboard-text-strong);
   font-size: 13px;
   font-weight: 600;
 }
 
 .groupCount {
-  color: #263569;
+  color: var(--dashboard-text-strong);
   font-size: 13px;
   font-weight: 500;
 }
@@ -124,7 +124,7 @@
 }
 
 .taskItem:hover {
-  background: rgba(89, 103, 243, 0.06);
+  background: var(--dashboard-hover-bg);
 }
 
 .taskIcon {
@@ -132,7 +132,7 @@
   height: 24px;
   min-width: 24px;
   border-radius: 7px;
-  background: rgba(49, 120, 246, 0.08);
+  background: var(--dashboard-blue-soft);
   color: var(--dashboard-blue);
 }
 
@@ -142,7 +142,7 @@
 
 .taskTitle {
   overflow: hidden;
-  color: #243463;
+  color: var(--dashboard-text-strong);
   font-size: 12px;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -151,7 +151,7 @@
 
 .taskSource {
   overflow: hidden;
-  color: #7a86a8;
+  color: var(--dashboard-muted);
   font-size: 11px;
   font-weight: 400;
   text-overflow: ellipsis;
@@ -160,7 +160,7 @@
 
 .taskTime {
   margin-left: auto;
-  color: #7d89ad;
+  color: var(--dashboard-muted);
   font-size: 11px;
   font-weight: 400;
   white-space: nowrap;
@@ -169,7 +169,7 @@
 .groupFooter {
   height: 28px;
   margin: 3px 0 0 32px;
-  color: #3178f6;
+  color: var(--dashboard-blue);
   font-size: 11px;
   font-weight: 500;
 }

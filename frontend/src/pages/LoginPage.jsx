@@ -1,10 +1,14 @@
-import { Card, Stack, Text, Title } from '@mantine/core'
+import { Card, Stack, Text, Title, useComputedColorScheme } from '@mantine/core'
 import LoginForm from '../features/auth/LoginForm'
-import bgImage from '../assets/login-bg.webp'
+import bgDarkImage from '../assets/app-bg-dark.webp'
+import bgLightImage from '../assets/app-bg-light.webp'
 import logoImage from '../assets/login-logo.webp'
 import styles from './LoginPage.module.css'
 
 export default function LoginPage({ onAuthenticated }) {
+  const colorScheme = useComputedColorScheme('light')
+  const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
+
   return (
     <main className={styles.page} style={{ backgroundImage: `url(${bgImage})` }}>
       <Card component="section" className={styles.card} radius="md" shadow="none">

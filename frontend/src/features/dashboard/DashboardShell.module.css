@@ -5,6 +5,7 @@
   grid-template-columns: var(--dashboard-sidebar-width) minmax(0, 1fr);
   overflow: hidden;
   background-color: var(--dashboard-page-bg);
+  background-blend-mode: var(--app-background-blend-mode);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
