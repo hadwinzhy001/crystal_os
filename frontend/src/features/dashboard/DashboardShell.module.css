@@ -1,0 +1,31 @@
+.shell {
+  width: 100vw;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: var(--dashboard-sidebar-width) minmax(0, 1fr);
+  overflow: hidden;
+  background-color: var(--dashboard-page-bg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: var(--dashboard-text);
+}
+
+.mainArea {
+  min-width: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: var(--dashboard-topbar-height) minmax(0, 1fr);
+}
+
+@media (max-width: 1280px) {
+  .shell {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+}

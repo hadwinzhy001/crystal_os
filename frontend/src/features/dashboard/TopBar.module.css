@@ -1,0 +1,123 @@
+.topbar {
+  height: var(--dashboard-topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 24px;
+}
+
+.greeting {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--dashboard-text);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--dashboard-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.searchRoot {
+  width: 300px;
+}
+
+.searchInput {
+  height: 38px;
+  border: 1px solid rgba(120, 144, 190, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 18px rgba(59, 78, 130, 0.035);
+  color: var(--dashboard-text);
+  font-size: 12px;
+}
+
+.searchSection {
+  color: #7b86ad;
+}
+
+.shortcut {
+  min-width: 32px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(89, 103, 243, 0.06);
+  color: #65709a;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.notification {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #4b5680;
+}
+
+.notification:hover {
+  background: rgba(89, 103, 243, 0.08);
+}
+
+.notificationBadge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--dashboard-red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.addButton {
+  width: 136px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6473ff, #5967f3);
+  box-shadow: 0 10px 20px rgba(89, 103, 243, 0.18);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@media (max-width: 1280px) {
+  .searchRoot {
+    width: 240px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .searchRoot {
+    display: none;
+  }
+}
