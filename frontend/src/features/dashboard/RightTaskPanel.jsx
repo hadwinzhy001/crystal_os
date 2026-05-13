@@ -51,11 +51,14 @@ function TaskPanelLoading() {
 }
 
 export default function RightTaskPanel({ loading = false }) {
+  // TODO: Derive the total from backend task groups instead of hard-coding it.
+  const pendingTaskCount = 15
+
   return (
     <Paper component="aside" className={styles.panel}>
       <Group className={styles.header}>
         <Text component="h2" className={styles.headerTitle}>
-          待我处理 <Text component="span" className={styles.headerCount}>(15)</Text>
+          待我处理 <Text component="span" className={styles.headerCount}>({pendingTaskCount})</Text>
         </Text>
         <Button className={styles.filterButton} variant="subtle" rightSection={<IconChevronDown size={14} stroke={1.8} />}>
           全部

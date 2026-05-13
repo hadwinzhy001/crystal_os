@@ -4,6 +4,7 @@ import ThemeToggle from '../../components/ui/ThemeToggle'
 import styles from './TopBar.module.css'
 
 export default function TopBar() {
+  // TODO: Wire these controls to command search, notifications, and input creation APIs.
   return (
     <Box component="header" className={styles.topbar}>
       <Stack className={styles.greeting} gap={0}>

@@ -1,3 +1,5 @@
+// TODO: Replace these dashboard fixtures with workspace, navigation, and task data
+// returned by the backend once the product data contracts are finalized.
 export const primaryNavItems = [
   { id: 'home', label: 'Home', icon: 'home', active: true },
 ]
