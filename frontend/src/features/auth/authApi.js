@@ -1,7 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
 export async function login({ username, password }) {
-  // The backend auth endpoint expects form encoding rather than a JSON payload.
+  // 后端认证接口当前接收表单编码参数，而不是 JSON 请求体。
   const body = new URLSearchParams()
   body.append('username', username)
   body.append('password', password)

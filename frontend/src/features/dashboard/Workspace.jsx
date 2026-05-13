@@ -8,7 +8,7 @@ export default function Workspace({ loading = false }) {
   return (
     <Box component="section" className={styles.workspace} aria-busy={loading} aria-label="Dashboard workspace">
       <Stack className={styles.contentColumn}>
-        {/* TODO: Replace placeholder sections with real dashboard widgets as APIs land. */}
+        {/* TODO: 对应 tmp/prd/dashboard/04-workspace.md，业务 API 接入后用真实 Dashboard widget 替换占位区。 */}
         {dashboardSections.map((section) => (
           <DashboardSectionPlaceholder section={section} key={section.id} />
         ))}

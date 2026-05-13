@@ -25,7 +25,7 @@ const iconMap = {
 }
 
 export function DashboardIcon({ name, size = 20 }) {
-  // Fall back to the generic box icon so incomplete fixture data never breaks navigation.
+  // fixture 图标名不完整时回退到通用图标，避免静态导航渲染中断。
   const Icon = iconMap[name] || IconBox
   return <Icon size={size} stroke={1.8} />
 }

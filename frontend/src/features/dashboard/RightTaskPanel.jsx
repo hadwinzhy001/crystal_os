@@ -40,7 +40,7 @@ function TaskGroup({ group }) {
 function TaskPanelLoading() {
   return (
     <Stack className={styles.loadingList} aria-hidden="true">
-      {/* Mirror the real grouped task layout so loading does not shift the panel height. */}
+      {/* 对应 tmp/prd/dashboard/05-right-task-panel.md，loading 骨架保持与真实任务分组相同的层级，减少高度跳动。 */}
       {Array.from({ length: 4 }).map((_, index) => (
         <Stack component="section" className={styles.loadingGroup} key={index}>
           <AppSkeleton className={styles.loadingHeader} variant="line" />
@@ -52,7 +52,7 @@ function TaskPanelLoading() {
 }
 
 export default function RightTaskPanel({ loading = false }) {
-  // TODO: Derive the total from backend task groups instead of hard-coding it.
+  // TODO: 对应 tmp/prd/dashboard/05-right-task-panel.md 的“待我处理 (15)”，接入任务接口后由分组数据汇总。
   const pendingTaskCount = 15
 
   return (
@@ -69,7 +69,7 @@ export default function RightTaskPanel({ loading = false }) {
         <TaskPanelLoading />
       ) : (
         <Stack className={styles.groupList}>
-          {/* TODO: Open task detail drawers when task routing is available. */}
+          {/* TODO: 对应 tmp/prd/dashboard/06-implementation-plan.md 的“不实现任务详情抽屉”，后续路由可用后再打开详情。 */}
           {taskGroups.map((group) => <TaskGroup group={group} key={group.id} />)}
         </Stack>
       )}

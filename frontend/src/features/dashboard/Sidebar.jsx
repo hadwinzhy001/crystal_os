@@ -46,7 +46,7 @@ function NavSection({ items, label }) {
 }
 
 export default function Sidebar({ onLogout }) {
-  // TODO: Drive nav items and user profile from workspace/session data instead of fixtures.
+  // TODO: 对应 tmp/prd/dashboard/02-sidebar.md，后续用工作区/会话数据替换当前静态导航和用户信息。
   return (
     <Paper component="aside" className={styles.sidebar} radius={0} shadow="none">
       <Group className={styles.brand}>

@@ -5,7 +5,7 @@ import styles from './ThemeToggle.module.css'
 export default function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme()
   const computedColorScheme = useComputedColorScheme('light')
-  // Read the computed scheme so the button respects system/default theme resolution.
+  // 读取计算后的主题，确保按钮状态跟随系统/默认主题解析结果。
   const isDark = computedColorScheme === 'dark'
 
   function toggleTheme() {

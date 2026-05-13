@@ -4,7 +4,7 @@ import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
 import styles from './DashboardSectionPlaceholder.module.css'
 
 export default function DashboardSectionPlaceholder({ section }) {
-  // Larger placeholder sections reserve space for future analytical widgets.
+  // 对应 tmp/prd/dashboard/04-workspace.md，较大的占位区为后续分析类模块预留空间。
   const isLarge = section.height === 'large'
 
   return (
@@ -20,7 +20,7 @@ export default function DashboardSectionPlaceholder({ section }) {
         </Button>
       </Group>
 
-      {/* Skeleton-only body keeps the dashboard composition stable while real widgets are pending. */}
+      {/* 对应 tmp/prd/dashboard/04-workspace.md：当前阶段只展示低保真占位，不填真实业务明细。 */}
       <Box className={`${styles.body} ${isLarge ? styles.bodyLarge : styles.bodyCompact}`} aria-hidden="true">
         <AppSkeleton className={styles.barSkeleton} height="100%" variant="bar" />
         <SimpleGrid className={styles.skeletonGrid} cols={3}>
