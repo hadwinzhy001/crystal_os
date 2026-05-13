@@ -1,4 +1,5 @@
 export function CrystalIcon({ size = 32 }) {
+  // Inline SVG avoids an extra asset request for the mark used in persistent navigation.
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <path d="M16 2.8 27 9.2v13.6L16 29.2 5 22.8V9.2L16 2.8Z" fill="#6f7cff" />

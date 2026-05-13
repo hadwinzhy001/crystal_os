@@ -40,6 +40,7 @@ function TaskGroup({ group }) {
 function TaskPanelLoading() {
   return (
     <Stack className={styles.loadingList} aria-hidden="true">
+      {/* Mirror the real grouped task layout so loading does not shift the panel height. */}
       {Array.from({ length: 4 }).map((_, index) => (
         <Stack component="section" className={styles.loadingGroup} key={index}>
           <AppSkeleton className={styles.loadingHeader} variant="line" />
@@ -68,6 +69,7 @@ export default function RightTaskPanel({ loading = false }) {
         <TaskPanelLoading />
       ) : (
         <Stack className={styles.groupList}>
+          {/* TODO: Open task detail drawers when task routing is available. */}
           {taskGroups.map((group) => <TaskGroup group={group} key={group.id} />)}
         </Stack>
       )}

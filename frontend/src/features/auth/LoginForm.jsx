@@ -4,6 +4,7 @@ import { IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
 import { login } from './authApi'
 import styles from './LoginForm.module.css'
 
+// Keep the button spinner visible long enough to avoid a flash on very fast local auth responses.
 const MIN_LOADING_MS = 500
 
 const fieldClassNames = {
@@ -21,6 +22,7 @@ function getLoginErrorMessage(error) {
 }
 
 export default function LoginForm({ onAuthenticated }) {
+  // TODO: Remove default credentials before exposing this login screen outside local demos.
   const [username, setUsername] = useState('admin')
   const [password, setPassword] = useState('1234abcd')
   const [error, setError] = useState('')
@@ -35,6 +37,7 @@ export default function LoginForm({ onAuthenticated }) {
 
     try {
       const data = await login({ username, password })
+      // TODO: Replace localStorage with a secure session/token storage strategy.
       localStorage.setItem('token', data.access_token)
       onAuthenticated(data.access_token)
     } catch (loginError) {
@@ -95,6 +98,7 @@ export default function LoginForm({ onAuthenticated }) {
 
       <Divider className={styles.divider} label="or" labelPosition="center" />
 
+      {/* TODO: Connect account creation once the registration flow exists. */}
       <Button className={styles.secondaryButton} type="button" fullWidth variant="outline">
         Create account
       </Button>

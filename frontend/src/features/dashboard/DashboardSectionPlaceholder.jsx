@@ -4,6 +4,7 @@ import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
 import styles from './DashboardSectionPlaceholder.module.css'
 
 export default function DashboardSectionPlaceholder({ section }) {
+  // Larger placeholder sections reserve space for future analytical widgets.
   const isLarge = section.height === 'large'
 
   return (
@@ -19,6 +20,7 @@ export default function DashboardSectionPlaceholder({ section }) {
         </Button>
       </Group>
 
+      {/* Skeleton-only body keeps the dashboard composition stable while real widgets are pending. */}
       <Box className={`${styles.body} ${isLarge ? styles.bodyLarge : styles.bodyCompact}`} aria-hidden="true">
         <AppSkeleton className={styles.barSkeleton} height="100%" variant="bar" />
         <SimpleGrid className={styles.skeletonGrid} cols={3}>

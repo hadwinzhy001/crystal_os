@@ -7,6 +7,7 @@ import styles from './LoginPage.module.css'
 
 export default function LoginPage({ onAuthenticated }) {
   const colorScheme = useComputedColorScheme('light')
+  // Match the auth background to the active color scheme without duplicating page markup.
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
 
   return (

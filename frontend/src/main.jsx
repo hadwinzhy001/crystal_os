@@ -8,6 +8,7 @@ import './styles/global.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    {/* Keep Mantine theme ownership at the app root so page-level modules only consume tokens. */}
     <MantineProvider defaultColorScheme="light">
       <App />
     </MantineProvider>

@@ -46,6 +46,7 @@ function NavSection({ items, label }) {
 }
 
 export default function Sidebar({ onLogout }) {
+  // TODO: Drive nav items and user profile from workspace/session data instead of fixtures.
   return (
     <Paper component="aside" className={styles.sidebar} radius={0} shadow="none">
       <Group className={styles.brand}>

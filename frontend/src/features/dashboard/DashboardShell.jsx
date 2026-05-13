@@ -8,6 +8,7 @@ import styles from './DashboardShell.module.css'
 
 export default function DashboardShell({ loading = false, onLogout }) {
   const colorScheme = useComputedColorScheme('light')
+  // Reuse the product background treatment from login so both entry states feel connected.
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
 
   return (

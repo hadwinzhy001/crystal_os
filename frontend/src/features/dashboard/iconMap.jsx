@@ -25,6 +25,7 @@ const iconMap = {
 }
 
 export function DashboardIcon({ name, size = 20 }) {
+  // Fall back to the generic box icon so incomplete fixture data never breaks navigation.
   const Icon = iconMap[name] || IconBox
   return <Icon size={size} stroke={1.8} />
 }
