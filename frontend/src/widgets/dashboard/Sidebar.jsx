@@ -5,7 +5,6 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Group,
   HoverCard,
   Menu,
@@ -21,9 +20,21 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { CrystalIcon } from '../../shared/icons/icons'
-import { IconChevronRight, IconDots, IconPencil, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react'
-import { primaryNavItems, spaceIconOptions, utilityNavItems } from './dashboardMockData'
+import {
+  IconChevronRight,
+  IconDots,
+  IconHelpCircle,
+  IconLogout,
+  IconPalette,
+  IconPencil,
+  IconPlus,
+  IconSettings,
+  IconTrash,
+  IconUpload,
+  IconUserCircle,
+} from '@tabler/icons-react'
+import logoImage from '../../assets/login-logo.webp'
+import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
 import styles from './Sidebar.module.css'
 
@@ -363,13 +374,13 @@ export default function Sidebar({
   onDeleteSpace,
   onLogout,
   onRenameSpace,
+  onSelectAddInput,
   onSelectHome,
   onSelectSpace,
-  onUploadInput,
+  onSelectSystem,
 }) {
   const [createOpened, setCreateOpened] = useState(false)
   const [deleteSpace, setDeleteSpace] = useState(null)
-  const inputFileRef = useRef(null)
   const primaryItems = primaryNavItems.map((item) => ({ ...item, active: activeView === item.id }))
   const spaceItems = [...spaces].sort((left, right) => {
     const leftTime = Date.parse(left.created_at || '') || 0
@@ -383,18 +394,6 @@ export default function Sidebar({
     color: ['blue', 'indigo', 'violet', 'green', 'orange'][index % 5],
     active: selectedSpaceId === space.id,
   }))
-
-  async function handleInputFileChange(event) {
-    const [file] = Array.from(event.currentTarget.files || [])
-    event.currentTarget.value = ''
-
-    if (!file) return
-    try {
-      await onUploadInput(file)
-    } catch {
-      // Notification is handled by the parent upload flow.
-    }
-  }
 
   return (
     <Paper component="aside" className={styles.sidebar} radius={0} shadow="none">
@@ -411,27 +410,27 @@ export default function Sidebar({
       />
 
       <Group className={styles.brand}>
-        <CrystalIcon size={32} />
+        <img src={logoImage} alt="Crystal OS" className={styles.brandLogo} />
         <Text component="strong" className={styles.brandText}>Crystal OS</Text>
       </Group>
 
       <ScrollArea className={styles.navScrollArea} type="never">
         <NavSection items={primaryItems} label="Primary" onSelect={onSelectHome} />
 
-        <input
-          ref={inputFileRef}
-          className={styles.hiddenFileInput}
-          type="file"
-          onChange={handleInputFileChange}
+        <NavLink
+          active={activeView === 'add-input'}
+          className={`${styles.navItem} ${activeView === 'add-input' ? styles.active : ''}`}
+          classNames={{ label: styles.navLabel, section: styles.navLinkSection }}
+          component="button"
+          label="Add Input"
+          leftSection={(
+            <ThemeIcon className={styles.navIcon} variant="light">
+              <IconUpload size={18} stroke={1.8} />
+            </ThemeIcon>
+          )}
+          type="button"
+          onClick={onSelectAddInput}
         />
-        <Button
-          className={styles.sidebarAddInput}
-          leftSection={<IconUpload size={17} stroke={1.8} />}
-          variant="light"
-          onClick={() => inputFileRef.current?.click()}
-        >
-          Add Input
-        </Button>
 
         <Group className={styles.sectionHeader}>
           <Text className={styles.sectionTitle}>Spaces</Text>
@@ -456,18 +455,56 @@ export default function Sidebar({
           onSelect={(item) => onSelectSpace(item.id)}
         />
 
-        <Divider className={styles.separator} />
-        <NavSection items={utilityNavItems} label="Utilities" />
+        <Group className={styles.sectionHeader}>
+          <Text className={styles.sectionTitle}>System</Text>
+        </Group>
+        <NavSection
+          items={systemNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
+          label="System"
+          onSelect={(item) => onSelectSystem(item.id)}
+        />
+
+        <Group className={styles.sectionHeader}>
+          <Text className={styles.sectionTitle}>Agent</Text>
+        </Group>
+        <NavSection
+          items={agentNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
+          label="Agent"
+          onSelect={(item) => onSelectSystem(item.id)}
+        />
+
       </ScrollArea>
 
-      <UnstyledButton className={styles.userProfile} onClick={onLogout} aria-label="Logout">
-        <Avatar className={styles.avatar} radius="xl" size={36}>A</Avatar>
-        <Stack className={styles.userCopy} gap={1}>
-          <Text className={styles.userName}>admin</Text>
-          <Text className={styles.userRole}>Administrator</Text>
-        </Stack>
-        <IconChevronRight size={16} stroke={1.8} />
-      </UnstyledButton>
+      <Menu position="top-start" shadow="md" width={276}>
+        <Menu.Target>
+          <UnstyledButton className={styles.userProfile} aria-label="Open account menu">
+            <Avatar className={styles.avatar} radius="xl" size={36}>A</Avatar>
+            <Stack className={styles.userCopy} gap={1}>
+              <Text className={styles.userName}>admin</Text>
+              <Text className={styles.userRole}>Administrator</Text>
+            </Stack>
+            <IconChevronRight size={16} stroke={1.8} />
+          </UnstyledButton>
+        </Menu.Target>
+        <Menu.Dropdown className={styles.accountMenu}>
+          <Group className={styles.accountHeader}>
+            <Avatar className={styles.avatar} radius="xl" size={34}>A</Avatar>
+            <Stack className={styles.userCopy} gap={1}>
+              <Text className={styles.userName}>admin</Text>
+              <Text className={styles.userRole}>Administrator</Text>
+            </Stack>
+          </Group>
+          <Menu.Divider />
+          <Menu.Item leftSection={<IconPalette size={17} stroke={1.8} />}>个性化</Menu.Item>
+          <Menu.Item leftSection={<IconUserCircle size={17} stroke={1.8} />}>个人资料</Menu.Item>
+          <Menu.Item leftSection={<IconSettings size={17} stroke={1.8} />}>设置</Menu.Item>
+          <Menu.Divider />
+          <Menu.Item leftSection={<IconHelpCircle size={17} stroke={1.8} />}>帮助</Menu.Item>
+          <Menu.Item leftSection={<IconLogout size={17} stroke={1.8} />} onClick={onLogout}>
+            退出登录
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
     </Paper>
   )
 }

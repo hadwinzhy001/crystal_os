@@ -6,7 +6,7 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { InputRequestError, uploadInput } from '../../entities/input/inputsApi'
+import { InputRequestError, listInputs, uploadInput } from '../../entities/input/inputsApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 import styles from './DashboardShell.module.css'
 
@@ -16,9 +16,10 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   const [spacesLoading, setSpacesLoading] = useState(true)
   const [spacesError, setSpacesError] = useState('')
   const [selectedSpaceId, setSelectedSpaceId] = useState('')
+  const [activeView, setActiveView] = useState('home')
   // 对应 tmp/prd/dashboard/01-shell-layout.md：Shell 只负责稳定页面骨架，背景沿用产品统一视觉。
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
-  const selectedSpace = spaces.find((space) => space.id === selectedSpaceId) || null
+  const selectedSpace = activeView === 'space' ? spaces.find((space) => space.id === selectedSpaceId) || null : null
 
   function handleSpaceAuthError(error, message) {
     if (
@@ -124,6 +125,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       setSpaces((current) => current.filter((item) => item.id !== spaceId))
       if (selectedSpaceId === spaceId) {
         setSelectedSpaceId('')
+        setActiveView('home')
       }
       notifications.show({
         color: 'green',
@@ -161,7 +163,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         color: 'green',
         loading: false,
         title: 'Input 上传完成',
-        message: `${input.filename} 已保存到 workspace/source。`,
+        message: `${input.filename} 已保存到 workspace/sources。`,
         autoClose: 3500,
         withCloseButton: true,
       })
@@ -192,10 +194,25 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     }
   }
 
+  async function handleListInputs() {
+    try {
+      return await listInputs(token)
+    } catch (error) {
+      if (!handleSpaceAuthError(error, '请重新登录后再查看 Inputs。')) {
+        notifications.show({
+          color: 'red',
+          title: 'Input 列表加载失败',
+          message: '请稍后重试。',
+        })
+      }
+      throw error
+    }
+  }
+
   return (
     <Box className={styles.shell} style={{ backgroundImage: `url(${bgImage})` }}>
       <Sidebar
-        activeView={selectedSpace ? 'space' : 'home'}
+        activeView={activeView}
         spaces={spaces}
         spacesError={spacesError}
         spacesLoading={spacesLoading}
@@ -204,13 +221,36 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         onDeleteSpace={handleDeleteSpace}
         onLogout={onLogout}
         onRenameSpace={handleRenameSpace}
-        onSelectHome={() => setSelectedSpaceId('')}
-        onSelectSpace={setSelectedSpaceId}
-        onUploadInput={handleUploadInput}
+        onSelectAddInput={() => {
+          setSelectedSpaceId('')
+          setActiveView('add-input')
+        }}
+        onSelectSystem={(viewId) => {
+          setSelectedSpaceId('')
+          setActiveView(viewId)
+        }}
+        onSelectHome={() => {
+          setSelectedSpaceId('')
+          setActiveView('home')
+        }}
+        onSelectSpace={(spaceId) => {
+          setSelectedSpaceId(spaceId)
+          setActiveView('space')
+        }}
       />
       <main className={styles.mainArea}>
         <TopBar />
-        <Workspace loading={loading} selectedSpace={selectedSpace} onBackHome={() => setSelectedSpaceId('')} />
+        <Workspace
+          activeView={activeView}
+          loading={loading}
+          selectedSpace={selectedSpace}
+          onBackHome={() => {
+            setSelectedSpaceId('')
+            setActiveView('home')
+          }}
+          onListInputs={handleListInputs}
+          onUploadInput={handleUploadInput}
+        />
       </main>
     </Box>
   )

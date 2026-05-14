@@ -26,3 +26,18 @@ export async function uploadInput(token, file) {
 
   return response.json()
 }
+
+export async function listInputs(token) {
+  const response = await fetch(`${API_BASE}/inputs`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new InputRequestError('INPUT_LIST_FAILED', response.status)
+  }
+
+  const data = await response.json()
+  return data.inputs
+}

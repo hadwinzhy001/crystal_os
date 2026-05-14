@@ -4,11 +4,14 @@ export const primaryNavItems = [
   { id: 'home', label: 'Home', icon: 'home', active: true },
 ]
 
-export const utilityNavItems = [
-  { id: 'inbox', label: 'Inbox', icon: 'mail', badge: 6 },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
-  { id: 'reports', label: 'Reports', icon: 'chart' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+export const systemNavItems = [
+  { id: 'tasks', label: 'Task', icon: 'tasks' },
+  { id: 'context', label: 'Context', icon: 'context' },
+]
+
+export const agentNavItems = [
+  { id: 'team', label: 'Team', icon: 'team' },
+  { id: 'role', label: 'Role', icon: 'role' },
 ]
 
 export const spaceIconOptions = [
@@ -95,4 +98,144 @@ export const taskGroups = [
       { id: 'done-3', title: '环境感知模块设计完成', source: '来自 Zen TV', time: '3h ago' },
     ],
   },
+]
+
+export const coreTaskCards = [
+  {
+    id: 'distill-market-notes',
+    title: 'Distill 用户访谈与竞品材料',
+    actor: 'Insight Agent Team',
+    type: 'Distill',
+    status: 'running',
+    progress: 68,
+    source: 'HomeClaw / Sources',
+    eta: '8 min',
+    summary: '正在抽取高频痛点、购买触发点和需求证据，准备输出成结构化 insight。',
+  },
+  {
+    id: 'ppt-board-review',
+    title: '生成董事会汇报 PPT',
+    actor: 'Deck Writer Agent',
+    type: 'PPT',
+    status: 'review',
+    progress: 84,
+    source: 'Portal AI',
+    eta: 'Needs review',
+    summary: '初稿已经完成，正在补齐结论页和风险页，等待人工确认表达口径。',
+  },
+  {
+    id: 'package-release',
+    title: '打包 Crystal OS 前端预览版本',
+    actor: 'Release Agent',
+    type: 'Packaging',
+    status: 'packaging',
+    progress: 42,
+    source: 'Crystal OS',
+    eta: '12 min',
+    summary: '正在整理构建产物、生成 release note，并检查容器健康状态。',
+  },
+  {
+    id: 'prd-synthesis',
+    title: '合成录音豆 PRD V1.4',
+    actor: 'Product Agent Team',
+    type: 'Writing',
+    status: 'running',
+    progress: 55,
+    source: '录音豆',
+    eta: '18 min',
+    summary: '正在合并需求变更、用户反馈和工程约束，生成下一版 PRD 草稿。',
+  },
+  {
+    id: 'source-index',
+    title: '重建 Source 索引',
+    actor: 'Indexer Agent',
+    type: 'Indexing',
+    status: 'queued',
+    progress: 12,
+    source: 'Workspace Sources',
+    eta: 'Queued',
+    summary: '等待当前 distill 任务释放资源后，重新扫描 source 目录和引用关系。',
+  },
+]
+
+export const coreTeamCards = [
+  {
+    id: 'insight-team',
+    name: 'Insight Agent Team',
+    role: 'Distill / Research',
+    status: 'active',
+    members: ['Source Reader', 'Evidence Ranker', 'Insight Writer'],
+    currentTask: 'Distill 用户访谈与竞品材料',
+  },
+  {
+    id: 'deck-team',
+    name: 'Deck Writer Agent',
+    role: 'PPT / Narrative',
+    status: 'reviewing',
+    members: ['Outline Planner', 'Slide Writer', 'Visual QA'],
+    currentTask: '生成董事会汇报 PPT',
+  },
+  {
+    id: 'release-team',
+    name: 'Release Agent',
+    role: 'Packaging / Delivery',
+    status: 'packaging',
+    members: ['Build Runner', 'Health Checker', 'Release Notes'],
+    currentTask: '打包 Crystal OS 前端预览版本',
+  },
+]
+
+export const coreRoleCards = [
+  {
+    id: 'source-reader',
+    name: 'Source Reader',
+    scope: 'Input parsing / evidence extraction',
+    owner: 'Insight Agent Team',
+    status: 'active',
+    permissions: ['Read sources', 'Extract quotes', 'Tag context'],
+  },
+  {
+    id: 'evidence-ranker',
+    name: 'Evidence Ranker',
+    scope: 'Signal scoring / confidence ranking',
+    owner: 'Insight Agent Team',
+    status: 'active',
+    permissions: ['Rank evidence', 'Merge duplicates', 'Trace lineage'],
+  },
+  {
+    id: 'prd-writer',
+    name: 'PRD Writer',
+    scope: 'Product requirement synthesis',
+    owner: 'Product Agent Team',
+    status: 'drafting',
+    permissions: ['Read context', 'Create output', 'Request review'],
+  },
+  {
+    id: 'release-checker',
+    name: 'Release Checker',
+    scope: 'Build verification / delivery checks',
+    owner: 'Release Agent',
+    status: 'standby',
+    permissions: ['Run checks', 'Collect logs', 'Publish status'],
+  },
+]
+
+export const lineageNodes = [
+  { id: 'input-interview', label: '用户访谈录音', type: 'Input', x: 12, y: 22 },
+  { id: 'input-competitor', label: '竞品截图', type: 'Input', x: 15, y: 68 },
+  { id: 'context-pain', label: '高频痛点上下文', type: 'Context', x: 42, y: 34 },
+  { id: 'context-persona', label: '目标用户画像', type: 'Context', x: 42, y: 72 },
+  { id: 'thinking-summary', label: 'Insight Summary', type: 'Thinking', x: 68, y: 26 },
+  { id: 'thinking-prd', label: 'PRD 推理链', type: 'Thinking', x: 70, y: 62 },
+  { id: 'output-prd', label: 'PRD V1.4', type: 'Output', x: 88, y: 44 },
+]
+
+export const lineageEdges = [
+  { from: 'input-interview', to: 'context-pain', label: '抽取痛点证据' },
+  { from: 'input-interview', to: 'context-persona', label: '归纳用户特征' },
+  { from: 'input-competitor', to: 'context-pain', label: '补充竞品对照' },
+  { from: 'context-pain', to: 'thinking-summary', label: '聚合成 insight' },
+  { from: 'context-persona', to: 'thinking-prd', label: '约束需求表达' },
+  { from: 'thinking-summary', to: 'output-prd', label: '写入结论章节' },
+  { from: 'thinking-prd', to: 'output-prd', label: '生成方案与范围' },
 ]
