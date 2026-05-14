@@ -15,6 +15,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconX } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
@@ -30,14 +31,14 @@ async function requestJson(path, options) {
   return data
 }
 
-function showLoadingNotification() {
+function showLoadingNotification(t) {
   const id = 'test-loading-notification'
 
   notifications.show({
     id,
     loading: true,
-    title: '正在保存',
-    message: '模拟一个会被更新的异步通知。',
+    title: t('test.notifications.loadingTitle'),
+    message: t('test.notifications.loadingMessage'),
     autoClose: false,
     withCloseButton: false,
   })
@@ -48,86 +49,87 @@ function showLoadingNotification() {
       color: 'green',
       icon: <IconCheck size={18} />,
       loading: false,
-      title: '保存完成',
-      message: 'loading toast 已更新为成功状态。',
+      title: t('test.notifications.loadingDoneTitle'),
+      message: t('test.notifications.loadingDoneMessage'),
       autoClose: 2500,
       withCloseButton: true,
     })
   }, 1400)
 }
 
-const notificationCases = [
-  {
-    label: 'Success',
-    description: '绿色成功提示',
+function getNotificationCases(t) {
+  return [{
+    label: t('test.notifications.successLabel'),
+    description: t('test.notifications.successDescription'),
     action: () => notifications.show({
       color: 'green',
       icon: <IconCheck size={18} />,
-      title: 'Space 已创建',
-      message: '新的项目空间已经出现在左侧 Sidebar。',
+      title: t('notifications.createSpaceSuccessTitle'),
+      message: 'HomeClaw',
     }),
   },
   {
-    label: 'Error',
-    description: '红色错误提示',
+    label: t('test.notifications.errorLabel'),
+    description: t('test.notifications.errorDescription'),
     action: () => notifications.show({
       color: 'red',
       icon: <IconX size={18} />,
-      title: 'Space 加载失败',
-      message: '请稍后重试，或检查后端服务是否可用。',
+      title: t('notifications.spacesLoadFailedTitle'),
+      message: t('notifications.spacesLoadFailedMessage'),
     }),
   },
   {
-    label: 'Warning',
-    description: '黄色警告提示',
+    label: t('test.notifications.warningLabel'),
+    description: t('test.notifications.warningDescription'),
     action: () => notifications.show({
       color: 'yellow',
       icon: <IconAlertTriangle size={18} />,
-      title: '登录即将过期',
-      message: '为了继续使用工作区，请尽快刷新会话。',
+      title: t('test.notifications.expiringTitle'),
+      message: t('test.notifications.expiringMessage'),
     }),
   },
   {
-    label: 'Info',
-    description: '蓝色信息提示',
+    label: t('test.notifications.infoLabel'),
+    description: t('test.notifications.infoDescription'),
     action: () => notifications.show({
       color: 'blue',
       icon: <IconInfoCircle size={18} />,
-      title: '后台同步中',
-      message: '系统正在同步 Space 列表。',
+      title: t('test.notifications.syncTitle'),
+      message: t('test.notifications.syncMessage'),
     }),
   },
   {
-    label: 'Loading Update',
-    description: 'loading 后自动更新',
-    action: showLoadingNotification,
+    label: t('test.notifications.loadingLabel'),
+    description: t('test.notifications.loadingDescription'),
+    action: () => showLoadingNotification(t),
   },
   {
-    label: 'Persistent',
-    description: '需要手动关闭',
+    label: t('test.notifications.persistentLabel'),
+    description: t('test.notifications.persistentDescription'),
     action: () => notifications.show({
       color: 'gray',
       icon: <IconLoader2 size={18} />,
-      title: '持久通知',
-      message: '这个 toast 不会自动关闭，用来测试手动关闭按钮。',
+      title: t('test.notifications.persistentTitle'),
+      message: t('test.notifications.persistentMessage'),
       autoClose: false,
     }),
   },
   {
-    label: 'Long Copy',
-    description: '长文案换行测试',
+    label: t('test.notifications.longCopyLabel'),
+    description: t('test.notifications.longCopyDescription'),
     action: () => notifications.show({
       color: 'grape',
-      title: '较长的通知标题用于测试容器宽度和换行',
-      message: '这是一段更长的通知内容，用来检查 toast 在复杂文案下是否仍然易读，并且不会遮挡页面上的关键操作。',
+      title: t('test.notifications.longTitle'),
+      message: t('test.notifications.longMessage'),
     }),
   },
   {
-    label: 'Clean All',
-    description: '清空当前通知',
+    label: t('test.notifications.cleanAllLabel'),
+    description: t('test.notifications.cleanAllDescription'),
     action: () => notifications.clean(),
   },
-]
+  ]
+}
 
 function ValueCell({ value }) {
   if (value === null || value === undefined) {
@@ -142,8 +144,10 @@ function ValueCell({ value }) {
 }
 
 function ResultTable({ columns = [], rows = [] }) {
+  const { t } = useTranslation()
+
   if (!columns.length) {
-    return <Text className={styles.emptyState}>No result columns.</Text>
+    return <Text className={styles.emptyState}>{t('test.database.noColumns')}</Text>
   }
 
   return (
@@ -163,7 +167,7 @@ function ResultTable({ columns = [], rows = [] }) {
             </Table.Tr>
           )) : (
             <Table.Tr>
-              <Table.Td colSpan={columns.length}>No rows.</Table.Td>
+              <Table.Td colSpan={columns.length}>{t('common.noRows')}</Table.Td>
             </Table.Tr>
           )}
         </Table.Tbody>
@@ -180,6 +184,7 @@ function DatabaseTab() {
   const [sql, setSql] = useState('SELECT * FROM spaces LIMIT 50;')
   const [queryResult, setQueryResult] = useState({ columns: [], rows: [] })
   const [loading, setLoading] = useState(false)
+  const { t } = useTranslation()
 
   const tableOptions = useMemo(() => tables.map((table) => ({ value: table, label: table })), [tables])
 
@@ -190,7 +195,7 @@ function DatabaseTab() {
         setTables(data.tables)
         setSelectedTable((current) => current || data.tables[0] || '')
       } catch (error) {
-        notifications.show({ color: 'red', title: '数据库表加载失败', message: error.message })
+        notifications.show({ color: 'red', title: t('test.database.tablesLoadFailed'), message: error.message })
       }
     }
 
@@ -210,7 +215,7 @@ function DatabaseTab() {
         setSchema(schemaData)
         setPreview(rowsData)
       } catch (error) {
-        notifications.show({ color: 'red', title: '表数据加载失败', message: error.message })
+        notifications.show({ color: 'red', title: t('test.database.tableLoadFailed'), message: error.message })
       } finally {
         setLoading(false)
       }
@@ -228,9 +233,9 @@ function DatabaseTab() {
         body: JSON.stringify({ sql, limit: 200 }),
       })
       setQueryResult(data)
-      notifications.show({ color: 'green', title: 'SQL 执行完成', message: `${data.rows.length} rows returned.` })
+      notifications.show({ color: 'green', title: t('test.database.sqlSuccess'), message: t('test.database.rowsReturned', { count: data.rows.length }) })
     } catch (error) {
-      notifications.show({ color: 'red', title: 'SQL 执行失败', message: error.message })
+      notifications.show({ color: 'red', title: t('test.database.sqlFailed'), message: error.message })
     } finally {
       setLoading(false)
     }
@@ -241,8 +246,8 @@ function DatabaseTab() {
       <Paper className={styles.dbPanel}>
         <Group className={styles.panelHeader}>
           <Stack gap={2}>
-            <Text className={styles.panelTitle}>Tables</Text>
-            <Text className={styles.panelSubtitle}>查看 public schema 下的表结构和前 50 行数据。</Text>
+            <Text className={styles.panelTitle}>{t('test.database.tables')}</Text>
+            <Text className={styles.panelSubtitle}>{t('test.database.tablesDescription')}</Text>
           </Stack>
           <Select
             className={styles.tableSelect}
@@ -250,20 +255,20 @@ function DatabaseTab() {
             value={selectedTable}
             onChange={(value) => setSelectedTable(value || '')}
             searchable
-            placeholder="Select table"
+            placeholder={t('test.database.selectTable')}
           />
         </Group>
 
         <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={14}>
           <Paper className={styles.innerPanel}>
-            <Text className={styles.innerTitle}>Schema</Text>
+            <Text className={styles.innerTitle}>{t('test.database.schema')}</Text>
             <ResultTable
               columns={['name', 'type', 'nullable', 'default']}
               rows={schema?.columns || []}
             />
           </Paper>
           <Paper className={styles.innerPanel}>
-            <Text className={styles.innerTitle}>Preview {loading ? '...' : ''}</Text>
+            <Text className={styles.innerTitle}>{t('test.database.preview')} {loading ? '...' : ''}</Text>
             <ResultTable columns={preview.columns} rows={preview.rows} />
           </Paper>
         </SimpleGrid>
@@ -272,11 +277,11 @@ function DatabaseTab() {
       <Paper className={styles.dbPanel}>
         <Group className={styles.panelHeader}>
           <Stack gap={2}>
-            <Text className={styles.panelTitle}>Read-only SQL</Text>
-            <Text className={styles.panelSubtitle}>只允许 SELECT、WITH 和 EXPLAIN，最多返回 200 行。</Text>
+            <Text className={styles.panelTitle}>{t('test.database.readOnlySql')}</Text>
+            <Text className={styles.panelSubtitle}>{t('test.database.readOnlyDescription')}</Text>
           </Stack>
           <Button onClick={runSql} loading={loading} leftSection={<IconDatabase size={17} stroke={1.8} />}>
-            Run SQL
+            {t('test.database.runSql')}
           </Button>
         </Group>
 
@@ -290,7 +295,7 @@ function DatabaseTab() {
         />
 
         <Paper className={styles.queryResult}>
-          <Text className={styles.innerTitle}>Query Result</Text>
+          <Text className={styles.innerTitle}>{t('test.database.queryResult')}</Text>
           <ResultTable columns={queryResult.columns} rows={queryResult.rows} />
         </Paper>
       </Paper>
@@ -299,6 +304,9 @@ function DatabaseTab() {
 }
 
 function NotificationsTab() {
+  const { t } = useTranslation()
+  const notificationCases = getNotificationCases(t)
+
   return (
     <Stack gap={24}>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing={14}>
@@ -310,7 +318,7 @@ function NotificationsTab() {
                 <Text className={styles.caseDescription}>{item.description}</Text>
               </Stack>
               <Button className={styles.caseButton} variant="light" onClick={item.action}>
-                Trigger
+                {t('common.trigger')}
               </Button>
             </Stack>
           </Paper>
@@ -318,26 +326,28 @@ function NotificationsTab() {
       </SimpleGrid>
 
       <Group className={styles.footer}>
-        <Button component="a" href="/" variant="subtle">Back to App</Button>
-        <Button variant="subtle" color="red" onClick={() => notifications.cleanQueue()}>Clear Queue</Button>
+        <Button component="a" href="/" variant="subtle">{t('common.backToApp')}</Button>
+        <Button variant="subtle" color="red" onClick={() => notifications.cleanQueue()}>{t('common.clearQueue')}</Button>
       </Group>
     </Stack>
   )
 }
 
 export default function TestPage() {
+  const { t } = useTranslation()
+
   return (
     <main className={styles.page}>
       <Stack className={styles.content} gap={24}>
         <Stack gap={6}>
-          <Title className={styles.title}>Test Console</Title>
-          <Text className={styles.subtitle}>用于测试通知效果、查看数据库表结构和执行只读 SQL。</Text>
+          <Title className={styles.title}>{t('test.title')}</Title>
+          <Text className={styles.subtitle}>{t('test.subtitle')}</Text>
         </Stack>
 
         <Tabs defaultValue="notifications" classNames={{ tab: styles.tab, panel: styles.tabPanel }}>
           <Tabs.List>
-            <Tabs.Tab value="notifications">Notifications</Tabs.Tab>
-            <Tabs.Tab value="database">Database</Tabs.Tab>
+            <Tabs.Tab value="notifications">{t('test.tabs.notifications')}</Tabs.Tab>
+            <Tabs.Tab value="database">{t('test.tabs.database')}</Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="notifications">

@@ -1,5 +1,6 @@
 import { Button, Group, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { IconChevronRight, IconFileText } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
 import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { globalInteraction, dashboardText } from '../../shared/ui/uiTokens'
@@ -14,14 +15,16 @@ const groupToneClasses = {
 }
 
 function TaskItem({ task }) {
+  const { t } = useTranslation()
+
   return (
     <UnstyledButton className={`grid min-h-[54px] w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-[10px] px-0 text-left text-dashboard-textSoft ${globalInteraction.group}`}>
       <ThemeIcon className="h-8 w-8 rounded-[10px] bg-transparent text-[var(--dashboard-blue)]" variant="light">
         <IconFileText size={16} stroke={1.8} />
       </ThemeIcon>
       <Stack className="min-w-0 flex-1" gap={2}>
-        <Text className={`truncate ${dashboardText.itemTitle} ${globalInteraction.groupText}`}>{task.title}</Text>
-        <Text className={`truncate ${dashboardText.itemSource}`}>{task.source}</Text>
+        <Text className={`truncate ${dashboardText.itemTitle} ${globalInteraction.groupText}`}>{t(task.titleKey)}</Text>
+        <Text className={`truncate ${dashboardText.itemSource}`}>{t(task.sourceKey)}</Text>
       </Stack>
       <Text className={dashboardText.caption}>{task.time}</Text>
     </UnstyledButton>
@@ -29,18 +32,20 @@ function TaskItem({ task }) {
 }
 
 function TaskGroup({ group }) {
+  const { t } = useTranslation()
+
   return (
     <Stack component="section" className="overflow-hidden border-b border-dashboard-border last:border-b-0" gap={0}>
       <Group className="min-h-[36px] gap-2">
         <span className={`h-2.5 w-2.5 rounded-full border ${groupToneClasses[group.tone]}`} aria-hidden="true" />
-        <Text className={dashboardText.groupTitle}>{group.label}</Text>
+        <Text className={dashboardText.groupTitle}>{t(group.labelKey)}</Text>
         <Text className={`ml-auto font-semibold ${dashboardText.meta}`}>{group.count}</Text>
       </Group>
       <Stack className="gap-1 pb-2">
         {group.tasks.map((task) => <TaskItem task={task} key={task.id} />)}
       </Stack>
       <Button className={`h-8 justify-start rounded-none px-0 ${dashboardText.actionSmall}`} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
-        查看全部 ({group.count})
+        {t('tasks.viewGroup', { count: group.count })}
       </Button>
     </Stack>
   )
@@ -62,6 +67,7 @@ function TaskPanelLoading() {
 }
 
 export default function RightTaskPanel({ loading = false }) {
+  const { t } = useTranslation()
   // TODO: 对应 tmp/prd/dashboard/05-right-task-panel.md 的“待我处理 (15)”，接入任务接口后由分组数据汇总。
   const pendingTaskCount = 15
 
@@ -71,10 +77,10 @@ export default function RightTaskPanel({ loading = false }) {
       component="aside"
       rightSection={(
         <Button className={`h-8 rounded-[10px] px-2 ${dashboardText.cardAction}`} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
-          View All
+          {t('common.viewAll')}
         </Button>
       )}
-      title="待我处理"
+      title={t('tasks.panelTitle')}
       titleMeta={`(${pendingTaskCount})`}
     >
       {loading ? (

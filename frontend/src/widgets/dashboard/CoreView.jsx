@@ -1,15 +1,9 @@
 import { Badge, Box, Group, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconCpu2, IconPackage, IconSparkles } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
 import { coreTaskCards } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
-
-const statusLabel = {
-  packaging: 'Packaging',
-  queued: 'Queued',
-  review: 'Needs Review',
-  running: 'Running',
-}
 
 const statusTone = {
   packaging: 'blue',
@@ -19,6 +13,8 @@ const statusTone = {
 }
 
 function CoreTaskCard({ task }) {
+  const { t } = useTranslation()
+
   return (
     <AppCard
       className="min-h-[252px]"
@@ -27,24 +23,24 @@ function CoreTaskCard({ task }) {
             {task.status === 'packaging' ? <IconPackage size={20} stroke={1.8} /> : <IconSparkles size={20} stroke={1.8} />}
           </ThemeIcon>
       )}
-      rightSection={<Badge color={statusTone[task.status]} variant="light">{statusLabel[task.status]}</Badge>}
-      title={task.title}
+      rightSection={<Badge color={statusTone[task.status]} variant="light">{t(`status.${task.status}`)}</Badge>}
+      title={t(task.titleKey)}
     >
       <Stack className="h-full p-4" gap={14}>
 
         <Stack gap={5}>
           <Text className={styles.coreTaskType}>{task.type}</Text>
-          <Text className={styles.coreTaskSummary}>{task.summary}</Text>
+          <Text className={styles.coreTaskSummary}>{t(task.summaryKey)}</Text>
         </Stack>
 
         <Stack gap={8}>
           <Group className={styles.coreMetaRow}>
-            <Text>{task.actor}</Text>
-            <Text>{task.eta}</Text>
+            <Text>{t(task.actorKey)}</Text>
+            <Text>{t(task.etaKey)}</Text>
           </Group>
           <Progress value={task.progress} radius="xl" size="sm" />
           <Group className={styles.coreMetaRow}>
-            <Text>{task.source}</Text>
+            <Text>{task.sourceKey ? t(task.sourceKey) : task.source}</Text>
             <Text>{task.progress}%</Text>
           </Group>
         </Stack>
@@ -54,6 +50,8 @@ function CoreTaskCard({ task }) {
 }
 
 export default function CoreView() {
+  const { t } = useTranslation()
+
   return (
     <Box component="section" className={styles.coreWorkspace} aria-label="Core">
       <Stack gap={18}>
@@ -62,8 +60,8 @@ export default function CoreView() {
             <IconCpu2 size={28} stroke={1.8} />
           </ThemeIcon>
           <Stack gap={4}>
-            <Title order={2} className={styles.coreTitle}>Task</Title>
-            <Text className={styles.coreSubtitle}>Agent 和 Agent Team 的执行状态、产物生成与打包任务。</Text>
+            <Title order={2} className={styles.coreTitle}>{t('core.hero.taskTitle')}</Title>
+            <Text className={styles.coreSubtitle}>{t('core.hero.taskSubtitle')}</Text>
           </Stack>
         </Group>
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Badge, Box, Button, Group, Select, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconGitBranch, IconNetwork, IconRoute } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
 import { lineageEdges, lineageNodes } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
@@ -38,18 +39,20 @@ function findPath(startId, endId) {
   return []
 }
 
-function nodeLabel(nodeId) {
-  return lineageNodes.find((node) => node.id === nodeId)?.label || nodeId
+function nodeLabel(nodeId, t) {
+  const node = lineageNodes.find((item) => item.id === nodeId)
+  return node ? t(node.labelKey) : nodeId
 }
 
 export default function LineageView() {
+  const { t } = useTranslation()
   const [selectedNodeId, setSelectedNodeId] = useState(lineageNodes[0].id)
   const [sourceId, setSourceId] = useState(lineageNodes[0].id)
   const [targetId, setTargetId] = useState(lineageNodes[lineageNodes.length - 1].id)
   const selectedNode = lineageNodes.find((node) => node.id === selectedNodeId)
   const selectedEdges = lineageEdges.filter((edge) => edge.from === selectedNodeId || edge.to === selectedNodeId)
   const path = useMemo(() => findPath(sourceId, targetId), [sourceId, targetId])
-  const nodeOptions = lineageNodes.map((node) => ({ value: node.id, label: node.label }))
+  const nodeOptions = lineageNodes.map((node) => ({ value: node.id, label: t(node.labelKey) }))
 
   return (
     <Box component="section" className={styles.lineageWorkspace} aria-label="Context">
@@ -59,8 +62,8 @@ export default function LineageView() {
             <IconGitBranch size={28} stroke={1.8} />
           </ThemeIcon>
           <Stack gap={4}>
-            <Title order={2} className={styles.coreTitle}>Context</Title>
-            <Text className={styles.coreSubtitle}>Input、Thinking 和 Output 之间的上下文关系与血缘路径。</Text>
+            <Title order={2} className={styles.coreTitle}>{t('core.hero.contextTitle')}</Title>
+            <Text className={styles.coreSubtitle}>{t('core.hero.contextSubtitle')}</Text>
           </Stack>
         </Group>
 
@@ -69,9 +72,9 @@ export default function LineageView() {
             className="min-h-[560px]"
             component="section"
             contentClassName="relative min-h-[500px]"
-            title="Context Graph"
+            title={t('lineage.graphTitle')}
           >
-            <svg className={styles.lineageSvg} viewBox="0 0 100 100" role="img" aria-label="Context graph">
+            <svg className={styles.lineageSvg} viewBox="0 0 100 100" role="img" aria-label={t('lineage.graphLabel')}>
               {lineageEdges.map((edge) => {
                 const from = lineageNodes.find((node) => node.id === edge.from)
                 const to = lineageNodes.find((node) => node.id === edge.to)
@@ -98,7 +101,7 @@ export default function LineageView() {
                 onClick={() => setSelectedNodeId(node.id)}
               >
                 <span className={`${styles.lineageNodeDot} ${styles[`lineage${node.type}`]}`} />
-                <span className={styles.lineageNodeLabel}>{node.label}</span>
+                <span className={styles.lineageNodeLabel}>{t(node.labelKey)}</span>
               </button>
             ))}
           </AppCard>
@@ -111,13 +114,13 @@ export default function LineageView() {
                   <IconRoute size={19} stroke={1.8} />
                 </ThemeIcon>
               )}
-              title="关系查询"
+              title={t('lineage.queryTitle')}
             >
               <Stack className="p-4" gap={10}>
-                <Select data={nodeOptions} label="From" value={sourceId} onChange={(value) => value && setSourceId(value)} />
-                <Select data={nodeOptions} label="To" value={targetId} onChange={(value) => value && setTargetId(value)} />
+                <Select data={nodeOptions} label={t('lineage.from')} value={sourceId} onChange={(value) => value && setSourceId(value)} />
+                <Select data={nodeOptions} label={t('lineage.to')} value={targetId} onChange={(value) => value && setTargetId(value)} />
                 <Text className={styles.lineagePath}>
-                  {path.length > 0 ? path.map(nodeLabel).join(' -> ') : '暂无可达路径'}
+                  {path.length > 0 ? path.map((id) => nodeLabel(id, t)).join(' -> ') : t('lineage.noPath')}
                 </Text>
               </Stack>
             </AppCard>
@@ -130,7 +133,7 @@ export default function LineageView() {
                 </ThemeIcon>
               )}
               rightSection={<Badge color={nodeTone[selectedNode.type]} variant="light">{selectedNode.type}</Badge>}
-              title={selectedNode.label}
+              title={t(selectedNode.labelKey)}
             >
               <Stack className="p-4" gap={8}>
                 {selectedEdges.map((edge) => {
@@ -142,8 +145,8 @@ export default function LineageView() {
                       variant="subtle"
                       onClick={() => setSelectedNodeId(relatedId)}
                     >
-                      <Text component="span">{edge.label}</Text>
-                      <Text component="span">{nodeLabel(relatedId)}</Text>
+                      <Text component="span">{t(edge.labelKey)}</Text>
+                      <Text component="span">{nodeLabel(relatedId, t)}</Text>
                     </Button>
                   )
                 })}

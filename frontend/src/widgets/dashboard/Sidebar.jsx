@@ -32,6 +32,7 @@ import {
   IconUser,
   IconUserCircle,
 } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import logoImage from '../../assets/login-logo.webp'
 import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
@@ -40,6 +41,8 @@ import { sidebarStyles as styles } from './sidebarStyles'
 const VISIBLE_SPACE_LIMIT = 6
 
 function NavItem({ item, onClick }) {
+  const { t } = useTranslation()
+
   return (
     <UnstyledButton
       className={`${styles.navItem} ${item.active ? styles.active : ''}`}
@@ -49,7 +52,7 @@ function NavItem({ item, onClick }) {
       <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
         <DashboardIcon name={item.icon} />
       </ThemeIcon>
-      <Text className={styles.navLabel}>{item.label}</Text>
+      <Text className={styles.navLabel}>{item.labelKey ? t(item.labelKey) : item.label}</Text>
       {item.badge ? <Badge className={styles.badge}>{item.badge}</Badge> : null}
     </UnstyledButton>
   )
@@ -69,6 +72,7 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
   const [menuOpened, setMenuOpened] = useState(false)
   const inputRef = useRef(null)
   const menuCloseTimer = useRef(null)
+  const { t } = useTranslation()
 
   useEffect(() => {
     if (editing) {
@@ -111,7 +115,7 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
             classNames={{ root: styles.inlineRenameRoot, input: styles.inlineRenameInput }}
             value={item.editName}
             disabled={item.renaming}
-            aria-label={`Rename ${item.label}`}
+            aria-label={t('sidebar.renameSpace', { name: item.label })}
             onBlur={onRenameSubmit}
             onChange={(event) => onRenameChange(event.currentTarget.value)}
             onKeyDown={handleRenameKeyDown}
@@ -135,7 +139,7 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
           <ActionIcon
             className={styles.spaceMenuButton}
             variant="subtle"
-            aria-label={`Open ${item.label} actions`}
+            aria-label={t('sidebar.openActions', { name: item.label })}
             onMouseEnter={openMenu}
             onMouseLeave={closeMenuSoon}
             onClick={(event) => event.stopPropagation()}
@@ -149,11 +153,11 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
           onMouseLeave={closeMenuSoon}
         >
           <Menu.Item className={styles.menuItem} leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
-            重命名项目
+            {t('sidebar.renameProject')}
           </Menu.Item>
           <Menu.Divider />
           <Menu.Item className={styles.menuItemDanger} color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
-            删除项目
+            {t('sidebar.deleteProject')}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
@@ -167,6 +171,7 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
   const [renaming, setRenaming] = useState(false)
   const visibleItems = items.slice(0, VISIBLE_SPACE_LIMIT)
   const hiddenItems = items.slice(VISIBLE_SPACE_LIMIT)
+  const { t } = useTranslation()
 
   function startRename(item) {
     setEditingSpaceId(item.id)
@@ -220,7 +225,7 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
   }
 
   return (
-    <Box component="nav" className={styles.navSection} aria-label="Spaces">
+    <Box component="nav" className={styles.navSection} aria-label={t('nav.spaces')}>
       {visibleItems.map(renderSpaceItem)}
       {hiddenItems.length > 0 ? (
         <HoverCard
@@ -235,7 +240,7 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
               <ThemeIcon className={styles.navIcon} variant="light">
                 <IconDots size={20} stroke={1.8} />
               </ThemeIcon>
-              <Text className={styles.navLabel}>More</Text>
+              <Text className={styles.navLabel}>{t('nav.more')}</Text>
             </UnstyledButton>
           </HoverCard.Target>
           <HoverCard.Dropdown className={styles.moreSpacesPanel}>
@@ -255,12 +260,13 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
   const [selectedIcon, setSelectedIcon] = useState(spaceIconOptions[0].value)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const { t } = useTranslation()
 
   async function handleSubmit(event) {
     event.preventDefault()
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('请输入 Space 名称')
+      setError(t('sidebar.spaceNameRequired'))
       return
     }
 
@@ -274,30 +280,30 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
       setSelectedIcon(spaceIconOptions[0].value)
       onClose()
     } catch {
-      setError('Space 创建失败')
+      setError(t('sidebar.spaceCreateFailed'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="New Space" centered>
+    <Modal opened={opened} onClose={onClose} title={t('sidebar.newSpace')} centered>
       <form className={styles.spaceForm} onSubmit={handleSubmit}>
         <TextInput
-          label="Name"
-          placeholder="Project space name"
+          label={t('common.name')}
+          placeholder={t('sidebar.projectSpaceName')}
           value={name}
           disabled={submitting}
           error={error || undefined}
           onChange={(event) => setName(event.currentTarget.value)}
         />
         <Stack gap={8}>
-          <Text component="span" className={styles.fieldLabel}>Icon</Text>
-          <Group className={styles.iconPicker} role="radiogroup" aria-label="Space icon">
+          <Text component="span" className={styles.fieldLabel}>{t('common.icon')}</Text>
+          <Group className={styles.iconPicker} role="radiogroup" aria-label={t('sidebar.spaceIcon')}>
             {spaceIconOptions.map((option) => (
-              <Tooltip label={option.label} key={option.value}>
+              <Tooltip label={t(option.labelKey)} key={option.value}>
                 <UnstyledButton
-                  aria-label={option.label}
+                  aria-label={t(option.labelKey)}
                   aria-checked={selectedIcon === option.value}
                   className={`${styles.iconOption} ${selectedIcon === option.value ? styles.iconOptionSelected : ''}`}
                   disabled={submitting}
@@ -312,16 +318,16 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
           </Group>
         </Stack>
         <Textarea
-          label="Description"
-          placeholder="Optional"
+          label={t('common.description')}
+          placeholder={t('common.optional')}
           value={description}
           disabled={submitting}
           minRows={3}
           onChange={(event) => setDescription(event.currentTarget.value)}
         />
         <Group className={styles.formActions}>
-          <Button variant="subtle" disabled={submitting} onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={submitting}>Create</Button>
+          <Button variant="subtle" disabled={submitting} onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" loading={submitting}>{t('common.create')}</Button>
         </Group>
       </form>
     </Modal>
@@ -330,6 +336,7 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
 
 function SpaceDeleteModal({ opened, space, onClose, onDeleteSpace }) {
   const [submitting, setSubmitting] = useState(false)
+  const { t } = useTranslation()
 
   async function handleDelete() {
     if (!space) return
@@ -343,15 +350,15 @@ function SpaceDeleteModal({ opened, space, onClose, onDeleteSpace }) {
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Delete Space" centered>
+    <Modal opened={opened} onClose={onClose} title={t('sidebar.deleteSpace')} centered>
       <Stack gap={16}>
         <Text className={styles.deleteMessage}>
-          确定删除 <Text component="strong">{space?.name}</Text> 吗？这个操作会从数据库移除该 Space。
+          {t('sidebar.deleteSpaceConfirm', { name: space?.name || '' })}
         </Text>
         <Group className={styles.formActions}>
-          <Button variant="subtle" disabled={submitting} onClick={onClose}>Cancel</Button>
+          <Button variant="subtle" disabled={submitting} onClick={onClose}>{t('common.cancel')}</Button>
           <Button color="red" loading={submitting} leftSection={<IconTrash size={16} stroke={1.8} />} onClick={handleDelete}>
-            Delete
+            {t('common.delete')}
           </Button>
         </Group>
       </Stack>
@@ -376,6 +383,7 @@ export default function Sidebar({
 }) {
   const [createOpened, setCreateOpened] = useState(false)
   const [deleteSpace, setDeleteSpace] = useState(null)
+  const { t } = useTranslation()
   const primaryItems = primaryNavItems.map((item) => ({ ...item, active: activeView === item.id }))
   const spaceItems = [...spaces].sort((left, right) => {
     const leftTime = Date.parse(left.created_at || '') || 0
@@ -410,7 +418,7 @@ export default function Sidebar({
       </Group>
 
       <ScrollArea className={styles.navScrollArea} type="never">
-        <NavSection items={primaryItems} label="Primary" onSelect={onSelectHome} />
+        <NavSection items={primaryItems} label={t('nav.primary')} onSelect={onSelectHome} />
 
         <UnstyledButton
           className={`${styles.navItem} ${activeView === 'add-input' ? styles.active : ''}`}
@@ -420,24 +428,24 @@ export default function Sidebar({
           <ThemeIcon className={styles.navIcon} variant="light">
             <IconUpload size={18} stroke={1.8} />
           </ThemeIcon>
-          <Text className={styles.navLabel}>Add Input</Text>
+          <Text className={styles.navLabel}>{t('nav.addInput')}</Text>
         </UnstyledButton>
 
         <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>Spaces</Text>
+          <Text className={styles.sectionTitle}>{t('nav.spaces')}</Text>
           <ActionIcon
             className={styles.addSpaceButton}
             variant="subtle"
-            aria-label="Create space"
+            aria-label={t('sidebar.createSpace')}
             onClick={() => setCreateOpened(true)}
           >
             <IconPlus size={16} stroke={1.8} />
           </ActionIcon>
         </Group>
-        {spacesLoading ? <Text className={styles.navState}>Loading...</Text> : null}
+        {spacesLoading ? <Text className={styles.navState}>{t('common.loading')}</Text> : null}
         {spacesError ? <Text className={styles.navState}>{spacesError}</Text> : null}
         {!spacesLoading && !spacesError && spaceItems.length === 0 ? (
-          <Text className={styles.navState}>No spaces</Text>
+          <Text className={styles.navState}>{t('sidebar.noSpaces')}</Text>
         ) : null}
         <SpaceSection
           items={spaceItems}
@@ -447,20 +455,20 @@ export default function Sidebar({
         />
 
         <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>System</Text>
+          <Text className={styles.sectionTitle}>{t('nav.system')}</Text>
         </Group>
         <NavSection
           items={systemNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
-          label="System"
+          label={t('nav.system')}
           onSelect={(item) => onSelectSystem(item.id)}
         />
 
         <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>Agent</Text>
+          <Text className={styles.sectionTitle}>{t('nav.agent')}</Text>
         </Group>
         <NavSection
           items={agentNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
-          label="Agent"
+          label={t('nav.agent')}
           onSelect={(item) => onSelectSystem(item.id)}
         />
 
@@ -469,13 +477,13 @@ export default function Sidebar({
       <Box className={styles.userDock}>
         <Menu position="top-start" shadow="md" width={276}>
           <Menu.Target>
-            <UnstyledButton className={styles.userProfile} aria-label="Open account menu">
+            <UnstyledButton className={styles.userProfile} aria-label={t('sidebar.accountMenu')}>
               <ThemeIcon className={styles.avatarIcon} variant="light">
                 <IconUser size={19} stroke={1.8} />
               </ThemeIcon>
               <Stack className={styles.userCopy} gap={1}>
                 <Text className={styles.userName}>admin</Text>
-                <Text className={styles.userRole}>Administrator</Text>
+                <Text className={styles.userRole}>{t('sidebar.administrator')}</Text>
               </Stack>
               <IconChevronRight size={16} stroke={1.8} />
             </UnstyledButton>
@@ -487,17 +495,17 @@ export default function Sidebar({
               </ThemeIcon>
               <Stack className={styles.userCopy} gap={1}>
                 <Text className={styles.userName}>admin</Text>
-                <Text className={styles.userRole}>Administrator</Text>
+                <Text className={styles.userRole}>{t('sidebar.administrator')}</Text>
               </Stack>
             </Group>
             <Menu.Divider />
-            <Menu.Item className={styles.menuItem} leftSection={<IconPalette size={17} stroke={1.8} />}>个性化</Menu.Item>
-            <Menu.Item className={styles.menuItem} leftSection={<IconUserCircle size={17} stroke={1.8} />}>个人资料</Menu.Item>
-            <Menu.Item className={styles.menuItem} leftSection={<IconSettings size={17} stroke={1.8} />}>设置</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconPalette size={17} stroke={1.8} />}>{t('sidebar.personalization')}</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconUserCircle size={17} stroke={1.8} />}>{t('sidebar.profile')}</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconSettings size={17} stroke={1.8} />}>{t('sidebar.settings')}</Menu.Item>
             <Menu.Divider />
-            <Menu.Item className={styles.menuItem} leftSection={<IconHelpCircle size={17} stroke={1.8} />}>帮助</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconHelpCircle size={17} stroke={1.8} />}>{t('sidebar.help')}</Menu.Item>
             <Menu.Item className={styles.menuItem} leftSection={<IconLogout size={17} stroke={1.8} />} onClick={onLogout}>
-              退出登录
+              {t('sidebar.signOut')}
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>

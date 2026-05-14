@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Anchor, Button, Divider, PasswordInput, TextInput } from '@mantine/core'
 import { IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
 import { authText } from '../../shared/ui/uiTokens'
 import { login } from './authApi'
 
@@ -13,12 +14,12 @@ const fieldClassNames = {
   section: 'w-11 text-[var(--color-icon-muted)]',
 }
 
-function getLoginErrorMessage(error) {
+function getLoginErrorMessage(error, t) {
   if (error.message === 'INVALID_CREDENTIALS') {
-    return '用户名或密码错误'
+    return t('auth.invalidCredentials')
   }
 
-  return '网络异常，请稍后再试'
+  return t('auth.networkError')
 }
 
 export default function LoginForm({ onAuthenticated }) {
@@ -27,6 +28,7 @@ export default function LoginForm({ onAuthenticated }) {
   const [password, setPassword] = useState('1234abcd')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const { t } = useTranslation()
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,7 +43,7 @@ export default function LoginForm({ onAuthenticated }) {
       localStorage.setItem('token', data.access_token)
       onAuthenticated(data.access_token)
     } catch (loginError) {
-      setError(getLoginErrorMessage(loginError))
+      setError(getLoginErrorMessage(loginError, t))
     } finally {
       const remain = Math.max(0, MIN_LOADING_MS - (Date.now() - startAt))
       if (remain > 0) await new Promise((resolve) => setTimeout(resolve, remain))
@@ -52,8 +54,8 @@ export default function LoginForm({ onAuthenticated }) {
   return (
     <form className="grid gap-4" onSubmit={handleSubmit}>
       <TextInput
-        label="Email"
-        placeholder="Email"
+        label={t('auth.email')}
+        placeholder={t('auth.email')}
         value={username}
         disabled={loading}
         leftSection={<IconMail size={18} stroke={1.8} />}
@@ -63,8 +65,8 @@ export default function LoginForm({ onAuthenticated }) {
       />
 
       <PasswordInput
-        label="Password"
-        placeholder="Password"
+        label={t('auth.password')}
+        placeholder={t('auth.password')}
         value={password}
         disabled={loading}
         error={error || undefined}
@@ -75,7 +77,7 @@ export default function LoginForm({ onAuthenticated }) {
           innerInput: 'placeholder:text-[var(--color-placeholder)]',
           visibilityToggle: 'text-[var(--color-icon-muted)] hover:bg-transparent',
         }}
-        visibilityToggleButtonProps={{ 'aria-label': 'Toggle password visibility' }}
+        visibilityToggleButtonProps={{ 'aria-label': t('auth.togglePassword') }}
         visibilityToggleIcon={({ reveal }) => (
           reveal ? <IconEyeOff size={18} stroke={1.8} /> : <IconEye size={18} stroke={1.8} />
         )}
@@ -89,18 +91,18 @@ export default function LoginForm({ onAuthenticated }) {
         loading={loading}
         loaderProps={{ type: 'oval' }}
       >
-        Sign In
+        {t('auth.signIn')}
       </Button>
 
       <Anchor className={`mt-[-2px] text-center ${authText.link}`} href="#" underline="never">
-        Forgot password?
+        {t('auth.forgotPassword')}
       </Anchor>
 
-      <Divider className={`my-5 border-[var(--color-divider)] ${authText.divider} opacity-70`} label="or" labelPosition="center" />
+      <Divider className={`my-5 border-[var(--color-divider)] ${authText.divider} opacity-70`} label={t('auth.divider')} labelPosition="center" />
 
       {/* TODO: 注册流程完成后再接入账号创建。 */}
       <Button className={`h-[var(--size-control-height)] rounded-[var(--radius-control)] border border-[var(--color-border-soft)] bg-transparent ${authText.secondaryButton}`} type="button" fullWidth variant="outline">
-        Create account
+        {t('auth.createAccount')}
       </Button>
     </form>
   )

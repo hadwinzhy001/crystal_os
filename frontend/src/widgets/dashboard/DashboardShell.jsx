@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Box, useComputedColorScheme } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { useTranslation } from 'react-i18next'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Workspace from './Workspace'
@@ -11,6 +12,7 @@ import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } 
 
 export default function DashboardShell({ loading = false, token, onLogout }) {
   const colorScheme = useComputedColorScheme('light')
+  const { t } = useTranslation()
   const [spaces, setSpaces] = useState([])
   const [spacesLoading, setSpacesLoading] = useState(true)
   const [spacesError, setSpacesError] = useState('')
@@ -28,7 +30,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       notifications.show({
         id: 'spaces-auth-error',
         color: 'red',
-        title: '登录已失效',
+        title: t('notifications.authExpiredTitle'),
         message,
       })
       onLogout()
@@ -51,14 +53,14 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       } catch (error) {
         if (ignore) return
 
-        if (handleSpaceAuthError(error, '请重新登录后再查看 Spaces。')) return
+        if (handleSpaceAuthError(error, t('notifications.authSpaces'))) return
 
-        setSpacesError('Space 加载失败')
+        setSpacesError(t('notifications.spacesLoadFailedTitle'))
         notifications.show({
           id: 'spaces-load-error',
           color: 'red',
-          title: 'Space 加载失败',
-          message: '请稍后重试。',
+          title: t('notifications.spacesLoadFailedTitle'),
+          message: t('notifications.spacesLoadFailedMessage'),
         })
       } finally {
         if (!ignore) setSpacesLoading(false)
@@ -78,16 +80,16 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       setSelectedSpaceId(space.id)
       notifications.show({
         color: 'green',
-        title: 'Space 已创建',
+        title: t('notifications.createSpaceSuccessTitle'),
         message: space.name,
       })
       return space
     } catch (error) {
-      if (!handleSpaceAuthError(error, '请重新登录后再创建 Space。')) {
+      if (!handleSpaceAuthError(error, t('notifications.authCreateSpace'))) {
         notifications.show({
           color: 'red',
-          title: 'Space 创建失败',
-          message: '请检查输入后重试。',
+          title: t('notifications.createSpaceFailedTitle'),
+          message: t('notifications.createSpaceFailedMessage'),
         })
       }
       throw error
@@ -100,16 +102,16 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       setSpaces((current) => current.map((item) => (item.id === space.id ? space : item)))
       notifications.show({
         color: 'green',
-        title: 'Space 已重命名',
+        title: t('notifications.renameSpaceSuccessTitle'),
         message: space.name,
       })
       return space
     } catch (error) {
-      if (!handleSpaceAuthError(error, '请重新登录后再重命名 Space。')) {
+      if (!handleSpaceAuthError(error, t('notifications.authRenameSpace'))) {
         notifications.show({
           color: 'red',
-          title: 'Space 重命名失败',
-          message: '请检查名称后重试。',
+          title: t('notifications.renameSpaceFailedTitle'),
+          message: t('notifications.renameSpaceFailedMessage'),
         })
       }
       throw error
@@ -128,15 +130,15 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       }
       notifications.show({
         color: 'green',
-        title: 'Space 已删除',
+        title: t('notifications.deleteSpaceSuccessTitle'),
         message: space?.name || 'Space',
       })
     } catch (error) {
-      if (!handleSpaceAuthError(error, '请重新登录后再删除 Space。')) {
+      if (!handleSpaceAuthError(error, t('notifications.authDeleteSpace'))) {
         notifications.show({
           color: 'red',
-          title: 'Space 删除失败',
-          message: '请稍后重试。',
+          title: t('notifications.deleteSpaceFailedTitle'),
+          message: t('notifications.spacesLoadFailedMessage'),
         })
       }
       throw error
@@ -149,7 +151,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     notifications.show({
       id: notificationId,
       loading: true,
-      title: '正在上传 Input',
+      title: t('notifications.uploadInputTitle'),
       message: file.name,
       autoClose: false,
       withCloseButton: false,
@@ -161,20 +163,20 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         id: notificationId,
         color: 'green',
         loading: false,
-        title: 'Input 上传完成',
-        message: `${input.filename} 已保存到 workspace/sources。`,
+        title: t('notifications.uploadInputSuccessTitle'),
+        message: t('notifications.uploadInputSuccessMessage', { filename: input.filename }),
         autoClose: 3500,
         withCloseButton: true,
       })
       return input
     } catch (error) {
-      if (handleSpaceAuthError(error, '请重新登录后再上传 Input。')) {
+      if (handleSpaceAuthError(error, t('notifications.authUploadInput'))) {
         notifications.update({
           id: notificationId,
           color: 'red',
           loading: false,
-          title: 'Input 上传失败',
-          message: '登录已失效。',
+          title: t('notifications.uploadInputFailedTitle'),
+          message: t('notifications.authExpiredMessage'),
           autoClose: 3500,
           withCloseButton: true,
         })
@@ -183,8 +185,8 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           id: notificationId,
           color: 'red',
           loading: false,
-          title: 'Input 上传失败',
-          message: '请稍后重试。',
+          title: t('notifications.uploadInputFailedTitle'),
+          message: t('notifications.spacesLoadFailedMessage'),
           autoClose: 3500,
           withCloseButton: true,
         })
@@ -197,11 +199,11 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     try {
       return await listInputs(token)
     } catch (error) {
-      if (!handleSpaceAuthError(error, '请重新登录后再查看 Inputs。')) {
+      if (!handleSpaceAuthError(error, t('notifications.authListInputs'))) {
         notifications.show({
           color: 'red',
-          title: 'Input 列表加载失败',
-          message: '请稍后重试。',
+          title: t('notifications.inputListFailedTitle'),
+          message: t('notifications.spacesLoadFailedMessage'),
         })
       }
       throw error
