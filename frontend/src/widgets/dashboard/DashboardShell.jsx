@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Box, useComputedColorScheme } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Workspace from './Workspace'
@@ -10,17 +11,37 @@ import bgLightImage from '../../assets/app-bg-light.webp'
 import { InputRequestError, listInputs, uploadInput } from '../../entities/input/inputsApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 
+function getDashboardRouteState(pathname) {
+  const path = pathname.replace(/^\//, '')
+  const [section, id] = path.split('/').filter(Boolean)
+
+  if (!section) return { activeView: 'home', selectedSpaceId: '' }
+  if (section === 'add-input') return { activeView: 'add-input', selectedSpaceId: '' }
+  if (['tasks', 'context', 'team', 'role'].includes(section)) return { activeView: section, selectedSpaceId: '' }
+  if (section === 'spaces' && id) return { activeView: 'space', selectedSpaceId: decodeURIComponent(id) }
+
+  return { activeView: 'home', selectedSpaceId: '' }
+}
+
 export default function DashboardShell({ loading = false, token, onLogout }) {
   const colorScheme = useComputedColorScheme('light')
   const { t } = useTranslation()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [spaces, setSpaces] = useState([])
   const [spacesLoading, setSpacesLoading] = useState(true)
   const [spacesError, setSpacesError] = useState('')
-  const [selectedSpaceId, setSelectedSpaceId] = useState('')
-  const [activeView, setActiveView] = useState('home')
+  const { activeView, selectedSpaceId } = getDashboardRouteState(location.pathname)
   // 对应 tmp/prd/dashboard/01-shell-layout.md：Shell 只负责稳定页面骨架，背景沿用产品统一视觉。
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
   const selectedSpace = activeView === 'space' ? spaces.find((space) => space.id === selectedSpaceId) || null : null
+
+  useEffect(() => {
+    if (!location.pathname.startsWith('/dashboard')) return
+
+    const nextPath = location.pathname.replace(/^\/dashboard\/?/, '/')
+    navigate(nextPath === '/' ? '/' : nextPath, { replace: true })
+  }, [location.pathname, navigate])
 
   function handleSpaceAuthError(error, message) {
     if (
@@ -77,7 +98,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     try {
       const space = await createSpace(token, values)
       setSpaces((current) => [...current, space])
-      setSelectedSpaceId(space.id)
+      navigate(`/spaces/${encodeURIComponent(space.id)}`)
       notifications.show({
         color: 'green',
         title: t('notifications.createSpaceSuccessTitle'),
@@ -125,8 +146,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       await deleteSpace(token, spaceId)
       setSpaces((current) => current.filter((item) => item.id !== spaceId))
       if (selectedSpaceId === spaceId) {
-        setSelectedSpaceId('')
-        setActiveView('home')
+        navigate('/')
       }
       notifications.show({
         color: 'green',
@@ -222,21 +242,13 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         onDeleteSpace={handleDeleteSpace}
         onLogout={onLogout}
         onRenameSpace={handleRenameSpace}
-        onSelectAddInput={() => {
-          setSelectedSpaceId('')
-          setActiveView('add-input')
-        }}
+        onSelectAddInput={() => navigate('/add-input')}
         onSelectSystem={(viewId) => {
-          setSelectedSpaceId('')
-          setActiveView(viewId)
+          navigate(`/${viewId}`)
         }}
-        onSelectHome={() => {
-          setSelectedSpaceId('')
-          setActiveView('home')
-        }}
+        onSelectHome={() => navigate('/')}
         onSelectSpace={(spaceId) => {
-          setSelectedSpaceId(spaceId)
-          setActiveView('space')
+          navigate(`/spaces/${encodeURIComponent(spaceId)}`)
         }}
       />
       <main className="grid h-screen min-w-0 grid-rows-[var(--dashboard-topbar-height)_minmax(0,1fr)]">
@@ -245,10 +257,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           activeView={activeView}
           loading={loading}
           selectedSpace={selectedSpace}
-          onBackHome={() => {
-            setSelectedSpaceId('')
-            setActiveView('home')
-          }}
+          onBackHome={() => navigate('/')}
           onListInputs={handleListInputs}
           onUploadInput={handleUploadInput}
         />

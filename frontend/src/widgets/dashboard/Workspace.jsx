@@ -1,38 +1,73 @@
+import { Suspense, lazy } from 'react'
 import { Box, Stack } from '@mantine/core'
-import AddInputView from './AddInputView'
-import CoreView from './CoreView'
 import DashboardSectionPlaceholder from './DashboardSectionPlaceholder'
-import LineageView from './LineageView'
 import RightTaskPanel from './RightTaskPanel'
-import RoleView from './RoleView'
-import SpaceEmptyView from './SpaceEmptyView'
-import TeamView from './TeamView'
+import { AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { dashboardSections } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
 
+const AddInputView = lazy(() => import('./AddInputView'))
+const CoreView = lazy(() => import('./CoreView'))
+const LineageView = lazy(() => import('./LineageView'))
+const RoleView = lazy(() => import('./RoleView'))
+const SpaceEmptyView = lazy(() => import('./SpaceEmptyView'))
+const TeamView = lazy(() => import('./TeamView'))
+
+function WorkspaceFallback() {
+  return (
+    <Box className={`min-h-0 overflow-hidden ${styles.pageFrame}`}>
+      <AppSkeletonBlock className="rounded-[var(--dashboard-radius-lg)] border border-dashboard-border bg-dashboard-card p-4" rows={4} />
+    </Box>
+  )
+}
+
 export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListInputs, onUploadInput }) {
   if (activeView === 'add-input') {
-    return <AddInputView onBack={onBackHome} onListInputs={onListInputs} onUploadInput={onUploadInput} />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <AddInputView onBack={onBackHome} onListInputs={onListInputs} onUploadInput={onUploadInput} />
+      </Suspense>
+    )
   }
 
   if (activeView === 'tasks') {
-    return <CoreView />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <CoreView />
+      </Suspense>
+    )
   }
 
   if (activeView === 'team') {
-    return <TeamView />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <TeamView />
+      </Suspense>
+    )
   }
 
   if (activeView === 'context') {
-    return <LineageView />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <LineageView />
+      </Suspense>
+    )
   }
 
   if (activeView === 'role') {
-    return <RoleView />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <RoleView />
+      </Suspense>
+    )
   }
 
   if (selectedSpace) {
-    return <SpaceEmptyView space={selectedSpace} onBack={onBackHome} />
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <SpaceEmptyView space={selectedSpace} onBack={onBackHome} />
+      </Suspense>
+    )
   }
 
   return (
