@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ActionIcon,
-  Avatar,
   Badge,
   Box,
   Button,
@@ -9,7 +8,6 @@ import {
   HoverCard,
   Menu,
   Modal,
-  NavLink,
   Paper,
   ScrollArea,
   Stack,
@@ -31,32 +29,29 @@ import {
   IconSettings,
   IconTrash,
   IconUpload,
+  IconUser,
   IconUserCircle,
 } from '@tabler/icons-react'
 import logoImage from '../../assets/login-logo.webp'
 import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
-import styles from './Sidebar.module.css'
+import { sidebarStyles as styles } from './sidebarStyles'
 
 const VISIBLE_SPACE_LIMIT = 6
 
 function NavItem({ item, onClick }) {
   return (
-    <NavLink
-      active={item.active}
+    <UnstyledButton
       className={`${styles.navItem} ${item.active ? styles.active : ''}`}
-      classNames={{ label: styles.navLabel, section: styles.navLinkSection }}
-      component="button"
-      label={item.label}
-      leftSection={(
-        <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
-          <DashboardIcon name={item.icon} />
-        </ThemeIcon>
-      )}
-      rightSection={item.badge ? <Badge className={styles.badge}>{item.badge}</Badge> : null}
       type="button"
       onClick={onClick}
-    />
+    >
+      <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
+        <DashboardIcon name={item.icon} />
+      </ThemeIcon>
+      <Text className={styles.navLabel}>{item.label}</Text>
+      {item.badge ? <Badge className={styles.badge}>{item.badge}</Badge> : null}
+    </UnstyledButton>
   )
 }
 
@@ -107,13 +102,13 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
   if (editing) {
     return (
       <Box className={styles.spaceItem}>
-        <Box className={`${styles.navItem} ${item.active ? styles.active : ''}`}>
+        <Box className={`${styles.inlineRenameItem} ${item.active ? styles.active : ''}`}>
           <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
             <DashboardIcon name={item.icon} />
           </ThemeIcon>
           <TextInput
             ref={inputRef}
-            classNames={{ input: styles.inlineRenameInput }}
+            classNames={{ root: styles.inlineRenameRoot, input: styles.inlineRenameInput }}
             value={item.editName}
             disabled={item.renaming}
             aria-label={`Rename ${item.label}`}
@@ -153,11 +148,11 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
           onMouseEnter={openMenu}
           onMouseLeave={closeMenuSoon}
         >
-          <Menu.Item leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
+          <Menu.Item className={styles.menuItem} leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
             重命名项目
           </Menu.Item>
           <Menu.Divider />
-          <Menu.Item color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
+          <Menu.Item className={styles.menuItemDanger} color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
             删除项目
           </Menu.Item>
         </Menu.Dropdown>
@@ -417,20 +412,16 @@ export default function Sidebar({
       <ScrollArea className={styles.navScrollArea} type="never">
         <NavSection items={primaryItems} label="Primary" onSelect={onSelectHome} />
 
-        <NavLink
-          active={activeView === 'add-input'}
+        <UnstyledButton
           className={`${styles.navItem} ${activeView === 'add-input' ? styles.active : ''}`}
-          classNames={{ label: styles.navLabel, section: styles.navLinkSection }}
-          component="button"
-          label="Add Input"
-          leftSection={(
-            <ThemeIcon className={styles.navIcon} variant="light">
-              <IconUpload size={18} stroke={1.8} />
-            </ThemeIcon>
-          )}
           type="button"
           onClick={onSelectAddInput}
-        />
+        >
+          <ThemeIcon className={styles.navIcon} variant="light">
+            <IconUpload size={18} stroke={1.8} />
+          </ThemeIcon>
+          <Text className={styles.navLabel}>Add Input</Text>
+        </UnstyledButton>
 
         <Group className={styles.sectionHeader}>
           <Text className={styles.sectionTitle}>Spaces</Text>
@@ -475,36 +466,42 @@ export default function Sidebar({
 
       </ScrollArea>
 
-      <Menu position="top-start" shadow="md" width={276}>
-        <Menu.Target>
-          <UnstyledButton className={styles.userProfile} aria-label="Open account menu">
-            <Avatar className={styles.avatar} radius="xl" size={36}>A</Avatar>
-            <Stack className={styles.userCopy} gap={1}>
-              <Text className={styles.userName}>admin</Text>
-              <Text className={styles.userRole}>Administrator</Text>
-            </Stack>
-            <IconChevronRight size={16} stroke={1.8} />
-          </UnstyledButton>
-        </Menu.Target>
-        <Menu.Dropdown className={styles.accountMenu}>
-          <Group className={styles.accountHeader}>
-            <Avatar className={styles.avatar} radius="xl" size={34}>A</Avatar>
-            <Stack className={styles.userCopy} gap={1}>
-              <Text className={styles.userName}>admin</Text>
-              <Text className={styles.userRole}>Administrator</Text>
-            </Stack>
-          </Group>
-          <Menu.Divider />
-          <Menu.Item leftSection={<IconPalette size={17} stroke={1.8} />}>个性化</Menu.Item>
-          <Menu.Item leftSection={<IconUserCircle size={17} stroke={1.8} />}>个人资料</Menu.Item>
-          <Menu.Item leftSection={<IconSettings size={17} stroke={1.8} />}>设置</Menu.Item>
-          <Menu.Divider />
-          <Menu.Item leftSection={<IconHelpCircle size={17} stroke={1.8} />}>帮助</Menu.Item>
-          <Menu.Item leftSection={<IconLogout size={17} stroke={1.8} />} onClick={onLogout}>
-            退出登录
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+      <Box className={styles.userDock}>
+        <Menu position="top-start" shadow="md" width={276}>
+          <Menu.Target>
+            <UnstyledButton className={styles.userProfile} aria-label="Open account menu">
+              <ThemeIcon className={styles.avatarIcon} variant="light">
+                <IconUser size={19} stroke={1.8} />
+              </ThemeIcon>
+              <Stack className={styles.userCopy} gap={1}>
+                <Text className={styles.userName}>admin</Text>
+                <Text className={styles.userRole}>Administrator</Text>
+              </Stack>
+              <IconChevronRight size={16} stroke={1.8} />
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown className={styles.accountMenu}>
+            <Group className={styles.accountHeader}>
+              <ThemeIcon className={styles.avatarIconSmall} variant="light">
+                <IconUser size={18} stroke={1.8} />
+              </ThemeIcon>
+              <Stack className={styles.userCopy} gap={1}>
+                <Text className={styles.userName}>admin</Text>
+                <Text className={styles.userRole}>Administrator</Text>
+              </Stack>
+            </Group>
+            <Menu.Divider />
+            <Menu.Item className={styles.menuItem} leftSection={<IconPalette size={17} stroke={1.8} />}>个性化</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconUserCircle size={17} stroke={1.8} />}>个人资料</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconSettings size={17} stroke={1.8} />}>设置</Menu.Item>
+            <Menu.Divider />
+            <Menu.Item className={styles.menuItem} leftSection={<IconHelpCircle size={17} stroke={1.8} />}>帮助</Menu.Item>
+            <Menu.Item className={styles.menuItem} leftSection={<IconLogout size={17} stroke={1.8} />} onClick={onLogout}>
+              退出登录
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Box>
     </Paper>
   )
 }

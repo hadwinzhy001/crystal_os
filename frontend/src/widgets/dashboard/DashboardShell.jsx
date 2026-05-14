@@ -8,7 +8,6 @@ import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
 import { InputRequestError, listInputs, uploadInput } from '../../entities/input/inputsApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
-import styles from './DashboardShell.module.css'
 
 export default function DashboardShell({ loading = false, token, onLogout }) {
   const colorScheme = useComputedColorScheme('light')
@@ -210,7 +209,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   }
 
   return (
-    <Box className={styles.shell} style={{ backgroundImage: `url(${bgImage})` }}>
+    <Box className="grid h-screen w-screen grid-cols-[var(--dashboard-sidebar-width)_minmax(0,1fr)] overflow-hidden bg-dashboard-pageBg bg-cover bg-center bg-no-repeat text-dashboard-text [background-blend-mode:var(--app-background-blend-mode)] max-[1280px]:grid-cols-[80px_minmax(0,1fr)] max-[1024px]:grid-cols-[68px_minmax(0,1fr)]" style={{ backgroundImage: `url(${bgImage})` }}>
       <Sidebar
         activeView={activeView}
         spaces={spaces}
@@ -238,7 +237,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           setActiveView('space')
         }}
       />
-      <main className={styles.mainArea}>
+      <main className="grid h-screen min-w-0 grid-rows-[var(--dashboard-topbar-height)_minmax(0,1fr)]">
         <TopBar />
         <Workspace
           activeView={activeView}

@@ -1,12 +1,14 @@
-import { Box, Button, Group, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Box, Button, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconBox, IconChevronLeft, IconPlus } from '@tabler/icons-react'
-import styles from './Workspace.module.css'
+import AppCard from '../../shared/ui/AppCard'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 export default function SpaceEmptyView({ space, onBack }) {
   return (
     <Box component="section" className={styles.spaceWorkspace} aria-label={`${space.name} space`}>
-      <Paper component="article" className={styles.spaceEmpty}>
-        <Group className={styles.spaceHeader}>
+      <AppCard
+        className="h-full"
+        leftSection={(
           <Button
             className={styles.backButton}
             variant="subtle"
@@ -15,8 +17,10 @@ export default function SpaceEmptyView({ space, onBack }) {
           >
             Home
           </Button>
-          <Text className={styles.spaceStatus}>{space.status}</Text>
-        </Group>
+        )}
+        rightSection={<Text className={styles.spaceStatus}>{space.status}</Text>}
+        title={space.name}
+      >
 
         <Stack className={styles.spaceBody} gap={12}>
           <ThemeIcon className={styles.spaceIcon} variant="light">
@@ -31,7 +35,7 @@ export default function SpaceEmptyView({ space, onBack }) {
             Add Input
           </Button>
         </Stack>
-      </Paper>
+      </AppCard>
     </Box>
   )
 }

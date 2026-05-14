@@ -1,36 +1,45 @@
-import { Button, Group, Paper, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
-import { IconChevronDown, IconChevronRight, IconFileText } from '@tabler/icons-react'
+import { Button, Group, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
+import { IconChevronRight, IconFileText } from '@tabler/icons-react'
+import AppCard from '../../shared/ui/AppCard'
 import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
+import { globalInteraction, dashboardText } from '../../shared/ui/uiTokens'
 import { taskGroups } from './dashboardMockData'
-import styles from './RightTaskPanel.module.css'
+
+const groupToneClasses = {
+  amber: 'border-[#ffb020] bg-[#ffb020]',
+  blue: 'border-[var(--dashboard-blue)] bg-[var(--dashboard-blue)]',
+  pink: 'border-[#f35da2] bg-[#f35da2]',
+  teal: 'border-[var(--dashboard-green)] bg-[var(--dashboard-green)]',
+  violet: 'border-[#6f65f6] bg-[#6f65f6]',
+}
 
 function TaskItem({ task }) {
   return (
-    <UnstyledButton className={styles.taskItem}>
-      <ThemeIcon className={styles.taskIcon} variant="light">
+    <UnstyledButton className={`grid min-h-[54px] w-full grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-[10px] px-0 text-left text-dashboard-textSoft ${globalInteraction.group}`}>
+      <ThemeIcon className="h-8 w-8 rounded-[10px] bg-transparent text-[var(--dashboard-blue)]" variant="light">
         <IconFileText size={16} stroke={1.8} />
       </ThemeIcon>
-      <Stack className={styles.taskCopy} gap={2}>
-        <Text className={styles.taskTitle}>{task.title}</Text>
-        <Text className={styles.taskSource}>{task.source}</Text>
+      <Stack className="min-w-0 flex-1" gap={2}>
+        <Text className={`truncate ${dashboardText.itemTitle} ${globalInteraction.groupText}`}>{task.title}</Text>
+        <Text className={`truncate ${dashboardText.itemSource}`}>{task.source}</Text>
       </Stack>
-      <Text className={styles.taskTime}>{task.time}</Text>
+      <Text className={dashboardText.caption}>{task.time}</Text>
     </UnstyledButton>
   )
 }
 
 function TaskGroup({ group }) {
   return (
-    <Stack component="section" className={styles.group} gap={0}>
-      <Group className={styles.groupHeader}>
-        <ThemeIcon className={`${styles.dot} ${styles[group.tone]}`} variant="filled" />
-        <Text className={styles.groupTitle}>{group.label}</Text>
-        <Text className={styles.groupCount}>{group.count}</Text>
+    <Stack component="section" className="overflow-hidden border-b border-dashboard-border last:border-b-0" gap={0}>
+      <Group className="min-h-[36px] gap-2">
+        <span className={`h-2.5 w-2.5 rounded-full border ${groupToneClasses[group.tone]}`} aria-hidden="true" />
+        <Text className={dashboardText.groupTitle}>{group.label}</Text>
+        <Text className={`ml-auto font-semibold ${dashboardText.meta}`}>{group.count}</Text>
       </Group>
-      <Stack className={styles.taskList}>
+      <Stack className="gap-1 pb-2">
         {group.tasks.map((task) => <TaskItem task={task} key={task.id} />)}
       </Stack>
-      <Button className={styles.groupFooter} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
+      <Button className={`h-8 justify-start rounded-none px-0 ${dashboardText.actionSmall}`} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
         查看全部 ({group.count})
       </Button>
     </Stack>
@@ -39,12 +48,13 @@ function TaskGroup({ group }) {
 
 function TaskPanelLoading() {
   return (
-    <Stack className={styles.loadingList} aria-hidden="true">
+    <Stack className="h-full min-h-0 gap-0 px-4 pb-4" aria-hidden="true">
       {/* 对应 tmp/prd/dashboard/05-right-task-panel.md，loading 骨架保持与真实任务分组相同的层级，减少高度跳动。 */}
       {Array.from({ length: 4 }).map((_, index) => (
-        <Stack component="section" className={styles.loadingGroup} key={index}>
-          <AppSkeleton className={styles.loadingHeader} variant="line" />
-          <AppSkeletonBlock rows={3} />
+        <Stack component="section" className="min-h-0 flex-1 gap-3 border-b border-dashboard-border py-4 last:border-b-0" key={index}>
+          <AppSkeleton className="h-4 w-24" variant="line" />
+          <AppSkeleton className="min-h-0 flex-1 rounded-[10px]" height="100%" variant="tile" />
+          <AppSkeletonBlock rows={2} />
         </Stack>
       ))}
     </Stack>
@@ -56,23 +66,25 @@ export default function RightTaskPanel({ loading = false }) {
   const pendingTaskCount = 15
 
   return (
-    <Paper component="aside" className={styles.panel}>
-      <Group className={styles.header}>
-        <Text component="h2" className={styles.headerTitle}>
-          待我处理 <Text component="span" className={styles.headerCount}>({pendingTaskCount})</Text>
-        </Text>
-        <Button className={styles.filterButton} variant="subtle" rightSection={<IconChevronDown size={14} stroke={1.8} />}>
-          全部
+    <AppCard
+      className="h-full w-[var(--dashboard-right-panel-width)] shadow-none max-[1024px]:hidden"
+      component="aside"
+      rightSection={(
+        <Button className={`h-8 rounded-[10px] px-2 ${dashboardText.cardAction}`} variant="subtle" rightSection={<IconChevronRight size={14} stroke={1.8} />}>
+          View All
         </Button>
-      </Group>
+      )}
+      title="待我处理"
+      titleMeta={`(${pendingTaskCount})`}
+    >
       {loading ? (
         <TaskPanelLoading />
       ) : (
-        <Stack className={styles.groupList}>
+        <Stack className="h-full min-h-0 gap-0 overflow-y-auto px-4 pb-4">
           {/* TODO: 对应 tmp/prd/dashboard/06-implementation-plan.md 的“不实现任务详情抽屉”，后续路由可用后再打开详情。 */}
           {taskGroups.map((group) => <TaskGroup group={group} key={group.id} />)}
         </Stack>
       )}
-    </Paper>
+    </AppCard>
   )
 }

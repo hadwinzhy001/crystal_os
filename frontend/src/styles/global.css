@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 *,
 *::before,
 *::after {
@@ -15,4 +19,39 @@ body {
 button,
 input {
   font: inherit;
+}
+
+@layer components {
+  .ui-glass {
+    backdrop-filter: blur(36px) saturate(1.75);
+    -webkit-backdrop-filter: blur(36px) saturate(1.75);
+  }
+
+  .ui-menu-item {
+    border-radius: 10px;
+    color: var(--dashboard-text);
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .ui-menu-item:hover,
+  .ui-menu-item[data-hovered] {
+    background: var(--dashboard-hover-bg);
+    color: var(--dashboard-primary);
+  }
+
+  .ui-menu-item-danger {
+    border-radius: 10px;
+    color: var(--dashboard-red);
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .ui-menu-item-danger:hover,
+  .ui-menu-item-danger[data-hovered] {
+    background: rgba(255, 77, 87, 0.1);
+    color: var(--dashboard-red);
+  }
 }

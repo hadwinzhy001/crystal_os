@@ -1,35 +1,32 @@
-import { Box, Button, Group, Paper, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core'
+import { Box, Button } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
-import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
-import styles from './DashboardSectionPlaceholder.module.css'
+import AppCard from '../../shared/ui/AppCard'
+import { CardSkeletonContent } from '../../shared/ui/AppSkeleton'
+import { dashboardText } from '../../shared/ui/uiTokens'
 
 export default function DashboardSectionPlaceholder({ section }) {
-  // 对应 tmp/prd/dashboard/04-workspace.md，较大的占位区为后续分析类模块预留空间。
-  const isLarge = section.height === 'large'
+  const heightClassName = section.height === 'large'
+    ? 'min-h-[280px]'
+    : section.height === 'space'
+      ? 'min-h-[170px] flex-1'
+      : 'min-h-[190px]'
 
   return (
-    <Paper component="article" className={`${styles.section} ${styles[section.height]}`}>
-      <Group component="header" className={styles.header}>
-        <Group className={styles.headingGroup}>
-          <ThemeIcon className={styles.index} variant="light">{section.index}</ThemeIcon>
-          <Title order={2} className={styles.title}>{section.title}</Title>
-          <Text className={styles.description}>{section.description}</Text>
-        </Group>
-        <Button className={styles.action} variant="subtle" rightSection={<IconChevronRight size={15} stroke={1.8} />}>
-          {section.actionLabel}
+    <AppCard
+      className={heightClassName}
+      description={section.description}
+      rightSection={(
+        <Button className={`h-8 rounded-[10px] px-2 ${dashboardText.cardAction}`} variant="subtle" rightSection={<IconChevronRight size={15} stroke={1.8} />}>
+          View All
         </Button>
-      </Group>
+      )}
+      title={section.title}
+    >
 
-      {/* 对应 tmp/prd/dashboard/04-workspace.md：当前阶段只展示低保真占位，不填真实业务明细。 */}
-      <Box className={`${styles.body} ${isLarge ? styles.bodyLarge : styles.bodyCompact}`} aria-hidden="true">
-        <AppSkeleton className={styles.barSkeleton} height="100%" variant="bar" />
-        <SimpleGrid className={styles.skeletonGrid} cols={3}>
-          <AppSkeleton className={styles.tileSkeleton} height="100%" variant="tile" />
-          <AppSkeleton className={styles.tileSkeleton} height="100%" variant="tile" />
-          <AppSkeleton className={styles.tileSkeleton} height="100%" variant="tile" />
-        </SimpleGrid>
-        {isLarge && <AppSkeletonBlock className={styles.skeletonBlock} rows={3} />}
+      {/* 对应 tmp/prd/dashboard/04-workspace.md：当前阶段只展示统一的默认骨架，不填真实业务明细。 */}
+      <Box className="h-full min-h-0 overflow-hidden p-3" aria-hidden="true">
+        <CardSkeletonContent />
       </Box>
-    </Paper>
+    </AppCard>
   )
 }

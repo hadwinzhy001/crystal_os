@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, Group, Paper, Select, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Badge, Box, Button, Group, Select, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconGitBranch, IconNetwork, IconRoute } from '@tabler/icons-react'
+import AppCard from '../../shared/ui/AppCard'
 import { lineageEdges, lineageNodes } from './dashboardMockData'
-import styles from './Workspace.module.css'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 const nodeTone = {
   Context: 'green',
@@ -64,7 +65,12 @@ export default function LineageView() {
         </Group>
 
         <Box className={styles.lineageLayout}>
-          <Paper className={styles.lineageGraph} component="section">
+          <AppCard
+            className="min-h-[560px]"
+            component="section"
+            contentClassName="relative min-h-[500px]"
+            title="Context Graph"
+          >
             <svg className={styles.lineageSvg} viewBox="0 0 100 100" role="img" aria-label="Context graph">
               {lineageEdges.map((edge) => {
                 const from = lineageNodes.find((node) => node.id === edge.from)
@@ -95,36 +101,38 @@ export default function LineageView() {
                 <span className={styles.lineageNodeLabel}>{node.label}</span>
               </button>
             ))}
-          </Paper>
+          </AppCard>
 
           <Stack className={styles.lineageSidePanel} gap={14}>
-            <Paper className={styles.lineageTool} component="section">
-              <Group className={styles.lineageToolHeader}>
+            <AppCard
+              component="section"
+              leftSection={(
                 <ThemeIcon className={styles.coreCardIcon} variant="light">
                   <IconRoute size={19} stroke={1.8} />
                 </ThemeIcon>
-                <Title order={3} className={styles.coreTaskTitle}>关系查询</Title>
-              </Group>
-              <Stack gap={10}>
+              )}
+              title="关系查询"
+            >
+              <Stack className="p-4" gap={10}>
                 <Select data={nodeOptions} label="From" value={sourceId} onChange={(value) => value && setSourceId(value)} />
                 <Select data={nodeOptions} label="To" value={targetId} onChange={(value) => value && setTargetId(value)} />
                 <Text className={styles.lineagePath}>
                   {path.length > 0 ? path.map(nodeLabel).join(' -> ') : '暂无可达路径'}
                 </Text>
               </Stack>
-            </Paper>
+            </AppCard>
 
-            <Paper className={styles.lineageTool} component="section">
-              <Group className={styles.lineageToolHeader}>
+            <AppCard
+              component="section"
+              leftSection={(
                 <ThemeIcon className={styles.coreCardIcon} variant="light">
                   <IconNetwork size={19} stroke={1.8} />
                 </ThemeIcon>
-                <Stack gap={1}>
-                  <Title order={3} className={styles.coreTaskTitle}>{selectedNode.label}</Title>
-                  <Badge color={nodeTone[selectedNode.type]} variant="light">{selectedNode.type}</Badge>
-                </Stack>
-              </Group>
-              <Stack gap={8}>
+              )}
+              rightSection={<Badge color={nodeTone[selectedNode.type]} variant="light">{selectedNode.type}</Badge>}
+              title={selectedNode.label}
+            >
+              <Stack className="p-4" gap={8}>
                 {selectedEdges.map((edge) => {
                   const relatedId = edge.from === selectedNodeId ? edge.to : edge.from
                   return (
@@ -140,7 +148,7 @@ export default function LineageView() {
                   )
                 })}
               </Stack>
-            </Paper>
+            </AppCard>
           </Stack>
         </Box>
       </Stack>

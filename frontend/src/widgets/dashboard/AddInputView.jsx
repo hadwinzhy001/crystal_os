@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Box, Button, Group, Paper, Stack, Table, Text, ThemeIcon, Title } from '@mantine/core'
+import { Badge, Box, Button, Group, Stack, Table, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconChevronLeft, IconFileText, IconUpload } from '@tabler/icons-react'
-import styles from './Workspace.module.css'
+import AppCard from '../../shared/ui/AppCard'
+import { dashboardText } from '../../shared/ui/uiTokens'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 function formatSize(size) {
   if (size < 1024) return `${size} B`
@@ -48,56 +50,59 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
   }
 
   return (
-    <Box component="section" className={styles.inputWorkspace} aria-label="Add input">
-      <Paper component="article" className={styles.inputPage}>
-        <Group className={styles.spaceHeader}>
+    <Box component="section" className={`min-h-0 overflow-hidden ${styles.pageFrame} max-[1024px]:overflow-auto`} aria-label="Add input">
+      <AppCard
+        className="h-full"
+        leftSection={(
           <Button
-            className={styles.backButton}
+            className="h-[34px] rounded-[10px] text-[13px] text-dashboard-textSoft"
             variant="subtle"
             leftSection={<IconChevronLeft size={16} stroke={1.8} />}
             onClick={onBack}
           >
             Home
           </Button>
-          <Badge variant="light">sources</Badge>
-        </Group>
+        )}
+        rightSection={<Badge variant="light">sources</Badge>}
+        title="Add Input"
+      >
 
-        <Stack className={styles.inputContent} gap={16}>
-          <Paper className={styles.inputInterface}>
-            <Group className={styles.inputInterfaceHeader}>
+        <Stack className="min-h-0 overflow-auto p-4" gap={16}>
+          <Box component="section" className="rounded-[10px] border border-dashboard-border bg-dashboard-panel p-4">
+            <Group className="items-center justify-between gap-4 max-[1024px]:flex-col max-[1024px]:items-start">
               <Group gap={12}>
-                <ThemeIcon className={styles.spaceIcon} variant="light">
+                <ThemeIcon className="h-[58px] w-[58px] rounded-[10px] bg-dashboard-icon text-dashboard-primary" variant="light">
                   <IconUpload size={28} stroke={1.8} />
                 </ThemeIcon>
                 <Stack gap={3}>
-                  <Title order={2} className={styles.spaceTitle}>Add Input</Title>
-                  <Text className={styles.spaceDescription}>
+                  <Title order={2} className="m-0 text-2xl font-semibold leading-tight text-dashboard-text">Add Input</Title>
+                  <Text className="max-w-[460px] text-sm leading-relaxed text-dashboard-muted">
                     上传文件到 workspace/sources。后续这里会扩展文本、链接和外部数据源入口。
                   </Text>
                 </Stack>
               </Group>
               <input
                 ref={fileInputRef}
-                className={styles.hiddenFileInput}
+                className="hidden"
                 type="file"
                 onChange={handleFileChange}
               />
-              <Button className={styles.spacePrimaryAction} leftSection={<IconUpload size={18} stroke={1.8} />} onClick={() => fileInputRef.current?.click()}>
+              <Button className={`h-[38px] w-[136px] rounded-[10px] bg-gradient-to-br from-[#6473ff] to-[#5967f3] ${dashboardText.primaryControl} shadow-[0_10px_20px_rgba(89,103,243,0.18)]`} leftSection={<IconUpload size={18} stroke={1.8} />} onClick={() => fileInputRef.current?.click()}>
                 Upload File
               </Button>
             </Group>
-          </Paper>
+          </Box>
 
-          <Paper className={styles.inputListPanel}>
-            <Group className={styles.inputListHeader}>
+          <Box component="section" className="rounded-[10px] border border-dashboard-border bg-dashboard-panel p-4">
+            <Group className="items-center justify-between gap-4 max-[1024px]:flex-col max-[1024px]:items-start">
               <Stack gap={2}>
-                <Title order={3} className={styles.inputListTitle}>Inputs</Title>
-                <Text className={styles.inputListSubtitle}>workspace/sources 中的文件列表。</Text>
+                <Title order={3} className={`m-0 ${dashboardText.sectionTitle}`}>Inputs</Title>
+                <Text className={dashboardText.sectionDescription}>workspace/sources 中的文件列表。</Text>
               </Stack>
               <Button variant="subtle" loading={loading} onClick={loadInputs}>Refresh</Button>
             </Group>
 
-            <Table className={styles.inputTable} striped highlightOnHover>
+            <Table className="mt-3.5 text-xs text-dashboard-textSoft [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:text-[var(--dashboard-muted-strong)]" striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Name</Table.Th>
@@ -112,7 +117,7 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
                     <Table.Td>
                       <Group gap={8}>
                         <IconFileText size={16} stroke={1.8} />
-                        <Text className={styles.inputName}>{input.filename}</Text>
+                        <Text className={`max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap ${dashboardText.itemTitle}`}>{input.filename}</Text>
                       </Group>
                     </Table.Td>
                     <Table.Td>{input.relative_path}</Table.Td>
@@ -122,15 +127,15 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
                 )) : (
                   <Table.Tr>
                     <Table.Td colSpan={4}>
-                      <Text className={styles.inputEmpty}>{loading ? 'Loading inputs...' : 'No inputs yet.'}</Text>
+                      <Text className={dashboardText.sectionDescription}>{loading ? 'Loading inputs...' : 'No inputs yet.'}</Text>
                     </Table.Td>
                   </Table.Tr>
                 )}
               </Table.Tbody>
             </Table>
-          </Paper>
+          </Box>
         </Stack>
-      </Paper>
+      </AppCard>
     </Box>
   )
 }

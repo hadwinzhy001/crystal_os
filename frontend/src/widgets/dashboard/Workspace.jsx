@@ -8,7 +8,7 @@ import RoleView from './RoleView'
 import SpaceEmptyView from './SpaceEmptyView'
 import TeamView from './TeamView'
 import { dashboardSections } from './dashboardMockData'
-import styles from './Workspace.module.css'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListInputs, onUploadInput }) {
   if (activeView === 'add-input') {

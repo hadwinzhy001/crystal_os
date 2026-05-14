@@ -15,7 +15,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconX } from '@tabler/icons-react'
-import styles from './TestPage.module.css'
+import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 

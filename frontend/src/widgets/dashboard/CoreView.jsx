@@ -1,7 +1,8 @@
-import { Badge, Box, Group, Paper, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Badge, Box, Group, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconCpu2, IconPackage, IconSparkles } from '@tabler/icons-react'
+import AppCard from '../../shared/ui/AppCard'
 import { coreTaskCards } from './dashboardMockData'
-import styles from './Workspace.module.css'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 const statusLabel = {
   packaging: 'Packaging',
@@ -19,18 +20,20 @@ const statusTone = {
 
 function CoreTaskCard({ task }) {
   return (
-    <Paper component="article" className={styles.coreCard}>
-      <Stack gap={14}>
-        <Group className={styles.coreCardHeader}>
+    <AppCard
+      className="min-h-[252px]"
+      leftSection={(
           <ThemeIcon className={styles.coreCardIcon} variant="light">
             {task.status === 'packaging' ? <IconPackage size={20} stroke={1.8} /> : <IconSparkles size={20} stroke={1.8} />}
           </ThemeIcon>
-          <Badge color={statusTone[task.status]} variant="light">{statusLabel[task.status]}</Badge>
-        </Group>
+      )}
+      rightSection={<Badge color={statusTone[task.status]} variant="light">{statusLabel[task.status]}</Badge>}
+      title={task.title}
+    >
+      <Stack className="h-full p-4" gap={14}>
 
         <Stack gap={5}>
           <Text className={styles.coreTaskType}>{task.type}</Text>
-          <Title order={3} className={styles.coreTaskTitle}>{task.title}</Title>
           <Text className={styles.coreTaskSummary}>{task.summary}</Text>
         </Stack>
 
@@ -46,7 +49,7 @@ function CoreTaskCard({ task }) {
           </Group>
         </Stack>
       </Stack>
-    </Paper>
+    </AppCard>
   )
 }
 

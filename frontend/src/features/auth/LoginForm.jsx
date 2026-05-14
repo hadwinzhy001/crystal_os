@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Anchor, Button, Divider, PasswordInput, TextInput } from '@mantine/core'
 import { IconEye, IconEyeOff, IconLock, IconMail } from '@tabler/icons-react'
+import { authText } from '../../shared/ui/uiTokens'
 import { login } from './authApi'
-import styles from './LoginForm.module.css'
 
 // 保证本地快速响应时按钮 loading 不会一闪而过。
 const MIN_LOADING_MS = 500
 
 const fieldClassNames = {
-  label: styles.fieldLabel,
-  input: styles.input,
-  section: styles.inputSection,
+  label: `mb-2 ${authText.label}`,
+  input: `h-[var(--size-control-height)] rounded-[var(--radius-control)] border border-[var(--color-border-soft)] bg-[var(--surface-input)] ${authText.input} shadow-none backdrop-blur-[12px] placeholder:text-[var(--color-placeholder)] focus:border-[var(--color-brand-primary)]`,
+  section: 'w-11 text-[var(--color-icon-muted)]',
 }
 
 function getLoginErrorMessage(error) {
@@ -50,7 +50,7 @@ export default function LoginForm({ onAuthenticated }) {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form className="grid gap-4" onSubmit={handleSubmit}>
       <TextInput
         label="Email"
         placeholder="Email"
@@ -72,8 +72,8 @@ export default function LoginForm({ onAuthenticated }) {
         leftSectionPointerEvents="none"
         classNames={{
           ...fieldClassNames,
-          innerInput: styles.passwordInnerInput,
-          visibilityToggle: styles.passwordToggle,
+          innerInput: 'placeholder:text-[var(--color-placeholder)]',
+          visibilityToggle: 'text-[var(--color-icon-muted)] hover:bg-transparent',
         }}
         visibilityToggleButtonProps={{ 'aria-label': 'Toggle password visibility' }}
         visibilityToggleIcon={({ reveal }) => (
@@ -83,7 +83,7 @@ export default function LoginForm({ onAuthenticated }) {
       />
 
       <Button
-        className={styles.primaryButton}
+        className={`mt-1 h-[var(--size-control-height)] rounded-[var(--radius-control)] ${authText.button} [background:var(--gradient-primary)] [box-shadow:var(--shadow-primary-button)]`}
         type="submit"
         fullWidth
         loading={loading}
@@ -92,14 +92,14 @@ export default function LoginForm({ onAuthenticated }) {
         Sign In
       </Button>
 
-      <Anchor className={styles.link} href="#" underline="never">
+      <Anchor className={`mt-[-2px] text-center ${authText.link}`} href="#" underline="never">
         Forgot password?
       </Anchor>
 
-      <Divider className={styles.divider} label="or" labelPosition="center" />
+      <Divider className={`my-5 border-[var(--color-divider)] ${authText.divider} opacity-70`} label="or" labelPosition="center" />
 
       {/* TODO: 注册流程完成后再接入账号创建。 */}
-      <Button className={styles.secondaryButton} type="button" fullWidth variant="outline">
+      <Button className={`h-[var(--size-control-height)] rounded-[var(--radius-control)] border border-[var(--color-border-soft)] bg-transparent ${authText.secondaryButton}`} type="button" fullWidth variant="outline">
         Create account
       </Button>
     </form>

@@ -3,7 +3,7 @@ import LoginForm from '../features/auth/LoginForm'
 import bgDarkImage from '../assets/app-bg-dark.webp'
 import bgLightImage from '../assets/app-bg-light.webp'
 import logoImage from '../assets/login-logo.webp'
-import styles from './LoginPage.module.css'
+import { authText } from '../shared/ui/uiTokens'
 
 export default function LoginPage({ onAuthenticated }) {
   const colorScheme = useComputedColorScheme('light')
@@ -11,12 +11,12 @@ export default function LoginPage({ onAuthenticated }) {
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
 
   return (
-    <main className={styles.page} style={{ backgroundImage: `url(${bgImage})` }}>
-      <Card component="section" className={styles.card} radius="md" shadow="none">
+    <main className="flex min-h-screen min-w-80 items-center justify-center bg-cover bg-center bg-no-repeat px-5 py-8" style={{ backgroundImage: `url(${bgImage})` }}>
+      <Card component="section" className="w-[min(var(--size-login-card-width),calc(100vw-40px))] rounded-[18px] border border-[var(--surface-glass-border)] bg-[var(--surface-glass)] px-8 py-9 shadow-[var(--shadow-glass-card)] backdrop-blur-[22px]" radius="md" shadow="none">
         <Stack gap={0} align="stretch">
-          <img src={logoImage} alt="Crystal OS" className={styles.logo} />
-          <Title order={1} className={styles.title}>Welcome Back</Title>
-          <Text className={styles.subtitle}>Please sign in to continue</Text>
+          <img src={logoImage} alt="Crystal OS" className="mx-auto mb-8 block h-[74px] w-auto object-contain" />
+          <Title order={1} className={`m-0 text-center ${authText.title}`}>Welcome Back</Title>
+          <Text className={`mb-7 mt-2 text-center ${authText.subtitle}`}>Please sign in to continue</Text>
 
           <LoginForm onAuthenticated={onAuthenticated} />
         </Stack>

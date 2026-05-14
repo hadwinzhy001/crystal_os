@@ -1,7 +1,8 @@
-import { Badge, Box, Group, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Badge, Box, Group, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconUsers } from '@tabler/icons-react'
+import AppCard from '../../shared/ui/AppCard'
 import { coreTeamCards } from './dashboardMockData'
-import styles from './Workspace.module.css'
+import { workspaceStyles as styles } from './workspaceStyles'
 
 export default function TeamView() {
   return (
@@ -19,13 +20,13 @@ export default function TeamView() {
 
         <Stack gap={14}>
           {coreTeamCards.map((team) => (
-            <Paper component="article" className={styles.teamCard} key={team.id}>
-              <Group className={styles.coreCardHeader}>
+            <AppCard
+              key={team.id}
+              rightSection={<Badge variant="light">{team.status}</Badge>}
+              title={team.name}
+            >
+              <Group className="h-full items-start justify-between p-4">
                 <Stack gap={6}>
-                  <Group gap={8}>
-                    <Title order={3} className={styles.coreTaskTitle}>{team.name}</Title>
-                    <Badge variant="light">{team.status}</Badge>
-                  </Group>
                   <Text className={styles.coreTaskType}>{team.role}</Text>
                   <Text className={styles.coreTaskSummary}>Current: {team.currentTask}</Text>
                 </Stack>
@@ -33,7 +34,7 @@ export default function TeamView() {
                   {team.members.map((member) => <Text key={member}>{member}</Text>)}
                 </Stack>
               </Group>
-            </Paper>
+            </AppCard>
           ))}
         </Stack>
       </Stack>

@@ -33,7 +33,7 @@ export const dashboardSections = [
     index: '01',
     title: 'Input Layer',
     description: '用户上传、系统同步与 AI 主动采集的原始信息',
-    actionLabel: 'View All Inputs',
+    actionLabel: 'View All',
     height: 'large',
   },
   {
@@ -41,7 +41,7 @@ export const dashboardSections = [
     index: '02',
     title: 'AI Thinking',
     description: 'AI 正在推理、细化并归纳这些信息',
-    actionLabel: 'View All Thinking',
+    actionLabel: 'View All',
     height: 'medium',
   },
   {
@@ -49,7 +49,7 @@ export const dashboardSections = [
     index: '03',
     title: 'Spaces',
     description: 'AI Agent 团队正在各 Space 中执行与产出',
-    actionLabel: 'View All Spaces',
+    actionLabel: 'View All',
     height: 'space',
   },
 ]

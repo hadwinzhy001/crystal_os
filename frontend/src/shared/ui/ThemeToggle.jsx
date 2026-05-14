@@ -1,6 +1,6 @@
 import { ActionIcon, Tooltip, useMantineColorScheme, useComputedColorScheme } from '@mantine/core'
 import { IconMoon, IconSun } from '@tabler/icons-react'
-import styles from './ThemeToggle.module.css'
+import { globalInteraction } from './uiTokens'
 
 export default function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme()
@@ -15,7 +15,7 @@ export default function ThemeToggle() {
   return (
     <Tooltip label={isDark ? 'Light mode' : 'Dark mode'} position="bottom">
       <ActionIcon
-        className={styles.toggle}
+        className={`h-[38px] w-[38px] rounded-[10px] text-dashboard-iconMuted ${globalInteraction.iconButton}`}
         variant="subtle"
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         onClick={toggleTheme}
