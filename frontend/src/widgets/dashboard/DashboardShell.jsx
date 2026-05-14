@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Box, useComputedColorScheme } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { createSpace, listSpaces } from '../../entities/space/spacesApi'
+import { SpaceRequestError, createSpace, listSpaces } from '../../entities/space/spacesApi'
 import styles from './DashboardShell.module.css'
 
 export default function DashboardShell({ loading = false, token, onLogout }) {
@@ -28,8 +29,27 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       try {
         const nextSpaces = await listSpaces(token)
         if (!ignore) setSpaces(nextSpaces)
-      } catch {
-        if (!ignore) setSpacesError('Space 加载失败')
+      } catch (error) {
+        if (ignore) return
+
+        if (error instanceof SpaceRequestError && error.status === 401) {
+          notifications.show({
+            id: 'spaces-auth-error',
+            color: 'red',
+            title: '登录已失效',
+            message: '请重新登录后再查看 Spaces。',
+          })
+          onLogout()
+          return
+        }
+
+        setSpacesError('Space 加载失败')
+        notifications.show({
+          id: 'spaces-load-error',
+          color: 'red',
+          title: 'Space 加载失败',
+          message: '请稍后重试。',
+        })
       } finally {
         if (!ignore) setSpacesLoading(false)
       }
@@ -42,10 +62,34 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   }, [token])
 
   async function handleCreateSpace(values) {
-    const space = await createSpace(token, values)
-    setSpaces((current) => [...current, space])
-    setSelectedSpaceId(space.id)
-    return space
+    try {
+      const space = await createSpace(token, values)
+      setSpaces((current) => [...current, space])
+      setSelectedSpaceId(space.id)
+      notifications.show({
+        color: 'green',
+        title: 'Space 已创建',
+        message: space.name,
+      })
+      return space
+    } catch (error) {
+      if (error instanceof SpaceRequestError && error.status === 401) {
+        notifications.show({
+          id: 'spaces-create-auth-error',
+          color: 'red',
+          title: '登录已失效',
+          message: '请重新登录后再创建 Space。',
+        })
+        onLogout()
+      } else {
+        notifications.show({
+          color: 'red',
+          title: 'Space 创建失败',
+          message: '请检查输入后重试。',
+        })
+      }
+      throw error
+    }
   }
 
   return (

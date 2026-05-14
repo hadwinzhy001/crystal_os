@@ -1,7 +1,9 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { MantineProvider } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 import '@mantine/core/styles.css'
+import '@mantine/notifications/styles.css'
 import App from './App'
 import './styles/tokens.css'
 import './styles/global.css'
@@ -10,6 +12,7 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {/* Mantine 主题统一放在应用根部，页面模块只消费主题结果。 */}
     <MantineProvider defaultColorScheme="light">
+      <Notifications position="top-right" />
       <App />
     </MantineProvider>
   </React.StrictMode>

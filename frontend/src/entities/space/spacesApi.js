@@ -1,5 +1,13 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
+export class SpaceRequestError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'SpaceRequestError'
+    this.status = status
+  }
+}
+
 async function requestSpaces(path, { token, method = 'GET', body } = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     method,
@@ -11,7 +19,7 @@ async function requestSpaces(path, { token, method = 'GET', body } = {}) {
   })
 
   if (!response.ok) {
-    throw new Error('SPACE_REQUEST_FAILED')
+    throw new SpaceRequestError('SPACE_REQUEST_FAILED', response.status)
   }
 
   return response.json()
