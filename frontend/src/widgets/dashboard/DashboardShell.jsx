@@ -6,7 +6,8 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { SpaceRequestError, createSpace, listSpaces } from '../../entities/space/spacesApi'
+import { InputRequestError, uploadInput } from '../../entities/input/inputsApi'
+import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 import styles from './DashboardShell.module.css'
 
 export default function DashboardShell({ loading = false, token, onLogout }) {
@@ -18,6 +19,24 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   // 对应 tmp/prd/dashboard/01-shell-layout.md：Shell 只负责稳定页面骨架，背景沿用产品统一视觉。
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
   const selectedSpace = spaces.find((space) => space.id === selectedSpaceId) || null
+
+  function handleSpaceAuthError(error, message) {
+    if (
+      (error instanceof SpaceRequestError || error instanceof InputRequestError)
+      && error.status === 401
+    ) {
+      notifications.show({
+        id: 'spaces-auth-error',
+        color: 'red',
+        title: '登录已失效',
+        message,
+      })
+      onLogout()
+      return true
+    }
+
+    return false
+  }
 
   useEffect(() => {
     let ignore = false
@@ -32,16 +51,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       } catch (error) {
         if (ignore) return
 
-        if (error instanceof SpaceRequestError && error.status === 401) {
-          notifications.show({
-            id: 'spaces-auth-error',
-            color: 'red',
-            title: '登录已失效',
-            message: '请重新登录后再查看 Spaces。',
-          })
-          onLogout()
-          return
-        }
+        if (handleSpaceAuthError(error, '请重新登录后再查看 Spaces。')) return
 
         setSpacesError('Space 加载失败')
         notifications.show({
@@ -73,19 +83,109 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       })
       return space
     } catch (error) {
-      if (error instanceof SpaceRequestError && error.status === 401) {
-        notifications.show({
-          id: 'spaces-create-auth-error',
-          color: 'red',
-          title: '登录已失效',
-          message: '请重新登录后再创建 Space。',
-        })
-        onLogout()
-      } else {
+      if (!handleSpaceAuthError(error, '请重新登录后再创建 Space。')) {
         notifications.show({
           color: 'red',
           title: 'Space 创建失败',
           message: '请检查输入后重试。',
+        })
+      }
+      throw error
+    }
+  }
+
+  async function handleRenameSpace(spaceId, values) {
+    try {
+      const space = await renameSpace(token, spaceId, values)
+      setSpaces((current) => current.map((item) => (item.id === space.id ? space : item)))
+      notifications.show({
+        color: 'green',
+        title: 'Space 已重命名',
+        message: space.name,
+      })
+      return space
+    } catch (error) {
+      if (!handleSpaceAuthError(error, '请重新登录后再重命名 Space。')) {
+        notifications.show({
+          color: 'red',
+          title: 'Space 重命名失败',
+          message: '请检查名称后重试。',
+        })
+      }
+      throw error
+    }
+  }
+
+  async function handleDeleteSpace(spaceId) {
+    const space = spaces.find((item) => item.id === spaceId)
+
+    try {
+      await deleteSpace(token, spaceId)
+      setSpaces((current) => current.filter((item) => item.id !== spaceId))
+      if (selectedSpaceId === spaceId) {
+        setSelectedSpaceId('')
+      }
+      notifications.show({
+        color: 'green',
+        title: 'Space 已删除',
+        message: space?.name || 'Space',
+      })
+    } catch (error) {
+      if (!handleSpaceAuthError(error, '请重新登录后再删除 Space。')) {
+        notifications.show({
+          color: 'red',
+          title: 'Space 删除失败',
+          message: '请稍后重试。',
+        })
+      }
+      throw error
+    }
+  }
+
+  async function handleUploadInput(file) {
+    const notificationId = `input-upload-${Date.now()}`
+
+    notifications.show({
+      id: notificationId,
+      loading: true,
+      title: '正在上传 Input',
+      message: file.name,
+      autoClose: false,
+      withCloseButton: false,
+    })
+
+    try {
+      const input = await uploadInput(token, file)
+      notifications.update({
+        id: notificationId,
+        color: 'green',
+        loading: false,
+        title: 'Input 上传完成',
+        message: `${input.filename} 已保存到 workspace/source。`,
+        autoClose: 3500,
+        withCloseButton: true,
+      })
+      return input
+    } catch (error) {
+      if (handleSpaceAuthError(error, '请重新登录后再上传 Input。')) {
+        notifications.update({
+          id: notificationId,
+          color: 'red',
+          loading: false,
+          title: 'Input 上传失败',
+          message: '登录已失效。',
+          autoClose: 3500,
+          withCloseButton: true,
+        })
+      } else {
+        notifications.update({
+          id: notificationId,
+          color: 'red',
+          loading: false,
+          title: 'Input 上传失败',
+          message: '请稍后重试。',
+          autoClose: 3500,
+          withCloseButton: true,
         })
       }
       throw error
@@ -101,9 +201,12 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         spacesLoading={spacesLoading}
         selectedSpaceId={selectedSpaceId}
         onCreateSpace={handleCreateSpace}
+        onDeleteSpace={handleDeleteSpace}
         onLogout={onLogout}
+        onRenameSpace={handleRenameSpace}
         onSelectHome={() => setSelectedSpaceId('')}
         onSelectSpace={setSelectedSpaceId}
+        onUploadInput={handleUploadInput}
       />
       <main className={styles.mainArea}>
         <TopBar />

@@ -11,6 +11,19 @@ export const utilityNavItems = [
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
+export const spaceIconOptions = [
+  { value: 'folder', label: 'Folder' },
+  { value: 'rocket', label: 'Launch' },
+  { value: 'database', label: 'Data' },
+  { value: 'kanban', label: 'Board' },
+  { value: 'code', label: 'Code' },
+  { value: 'palette', label: 'Design' },
+  { value: 'briefcase', label: 'Work' },
+  { value: 'users', label: 'Team' },
+  { value: 'compass', label: 'Explore' },
+  { value: 'portal', label: 'AI' },
+]
+
 export const dashboardSections = [
   {
     id: 'input-layer',

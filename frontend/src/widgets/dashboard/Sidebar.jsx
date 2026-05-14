@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActionIcon,
   Avatar,
@@ -7,6 +7,8 @@ import {
   Button,
   Divider,
   Group,
+  HoverCard,
+  Menu,
   Modal,
   NavLink,
   Paper,
@@ -16,13 +18,16 @@ import {
   Textarea,
   TextInput,
   ThemeIcon,
+  Tooltip,
   UnstyledButton,
 } from '@mantine/core'
 import { CrystalIcon } from '../../shared/icons/icons'
-import { IconChevronRight, IconPlus } from '@tabler/icons-react'
-import { primaryNavItems, utilityNavItems } from './dashboardMockData'
+import { IconChevronRight, IconDots, IconPencil, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react'
+import { primaryNavItems, spaceIconOptions, utilityNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
 import styles from './Sidebar.module.css'
+
+const VISIBLE_SPACE_LIMIT = 6
 
 function NavItem({ item, onClick }) {
   return (
@@ -54,9 +59,194 @@ function NavSection({ items, label, onSelect }) {
   )
 }
 
+function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRenameChange, onRenameSubmit, onSelect }) {
+  const [menuOpened, setMenuOpened] = useState(false)
+  const inputRef = useRef(null)
+  const menuCloseTimer = useRef(null)
+
+  useEffect(() => {
+    if (editing) {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }, [editing])
+
+  function handleRenameKeyDown(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      onRenameSubmit()
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onCancelRename()
+    }
+  }
+
+  function openMenu() {
+    window.clearTimeout(menuCloseTimer.current)
+    setMenuOpened(true)
+  }
+
+  function closeMenuSoon() {
+    window.clearTimeout(menuCloseTimer.current)
+    menuCloseTimer.current = window.setTimeout(() => setMenuOpened(false), 120)
+  }
+
+  if (editing) {
+    return (
+      <Box className={styles.spaceItem}>
+        <Box className={`${styles.navItem} ${item.active ? styles.active : ''}`}>
+          <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
+            <DashboardIcon name={item.icon} />
+          </ThemeIcon>
+          <TextInput
+            ref={inputRef}
+            classNames={{ input: styles.inlineRenameInput }}
+            value={item.editName}
+            disabled={item.renaming}
+            aria-label={`Rename ${item.label}`}
+            onBlur={onRenameSubmit}
+            onChange={(event) => onRenameChange(event.currentTarget.value)}
+            onKeyDown={handleRenameKeyDown}
+          />
+        </Box>
+      </Box>
+    )
+  }
+
+  return (
+    <Box className={styles.spaceItem}>
+      <NavItem item={item} onClick={() => onSelect(item)} />
+      <Menu
+        opened={menuOpened}
+        position="right-start"
+        shadow="md"
+        width={180}
+        onChange={setMenuOpened}
+      >
+        <Menu.Target>
+          <ActionIcon
+            className={styles.spaceMenuButton}
+            variant="subtle"
+            aria-label={`Open ${item.label} actions`}
+            onMouseEnter={openMenu}
+            onMouseLeave={closeMenuSoon}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <IconDots size={18} stroke={1.8} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown
+          className={styles.spaceMenu}
+          onMouseEnter={openMenu}
+          onMouseLeave={closeMenuSoon}
+        >
+          <Menu.Item leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
+            重命名项目
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
+            删除项目
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </Box>
+  )
+}
+
+function SpaceSection({ items, onDelete, onRename, onSelect }) {
+  const [editingSpaceId, setEditingSpaceId] = useState('')
+  const [editName, setEditName] = useState('')
+  const [renaming, setRenaming] = useState(false)
+  const visibleItems = items.slice(0, VISIBLE_SPACE_LIMIT)
+  const hiddenItems = items.slice(VISIBLE_SPACE_LIMIT)
+
+  function startRename(item) {
+    setEditingSpaceId(item.id)
+    setEditName(item.label)
+  }
+
+  function cancelRename() {
+    if (renaming) return
+    setEditingSpaceId('')
+    setEditName('')
+  }
+
+  async function submitRename() {
+    if (!editingSpaceId || renaming) return
+    const item = items.find((space) => space.id === editingSpaceId)
+    const trimmedName = editName.trim()
+
+    if (!item || !trimmedName || trimmedName === item.label) {
+      cancelRename()
+      return
+    }
+
+    setRenaming(true)
+    try {
+      await onRename(item.id, { name: trimmedName })
+      setEditingSpaceId('')
+      setEditName('')
+    } finally {
+      setRenaming(false)
+    }
+  }
+
+  function renderSpaceItem(item) {
+    return (
+      <SpaceItem
+        editing={editingSpaceId === item.id}
+        item={{
+          ...item,
+          editName,
+          renaming,
+        }}
+        key={item.id}
+        onCancelRename={cancelRename}
+        onDelete={onDelete}
+        onRename={startRename}
+        onRenameChange={setEditName}
+        onRenameSubmit={submitRename}
+        onSelect={onSelect}
+      />
+    )
+  }
+
+  return (
+    <Box component="nav" className={styles.navSection} aria-label="Spaces">
+      {visibleItems.map(renderSpaceItem)}
+      {hiddenItems.length > 0 ? (
+        <HoverCard
+          openDelay={120}
+          closeDelay={180}
+          position="right-start"
+          shadow="md"
+          withinPortal
+        >
+          <HoverCard.Target>
+            <UnstyledButton className={styles.moreSpacesTrigger} type="button">
+              <ThemeIcon className={styles.navIcon} variant="light">
+                <IconDots size={20} stroke={1.8} />
+              </ThemeIcon>
+              <Text className={styles.navLabel}>More</Text>
+            </UnstyledButton>
+          </HoverCard.Target>
+          <HoverCard.Dropdown className={styles.moreSpacesPanel}>
+            <Box className={styles.moreSpacesList}>
+              {hiddenItems.map(renderSpaceItem)}
+            </Box>
+          </HoverCard.Dropdown>
+        </HoverCard>
+      ) : null}
+    </Box>
+  )
+}
+
 function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [selectedIcon, setSelectedIcon] = useState(spaceIconOptions[0].value)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -72,9 +262,10 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
     setError('')
 
     try {
-      await onCreateSpace({ name: trimmedName, description })
+      await onCreateSpace({ name: trimmedName, description, icon: selectedIcon })
       setName('')
       setDescription('')
+      setSelectedIcon(spaceIconOptions[0].value)
       onClose()
     } catch {
       setError('Space 创建失败')
@@ -94,6 +285,26 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
           error={error || undefined}
           onChange={(event) => setName(event.currentTarget.value)}
         />
+        <Stack gap={8}>
+          <Text component="span" className={styles.fieldLabel}>Icon</Text>
+          <Group className={styles.iconPicker} role="radiogroup" aria-label="Space icon">
+            {spaceIconOptions.map((option) => (
+              <Tooltip label={option.label} key={option.value}>
+                <UnstyledButton
+                  aria-label={option.label}
+                  aria-checked={selectedIcon === option.value}
+                  className={`${styles.iconOption} ${selectedIcon === option.value ? styles.iconOptionSelected : ''}`}
+                  disabled={submitting}
+                  role="radio"
+                  type="button"
+                  onClick={() => setSelectedIcon(option.value)}
+                >
+                  <DashboardIcon name={option.value} size={19} />
+                </UnstyledButton>
+              </Tooltip>
+            ))}
+          </Group>
+        </Stack>
         <Textarea
           label="Description"
           placeholder="Optional"
@@ -111,6 +322,37 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
   )
 }
 
+function SpaceDeleteModal({ opened, space, onClose, onDeleteSpace }) {
+  const [submitting, setSubmitting] = useState(false)
+
+  async function handleDelete() {
+    if (!space) return
+    setSubmitting(true)
+    try {
+      await onDeleteSpace(space.id)
+      onClose()
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Delete Space" centered>
+      <Stack gap={16}>
+        <Text className={styles.deleteMessage}>
+          确定删除 <Text component="strong">{space?.name}</Text> 吗？这个操作会从数据库移除该 Space。
+        </Text>
+        <Group className={styles.formActions}>
+          <Button variant="subtle" disabled={submitting} onClick={onClose}>Cancel</Button>
+          <Button color="red" loading={submitting} leftSection={<IconTrash size={16} stroke={1.8} />} onClick={handleDelete}>
+            Delete
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  )
+}
+
 export default function Sidebar({
   activeView = 'home',
   spaces = [],
@@ -118,20 +360,41 @@ export default function Sidebar({
   spacesLoading = false,
   selectedSpaceId = '',
   onCreateSpace,
+  onDeleteSpace,
   onLogout,
+  onRenameSpace,
   onSelectHome,
   onSelectSpace,
+  onUploadInput,
 }) {
   const [createOpened, setCreateOpened] = useState(false)
+  const [deleteSpace, setDeleteSpace] = useState(null)
+  const inputFileRef = useRef(null)
   const primaryItems = primaryNavItems.map((item) => ({ ...item, active: activeView === item.id }))
-  const spaceItems = spaces.map((space, index) => ({
+  const spaceItems = [...spaces].sort((left, right) => {
+    const leftTime = Date.parse(left.created_at || '') || 0
+    const rightTime = Date.parse(right.created_at || '') || 0
+    return rightTime - leftTime
+  }).map((space, index) => ({
     ...space,
     id: space.id,
     label: space.name,
-    icon: 'box',
+    icon: space.icon || 'folder',
     color: ['blue', 'indigo', 'violet', 'green', 'orange'][index % 5],
     active: selectedSpaceId === space.id,
   }))
+
+  async function handleInputFileChange(event) {
+    const [file] = Array.from(event.currentTarget.files || [])
+    event.currentTarget.value = ''
+
+    if (!file) return
+    try {
+      await onUploadInput(file)
+    } catch {
+      // Notification is handled by the parent upload flow.
+    }
+  }
 
   return (
     <Paper component="aside" className={styles.sidebar} radius={0} shadow="none">
@@ -139,6 +402,12 @@ export default function Sidebar({
         opened={createOpened}
         onClose={() => setCreateOpened(false)}
         onCreateSpace={onCreateSpace}
+      />
+      <SpaceDeleteModal
+        opened={Boolean(deleteSpace)}
+        space={deleteSpace}
+        onClose={() => setDeleteSpace(null)}
+        onDeleteSpace={onDeleteSpace}
       />
 
       <Group className={styles.brand}>
@@ -148,6 +417,21 @@ export default function Sidebar({
 
       <ScrollArea className={styles.navScrollArea} type="never">
         <NavSection items={primaryItems} label="Primary" onSelect={onSelectHome} />
+
+        <input
+          ref={inputFileRef}
+          className={styles.hiddenFileInput}
+          type="file"
+          onChange={handleInputFileChange}
+        />
+        <Button
+          className={styles.sidebarAddInput}
+          leftSection={<IconUpload size={17} stroke={1.8} />}
+          variant="light"
+          onClick={() => inputFileRef.current?.click()}
+        >
+          Add Input
+        </Button>
 
         <Group className={styles.sectionHeader}>
           <Text className={styles.sectionTitle}>Spaces</Text>
@@ -165,7 +449,12 @@ export default function Sidebar({
         {!spacesLoading && !spacesError && spaceItems.length === 0 ? (
           <Text className={styles.navState}>No spaces</Text>
         ) : null}
-        <NavSection items={spaceItems} label="Spaces" onSelect={(item) => onSelectSpace(item.id)} />
+        <SpaceSection
+          items={spaceItems}
+          onDelete={setDeleteSpace}
+          onRename={onRenameSpace}
+          onSelect={(item) => onSelectSpace(item.id)}
+        />
 
         <Divider className={styles.separator} />
         <NavSection items={utilityNavItems} label="Utilities" />

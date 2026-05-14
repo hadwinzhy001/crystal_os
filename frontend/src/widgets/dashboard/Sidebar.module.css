@@ -71,6 +71,25 @@
   font-size: 12px;
 }
 
+.hiddenFileInput {
+  display: none;
+}
+
+.sidebarAddInput {
+  width: calc(100% - 8px);
+  height: 38px;
+  margin: 14px 4px 4px;
+  border-radius: 10px;
+  background: var(--dashboard-active-bg);
+  color: var(--dashboard-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebarAddInput:hover {
+  background: var(--dashboard-hover-bg);
+}
+
 .separator {
   height: 1px;
   margin: 22px 8px 16px;
@@ -96,6 +115,92 @@
 
 .navItem:hover {
   background: var(--dashboard-hover-bg);
+}
+
+.spaceItem {
+  position: relative;
+  min-width: 0;
+}
+
+.spaceItem .navItem {
+  padding-right: 36px;
+}
+
+.spaceMenuButton {
+  position: absolute;
+  top: 7px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--dashboard-icon-muted);
+  opacity: 0;
+  z-index: 2;
+}
+
+.spaceItem:hover .spaceMenuButton,
+.spaceMenuButton[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.spaceMenuButton:hover {
+  background: var(--dashboard-hover-bg);
+}
+
+.inlineRenameInput {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--dashboard-primary);
+  border-radius: 7px;
+  background: var(--dashboard-control-bg);
+  color: var(--dashboard-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.spaceMenu {
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px rgba(20, 30, 55, 0.16);
+}
+
+.moreSpacesTrigger {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dashboard-text-soft);
+  text-align: left;
+}
+
+.moreSpacesTrigger:hover {
+  background: var(--dashboard-hover-bg);
+}
+
+.moreSpacesPanel {
+  width: 248px;
+  max-height: min(360px, calc(100vh - 120px));
+  padding: 8px;
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 12px;
+  background: var(--dashboard-sidebar-bg);
+  box-shadow: 0 16px 36px rgba(20, 30, 55, 0.16);
+  overflow-y: auto;
+  backdrop-filter: blur(18px);
+}
+
+.moreSpacesList {
+  display: grid;
+  gap: 5px;
 }
 
 .active {
@@ -181,8 +286,59 @@
   gap: 14px;
 }
 
+.fieldLabel {
+  color: var(--dashboard-muted-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.iconPicker {
+  display: grid;
+  grid-template-columns: repeat(5, 40px);
+  gap: 8px;
+}
+
+.iconOption {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: var(--dashboard-icon-bg);
+  color: var(--dashboard-text-soft);
+}
+
+.iconOption:hover {
+  border-color: var(--dashboard-primary);
+  color: var(--dashboard-primary);
+}
+
+.iconOptionSelected {
+  border-color: var(--dashboard-primary);
+  background: var(--dashboard-active-bg);
+  color: var(--dashboard-primary);
+}
+
+.iconOption:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .formActions {
   justify-content: flex-end;
+}
+
+.deleteMessage {
+  color: var(--dashboard-text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.deleteMessage strong {
+  color: var(--dashboard-text);
+  font-weight: 650;
 }
 
 @media (max-width: 1280px) {
@@ -199,9 +355,17 @@
   .navLabel,
   .sectionTitle,
   .navState,
+  .sidebarAddInput :global(.mantine-Button-label),
   .userCopy,
   .userProfile svg {
     display: none;
+  }
+
+  .sidebarAddInput {
+    width: 42px;
+    min-width: 42px;
+    padding: 0;
+    margin: 12px auto 4px;
   }
 
   .sectionHeader {
@@ -217,6 +381,21 @@
     grid-template-columns: 28px;
     justify-content: center;
     padding: 0;
+  }
+
+  .moreSpacesTrigger {
+    grid-template-columns: 28px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .spaceItem .navItem {
+    padding-right: 0;
+  }
+
+  .spaceMenuButton {
+    right: -8px;
+    opacity: 1;
   }
 
   .badge {

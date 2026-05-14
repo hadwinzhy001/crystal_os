@@ -24,6 +24,9 @@ services:
       - .env
     environment:
       - POSTGRES_HOST=postgres
+      - WORKSPACE_ROOT=/workspace
+    volumes:
+      - ../workspace:/workspace
     ports:
       - "8000:8000"
     depends_on:

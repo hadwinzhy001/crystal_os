@@ -22,6 +22,10 @@ async function requestSpaces(path, { token, method = 'GET', body } = {}) {
     throw new SpaceRequestError('SPACE_REQUEST_FAILED', response.status)
   }
 
+  if (response.status === 204) {
+    return null
+  }
+
   return response.json()
 }
 
@@ -30,10 +34,25 @@ export async function listSpaces(token) {
   return data.spaces
 }
 
-export async function createSpace(token, { name, description = '' }) {
+export async function createSpace(token, { name, description = '', icon = 'folder' }) {
   return requestSpaces('/spaces', {
     token,
     method: 'POST',
-    body: { name, description },
+    body: { name, description, icon },
+  })
+}
+
+export async function renameSpace(token, spaceId, { name }) {
+  return requestSpaces(`/spaces/${spaceId}`, {
+    token,
+    method: 'PATCH',
+    body: { name },
+  })
+}
+
+export async function deleteSpace(token, spaceId) {
+  return requestSpaces(`/spaces/${spaceId}`, {
+    token,
+    method: 'DELETE',
   })
 }

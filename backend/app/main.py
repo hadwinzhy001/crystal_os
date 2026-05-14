@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import ensure_default_admin, router as auth_router
+from app.dev_db import router as dev_db_router
+from app.inputs import router as inputs_router
 from app.migrations import run_migrations
 from app.spaces import router as spaces_router
 
@@ -33,3 +35,5 @@ def health() -> dict:
 
 app.include_router(auth_router)
 app.include_router(spaces_router)
+app.include_router(inputs_router)
+app.include_router(dev_db_router)

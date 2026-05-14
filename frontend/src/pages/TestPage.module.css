@@ -49,6 +49,99 @@
   border-radius: 8px;
 }
 
+.tab {
+  height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tabPanel {
+  padding-top: 18px;
+}
+
+.dbPanel {
+  padding: 16px;
+  border: 1px solid var(--dashboard-border-strong);
+  border-radius: 8px;
+  background: var(--dashboard-card-bg);
+}
+
+.panelHeader {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.panelTitle,
+.innerTitle {
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.panelSubtitle {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.tableSelect {
+  width: 260px;
+}
+
+.innerPanel,
+.queryResult {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: var(--dashboard-panel-bg);
+}
+
+.queryResult {
+  margin-top: 14px;
+}
+
+.tableScroll {
+  max-height: 360px;
+  margin-top: 10px;
+}
+
+.dataTable {
+  min-width: 620px;
+  background: var(--dashboard-card-bg);
+  font-size: 12px;
+}
+
+.dataTable th {
+  white-space: nowrap;
+}
+
+.dataTable td {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nullValue {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.emptyState {
+  margin-top: 10px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.sqlInput {
+  min-height: 140px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+}
+
 .footer {
   justify-content: flex-end;
 }
@@ -65,5 +158,13 @@
   .footer a,
   .footer button {
     flex: 1;
+  }
+
+  .panelHeader {
+    align-items: stretch;
+  }
+
+  .tableSelect {
+    width: 100%;
   }
 }

@@ -34,6 +34,12 @@ MIGRATIONS = [
             """,
         ],
     ),
+    (
+        "003_add_space_icon",
+        [
+            "ALTER TABLE spaces ADD COLUMN IF NOT EXISTS icon VARCHAR(64) NOT NULL DEFAULT 'folder'",
+        ],
+    ),
 ]
 
 
