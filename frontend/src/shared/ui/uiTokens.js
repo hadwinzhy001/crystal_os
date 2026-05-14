@@ -23,7 +23,7 @@ export const dashboardText = {
   caption: 'text-[12px] text-dashboard-muted',
   meta: 'text-[12px] text-dashboard-muted',
   navLabel: 'text-[14px] font-medium',
-  navSection: 'text-[11px] font-medium uppercase tracking-normal text-dashboard-text',
+  navSection: 'text-[13px] font-semibold uppercase tracking-normal text-dashboard-text',
   action: `text-[13px] font-medium text-dashboard-text ${globalInteraction.action}`,
   actionSmall: `text-[12px] text-dashboard-text ${globalInteraction.action}`,
   cardAction: `text-[13px] font-medium leading-none text-dashboard-muted ${globalInteraction.action}`,

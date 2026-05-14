@@ -104,7 +104,7 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
               <Button variant="subtle" loading={loading} onClick={loadInputs}>{t('common.refresh')}</Button>
             </Group>
 
-            <Table className="mt-3.5 text-xs text-dashboard-textSoft [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:text-[var(--dashboard-muted-strong)]" striped highlightOnHover>
+            <Table className="mt-3.5 text-xs text-dashboard-textSoft [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:text-[var(--dashboard-muted-strong)]" striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>{t('inputs.table.name')}</Table.Th>

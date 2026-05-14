@@ -21,7 +21,7 @@ export const workspaceStyles = {
   coreSubtitle: dashboardText.sectionDescription,
   coreMetaRow: `justify-between ${dashboardText.meta}`,
   coreCardIcon: 'h-[38px] w-[38px] rounded-[10px] bg-dashboard-icon text-dashboard-primary',
-  coreTaskType: 'text-[11px] font-semibold uppercase tracking-[0.02em] text-dashboard-primary',
+  coreTaskType: 'text-[12px] font-semibold uppercase tracking-[0.02em] text-dashboard-primary',
   coreTaskTitle: `m-0 ${dashboardText.itemTitleStrong}`,
   coreTaskSummary: `min-h-[58px] ${dashboardText.body}`,
   memberList: `min-w-[180px] text-right ${dashboardText.meta}`,

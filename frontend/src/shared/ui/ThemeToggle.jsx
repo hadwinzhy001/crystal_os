@@ -15,14 +15,14 @@ export default function ThemeToggle() {
   }
 
   return (
-    <Tooltip label={isDark ? t('theme.lightMode') : t('theme.darkMode')} position="bottom">
+    <Tooltip label={isDark ? t('theme.darkMode') : t('theme.lightMode')} position="bottom">
       <ActionIcon
-        className={`h-[38px] w-[38px] rounded-[10px] text-dashboard-iconMuted ${globalInteraction.iconButton}`}
+        className={`h-[38px] w-10 rounded-[10px] text-dashboard-iconMuted ${globalInteraction.iconButton}`}
         variant="subtle"
         aria-label={isDark ? t('theme.switchToLight') : t('theme.switchToDark')}
         onClick={toggleTheme}
       >
-        {isDark ? <IconSun size={18} stroke={1.8} /> : <IconMoon size={18} stroke={1.8} />}
+        {isDark ? <IconMoon size={18} stroke={1.8} /> : <IconSun size={18} stroke={1.8} />}
       </ActionIcon>
     </Tooltip>
   )

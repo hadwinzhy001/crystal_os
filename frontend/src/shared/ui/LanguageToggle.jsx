@@ -16,7 +16,7 @@ export default function LanguageToggle() {
   return (
     <Tooltip label={t('language.label')} position="bottom">
       <Button
-        className={`h-[38px] min-w-[54px] rounded-[10px] px-3 text-[12px] font-semibold text-dashboard-iconMuted ${globalInteraction.iconButton}`}
+        className={`h-[38px] w-10 rounded-[10px] px-0 text-[12px] font-semibold text-dashboard-iconMuted ${globalInteraction.iconButton}`}
         variant="subtle"
         aria-label={t('language.label')}
         onClick={toggleLanguage}

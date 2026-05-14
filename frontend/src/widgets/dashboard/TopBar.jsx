@@ -23,14 +23,14 @@ export default function TopBar() {
             section: 'text-[var(--dashboard-search-icon)]',
           }}
           leftSection={<IconSearch size={18} stroke={1.8} />}
-          rightSection={<Kbd className="h-[22px] min-w-8 rounded-md bg-dashboard-icon text-[11px] font-medium text-dashboard-iconMuted">⌘ K</Kbd>}
+          rightSection={<Kbd className="h-[22px] min-w-8 rounded-md bg-dashboard-icon text-[12px] font-medium text-dashboard-iconMuted">⌘ K</Kbd>}
           rightSectionWidth={54}
           placeholder={t('topBar.searchPlaceholder')}
           aria-label={t('topBar.searchLabel')}
         />
 
-        <Indicator className="[&_.mantine-Indicator-indicator]:bg-[var(--dashboard-red)] [&_.mantine-Indicator-indicator]:text-[10px] [&_.mantine-Indicator-indicator]:font-semibold" label="2" size={16} offset={6}>
-          <ActionIcon className={`h-[38px] w-[38px] rounded-[10px] text-dashboard-iconMuted ${globalInteraction.iconButton}`} variant="subtle" aria-label={t('topBar.notifications')}>
+        <Indicator className="[&_.mantine-Indicator-indicator]:bg-[var(--dashboard-red)] [&_.mantine-Indicator-indicator]:text-[12px] [&_.mantine-Indicator-indicator]:font-semibold" label="2" size={16} offset={6}>
+          <ActionIcon className={`h-[38px] w-10 rounded-[10px] text-dashboard-iconMuted ${globalInteraction.iconButton}`} variant="subtle" aria-label={t('topBar.notifications')}>
             <IconBell size={21} stroke={1.8} />
           </ActionIcon>
         </Indicator>
