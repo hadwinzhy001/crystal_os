@@ -5,15 +5,9 @@ import { CardSkeletonContent } from '../../shared/ui/AppSkeleton'
 import { dashboardText } from '../../shared/ui/uiTokens'
 
 export default function DashboardSectionPlaceholder({ section }) {
-  const heightClassName = section.height === 'large'
-    ? 'min-h-[280px]'
-    : section.height === 'space'
-      ? 'min-h-[170px] flex-1'
-      : 'min-h-[190px]'
-
   return (
     <AppCard
-      className={heightClassName}
+      className="flex-1"
       description={section.description}
       rightSection={(
         <Button className={`h-8 rounded-[10px] px-2 ${dashboardText.cardAction}`} variant="subtle" rightSection={<IconChevronRight size={15} stroke={1.8} />}>
