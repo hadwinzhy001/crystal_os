@@ -1,6 +1,6 @@
 import { ActionIcon, Box, Button, Group, Indicator, Kbd, Stack, Text, TextInput, Title } from '@mantine/core'
 import { IconBell, IconChevronDown, IconPlus, IconSearch } from '@tabler/icons-react'
-import ThemeToggle from '../../components/ui/ThemeToggle'
+import ThemeToggle from '../../shared/ui/ThemeToggle'
 import styles from './TopBar.module.css'
 
 export default function TopBar() {

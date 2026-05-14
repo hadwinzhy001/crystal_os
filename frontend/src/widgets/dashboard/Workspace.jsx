@@ -1,10 +1,15 @@
 import { Box, Stack } from '@mantine/core'
 import DashboardSectionPlaceholder from './DashboardSectionPlaceholder'
 import RightTaskPanel from './RightTaskPanel'
+import SpaceEmptyView from './SpaceEmptyView'
 import { dashboardSections } from './dashboardMockData'
 import styles from './Workspace.module.css'
 
-export default function Workspace({ loading = false }) {
+export default function Workspace({ loading = false, selectedSpace = null, onBackHome }) {
+  if (selectedSpace) {
+    return <SpaceEmptyView space={selectedSpace} onBack={onBackHome} />
+  }
+
   return (
     <Box component="section" className={styles.workspace} aria-busy={loading} aria-label="Dashboard workspace">
       <Stack className={styles.contentColumn}>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import DashboardShell from '../../features/dashboard/DashboardShell'
+import DashboardShell from '../../widgets/dashboard/DashboardShell'
 
 const DASHBOARD_LOADING_MS = 650
 
-export default function DashboardPage({ onLogout }) {
+export default function DashboardPage({ token, onLogout }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -12,5 +12,5 @@ export default function DashboardPage({ onLogout }) {
     return () => window.clearTimeout(timer)
   }, [])
 
-  return <DashboardShell loading={loading} onLogout={onLogout} />
+  return <DashboardShell loading={loading} token={token} onLogout={onLogout} />
 }

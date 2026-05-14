@@ -4,14 +4,6 @@ export const primaryNavItems = [
   { id: 'home', label: 'Home', icon: 'home', active: true },
 ]
 
-export const spaceNavItems = [
-  { id: 'studio', label: '录音室', icon: 'box', color: 'blue' },
-  { id: 'homeclaw', label: 'HomeClaw', icon: 'paw', color: 'indigo' },
-  { id: 'zentv', label: 'Zen TV', icon: 'tv', color: 'violet' },
-  { id: 'portal', label: 'Portal AI', icon: 'portal', color: 'green' },
-  { id: 'mindos', label: 'MindOS', icon: 'circle', color: 'orange' },
-]
-
 export const utilityNavItems = [
   { id: 'inbox', label: 'Inbox', icon: 'mail', badge: 6 },
   { id: 'calendar', label: 'Calendar', icon: 'calendar' },

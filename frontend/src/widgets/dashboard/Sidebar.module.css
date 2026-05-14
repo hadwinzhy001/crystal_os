@@ -37,13 +37,38 @@
   gap: 5px;
 }
 
+.sectionHeader {
+  height: 38px;
+  margin: 12px 4px 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .sectionTitle {
-  margin: 20px 8px 10px;
+  margin: 0;
   color: var(--dashboard-muted-strong);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+}
+
+.addSpaceButton {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--dashboard-icon-muted);
+}
+
+.addSpaceButton:hover {
+  background: var(--dashboard-hover-bg);
+}
+
+.navState {
+  margin: 4px 8px 8px;
+  color: var(--dashboard-muted);
+  font-size: 12px;
 }
 
 .separator {
@@ -151,6 +176,15 @@
   font-size: 11px;
 }
 
+.spaceForm {
+  display: grid;
+  gap: 14px;
+}
+
+.formActions {
+  justify-content: flex-end;
+}
+
 @media (max-width: 1280px) {
   .sidebar {
     width: 80px;
@@ -164,9 +198,15 @@
   .brandText,
   .navLabel,
   .sectionTitle,
+  .navState,
   .userCopy,
   .userProfile svg {
     display: none;
+  }
+
+  .sectionHeader {
+    justify-content: center;
+    margin: 12px 0 4px;
   }
 
   .navScrollArea {

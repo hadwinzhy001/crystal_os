@@ -1,6 +1,6 @@
 import { Box, Button, Group, Paper, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
-import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
+import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import styles from './DashboardSectionPlaceholder.module.css'
 
 export default function DashboardSectionPlaceholder({ section }) {

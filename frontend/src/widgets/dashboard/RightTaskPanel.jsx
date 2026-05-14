@@ -1,6 +1,6 @@
 import { Button, Group, Paper, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { IconChevronDown, IconChevronRight, IconFileText } from '@tabler/icons-react'
-import { AppSkeleton, AppSkeletonBlock } from '../../components/ui/AppSkeleton'
+import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { taskGroups } from './dashboardMockData'
 import styles from './RightTaskPanel.module.css'
 
