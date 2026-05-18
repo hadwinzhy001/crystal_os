@@ -1,22 +1,24 @@
-import os
+from app.settings import settings
 
-SECRET_KEY = os.getenv("JWT_SECRET", "dev-secret-change-me")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+# Compatibility exports for modules that still read simple constants.
+SECRET_KEY = settings.auth.secret_key
+ALGORITHM = settings.auth.algorithm
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.auth.access_token_expire_minutes
 
-POSTGRES_DB = os.getenv("POSTGRES_DB", "crystal_os")
-POSTGRES_USER = os.getenv("POSTGRES_USER", "crystal")
-POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "crystal_dev_password")
-POSTGRES_HOST = os.getenv("POSTGRES_HOST", "postgres")
-POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
+POSTGRES_DB = settings.database.db
+POSTGRES_USER = settings.database.user
+POSTGRES_PASSWORD = settings.database.password
+POSTGRES_HOST = settings.database.host
+POSTGRES_PORT = settings.database.port
 
-DEFAULT_ADMIN_USERNAME = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
-DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "1234abcd")
+DEFAULT_ADMIN_USERNAME = settings.auth.default_admin_username
+DEFAULT_ADMIN_PASSWORD = settings.auth.default_admin_password
 
-WORKSPACE_ROOT = os.getenv("WORKSPACE_ROOT", "../workspace")
+WORKSPACE_ROOT = settings.workspace_root
+ENABLE_DEV_DB = settings.enable_dev_db
 
-CODEX_SDK_MODEL = os.getenv("CODEX_SDK_MODEL", "gpt-5.5")
-CODEX_BIN = os.getenv("CODEX_BIN", "")
-CODEX_SDK_PATH = os.getenv("CODEX_SDK_PATH", "")
-CODEX_TIMEOUT_SECONDS = int(os.getenv("CODEX_TIMEOUT_SECONDS", "60"))
-CODEX_WORKDIR = os.getenv("CODEX_WORKDIR", "")
+CODEX_SDK_MODEL = settings.codex.sdk_model
+CODEX_BIN = settings.codex.bin
+CODEX_SDK_PATH = settings.codex.sdk_path
+CODEX_TIMEOUT_SECONDS = settings.codex.timeout_seconds
+CODEX_WORKDIR = settings.codex.workdir

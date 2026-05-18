@@ -21,6 +21,8 @@ services:
       dockerfile: Dockerfile
       args:
         CODEX_BUILD_PROXY_URL: ${CODEX_BUILD_PROXY_URL:-socks5h://host.docker.internal:10808}
+        CODEX_CLI_VERSION: ${CODEX_CLI_VERSION:-0.130.0}
+        CODEX_SDK_REF: ${CODEX_SDK_REF:-refs/heads/main}
       extra_hosts:
         - "host.docker.internal:host-gateway"
     container_name: crystal_os_backend
@@ -29,6 +31,7 @@ services:
     environment:
       - POSTGRES_HOST=postgres
       - WORKSPACE_ROOT=/workspace
+      - ENABLE_DEV_DB=${ENABLE_DEV_DB:-true}
       - ALL_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
       - HTTPS_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
       - HTTP_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}

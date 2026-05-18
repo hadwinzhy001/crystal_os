@@ -5,7 +5,8 @@ WORKDIR /app
 COPY requirements.txt .
 
 ARG CODEX_BUILD_PROXY_URL=
-ARG CODEX_SDK_URL=https://github.com/openai/codex/archive/refs/heads/main.tar.gz#subdirectory=sdk/python
+ARG CODEX_CLI_VERSION=0.130.0
+ARG CODEX_SDK_REF=refs/heads/main
 
 ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ENV PIP_DEFAULT_TIMEOUT=120
@@ -24,7 +25,7 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir --retries 5 -r requirements.txt
 
 RUN npm config set registry "$NPM_CONFIG_REGISTRY" \
-    && npm install -g @openai/codex
+    && npm install -g "@openai/codex@${CODEX_CLI_VERSION}"
 
 RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
       export ALL_PROXY="$CODEX_BUILD_PROXY_URL" \
@@ -34,7 +35,7 @@ RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
              https_proxy="$CODEX_BUILD_PROXY_URL" \
              http_proxy="$CODEX_BUILD_PROXY_URL"; \
     fi \
-    && pip install --no-cache-dir --no-deps "openai-codex @ ${CODEX_SDK_URL}"
+    && pip install --no-cache-dir --no-deps "openai-codex @ https://github.com/openai/codex/archive/${CODEX_SDK_REF}.tar.gz#subdirectory=sdk/python"
 
 COPY . .
 
