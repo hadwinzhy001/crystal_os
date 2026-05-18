@@ -12,6 +12,7 @@ export const systemNavItems = [
 export const agentNavItems = [
   { id: 'team', labelKey: 'nav.team', icon: 'team' },
   { id: 'role', labelKey: 'nav.role', icon: 'role' },
+  { id: 'skill', labelKey: 'nav.skill', icon: 'skill' },
 ]
 
 export const spaceIconOptions = [
@@ -50,6 +51,14 @@ export const dashboardSections = [
     height: 'space',
   },
 ]
+
+export const skillSection = {
+  id: 'skill',
+  index: '04',
+  titleKey: 'dashboardSections.skill.title',
+  descriptionKey: 'dashboardSections.skill.description',
+  height: 'medium',
+}
 
 export const taskGroups = [
   {

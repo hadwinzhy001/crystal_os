@@ -30,6 +30,7 @@ const resources = {
         more: 'More',
         primary: 'Primary',
         role: 'Role',
+        skill: 'Skill',
         spaces: 'Spaces',
         system: 'System',
         task: 'Task',
@@ -125,6 +126,10 @@ const resources = {
         spaces: {
           title: 'Spaces',
           description: 'AI Agent teams are executing and producing outputs across Spaces',
+        },
+        skill: {
+          title: 'Skill',
+          description: 'Reusable capabilities available to Agents and Agent Teams.',
         },
       },
       tasks: {
@@ -373,6 +378,7 @@ const resources = {
         more: '更多',
         primary: '主要',
         role: '角色',
+        skill: '技能',
         spaces: '空间',
         system: '系统',
         task: '任务',
@@ -468,6 +474,10 @@ const resources = {
         spaces: {
           title: 'Spaces',
           description: 'AI Agent 团队正在各 Space 中执行与产出',
+        },
+        skill: {
+          title: 'Skill',
+          description: 'Agent 和 Agent Team 可复用的能力集合。',
         },
       },
       tasks: {

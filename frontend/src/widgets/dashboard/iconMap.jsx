@@ -44,6 +44,7 @@ const iconMap = {
   rocket: IconRocket,
   role: IconUserCog,
   settings: IconSettings,
+  skill: IconSparkles,
   tasks: IconCpu2,
   team: IconUsers,
   tv: IconDeviceTv,

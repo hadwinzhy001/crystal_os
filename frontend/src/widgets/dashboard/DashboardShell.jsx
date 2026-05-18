@@ -17,7 +17,7 @@ function getDashboardRouteState(pathname) {
 
   if (!section) return { activeView: 'home', selectedSpaceId: '' }
   if (section === 'add-input') return { activeView: 'add-input', selectedSpaceId: '' }
-  if (['tasks', 'context', 'team', 'role'].includes(section)) return { activeView: section, selectedSpaceId: '' }
+  if (['tasks', 'context', 'team', 'role', 'skill'].includes(section)) return { activeView: section, selectedSpaceId: '' }
   if (section === 'spaces' && id) return { activeView: 'space', selectedSpaceId: decodeURIComponent(id) }
 
   return { activeView: 'home', selectedSpaceId: '' }

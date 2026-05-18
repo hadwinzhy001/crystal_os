@@ -3,7 +3,7 @@ import { Box, Stack } from '@mantine/core'
 import DashboardSectionPlaceholder from './DashboardSectionPlaceholder'
 import RightTaskPanel from './RightTaskPanel'
 import { AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
-import { dashboardSections } from './dashboardMockData'
+import { dashboardSections, skillSection } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 const AddInputView = lazy(() => import('./AddInputView'))
@@ -59,6 +59,14 @@ export default function Workspace({ activeView = 'home', loading = false, select
       <Suspense fallback={<WorkspaceFallback />}>
         <RoleView />
       </Suspense>
+    )
+  }
+
+  if (activeView === 'skill') {
+    return (
+      <Box component="section" className={styles.coreWorkspace} aria-label="Skill">
+        <DashboardSectionPlaceholder section={skillSection} />
+      </Box>
     )
   }
 
