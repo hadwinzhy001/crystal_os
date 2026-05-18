@@ -7,6 +7,7 @@ import { dashboardSections, skillSection } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 const AddInputView = lazy(() => import('./AddInputView'))
+const ChatView = lazy(() => import('./ChatView'))
 const CoreView = lazy(() => import('./CoreView'))
 const LineageView = lazy(() => import('./LineageView'))
 const RoleView = lazy(() => import('./RoleView'))
@@ -22,6 +23,14 @@ function WorkspaceFallback() {
 }
 
 export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListInputs, onUploadInput }) {
+  if (activeView === 'chat') {
+    return (
+      <Suspense fallback={<WorkspaceFallback />}>
+        <ChatView />
+      </Suspense>
+    )
+  }
+
   if (activeView === 'add-input') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>

@@ -418,7 +418,7 @@ export default function Sidebar({
       </Group>
 
       <ScrollArea className={styles.navScrollArea} type="never">
-        <NavSection items={primaryItems} label={t('nav.primary')} onSelect={onSelectHome} />
+        <NavSection items={primaryItems} label={t('nav.primary')} onSelect={(item) => onSelectHome(item.id)} />
 
         <UnstyledButton
           className={`${styles.navItem} ${activeView === 'add-input' ? styles.active : ''}`}
