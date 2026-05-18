@@ -1,5 +1,4 @@
-# Kernel Runtime State
+# Kernel 运行时状态
 
-This directory is reserved for backend-owned runtime metadata that is not part of
-the public API yet. Keep the files valid JSON/Python so future readers can load
-or extend them without special empty-file handling.
+这个目录预留给后端内部的运行时元数据，目前还不是公开 API 的一部分。
+文件需要保持为有效的 JSON/Python，后续读取或扩展时就不需要额外处理空文件。

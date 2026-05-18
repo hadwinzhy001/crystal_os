@@ -46,7 +46,7 @@ def run_codex_turns(
     timeout_seconds: int = CODEX_TIMEOUT_SECONDS,
     cwd: str = CODEX_WORKDIR,
 ) -> list[CodexTurn]:
-    """Run prompts as consecutive turns on one Codex thread."""
+    """在同一个 Codex thread 上连续执行多轮 prompt。"""
     if not prompts:
         raise ValueError("At least one prompt is required.")
 

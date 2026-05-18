@@ -1,1 +1,1 @@
-"""Build helpers for materializing kernel context snapshots."""
+"""用于生成 kernel 上下文快照的辅助模块。"""

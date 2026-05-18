@@ -10,7 +10,7 @@ from app.config import (
 
 
 def get_conn():
-    """Create a short-lived Postgres connection for request handlers and migration jobs."""
+    """为请求处理和迁移任务创建短生命周期的 Postgres 连接。"""
     return psycopg.connect(
         dbname=POSTGRES_DB,
         user=POSTGRES_USER,

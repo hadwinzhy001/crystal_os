@@ -1,1 +1,1 @@
-"""Backend database connection and migration utilities."""
+"""后端数据库连接和迁移工具。"""

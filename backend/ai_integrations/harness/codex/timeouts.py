@@ -6,6 +6,7 @@ from ai_integrations.harness.codex.types import CodexRunTimeout
 
 @contextmanager
 def timeout(seconds: int):
+    """用 SIGALRM 给同步 Codex 调用增加整体超时。"""
     if seconds <= 0:
         yield
         return

@@ -1,1 +1,1 @@
-"""Execution harnesses for agent runtimes."""
+"""Agent 运行时的执行适配层。"""

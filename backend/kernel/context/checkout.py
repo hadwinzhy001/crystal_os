@@ -1,1 +1,1 @@
-"""Checkout helpers for selecting kernel-managed workspace context."""
+"""用于切换 kernel 工作区上下文的辅助模块。"""

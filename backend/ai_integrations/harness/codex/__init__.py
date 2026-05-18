@@ -1,4 +1,4 @@
-"""Codex SDK harness."""
+"""Codex SDK 适配层。"""
 
 from ai_integrations.harness.codex.runner import run_codex_turns
 from ai_integrations.harness.codex.types import CodexRunTimeout, CodexSdkUnavailable, CodexTurn

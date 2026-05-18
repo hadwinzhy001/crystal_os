@@ -1,6 +1,6 @@
 from app.settings import settings
 
-# Compatibility exports for modules that still read simple constants.
+# 保留常量导出，兼容已经按旧方式读取配置的模块。
 SECRET_KEY = settings.auth.secret_key
 ALGORITHM = settings.auth.algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.auth.access_token_expire_minutes

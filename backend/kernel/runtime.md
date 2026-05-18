@@ -1,4 +1,4 @@
-# Runtime Notes
+# 运行时说明
 
-The kernel runtime is intentionally lightweight for now. Concrete runtime
-contracts should be documented here before code starts depending on them.
+kernel 运行时目前保持轻量。后续如果有代码依赖具体的运行时契约，
+先在这里把契约写清楚。

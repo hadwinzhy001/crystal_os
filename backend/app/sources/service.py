@@ -19,7 +19,7 @@ def safe_filename(filename: str) -> str:
 
 
 def unique_upload_path(source_dir: Path, filename: str) -> Path:
-    """Avoid overwriting an existing uploaded source with the same filename."""
+    """上传同名文件时生成唯一文件名，避免覆盖已有输入。"""
     original = safe_filename(filename)
     candidate = source_dir / original
     if not candidate.exists():

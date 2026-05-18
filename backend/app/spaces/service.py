@@ -22,7 +22,7 @@ def serialize_space(row):
 
 
 def make_unique_space_slug(cur, owner_id: str, name: str, exclude_space_id: str | None = None) -> str:
-    """Keep space URLs stable per user while avoiding duplicate slugs."""
+    """在单个用户范围内生成不冲突的空间 slug。"""
     base_slug = slugify_space_name(name)
     slug = base_slug
     index = 2

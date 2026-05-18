@@ -14,7 +14,7 @@ def _migration_version(path: Path) -> str:
 
 
 def run_migrations():
-    """Apply each SQL file once, tracked by filename in schema_migrations."""
+    """按文件名记录执行状态，确保每个 SQL 迁移只运行一次。"""
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(

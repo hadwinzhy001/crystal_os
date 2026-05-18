@@ -1,1 +1,1 @@
-"""AI integration modules."""
+"""AI 集成模块入口。"""

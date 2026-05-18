@@ -12,7 +12,7 @@ from database.migrations import run_migrations
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Keep local/dev environments self-initializing until we introduce a formal migration service.
+    # 本地和开发环境先由应用启动时自初始化，后续再按需要替换为独立迁移服务。
     run_migrations()
     ensure_default_admin()
     yield

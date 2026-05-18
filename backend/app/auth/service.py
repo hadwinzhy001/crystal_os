@@ -33,7 +33,7 @@ def get_user_by_username(username: str):
 
 
 def ensure_default_admin():
-    """Seed the development admin account once migrations have created users."""
+    """迁移创建用户表后，补齐本地开发默认管理员。"""
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT 1 FROM users WHERE username = %s", (DEFAULT_ADMIN_USERNAME,))
@@ -55,7 +55,7 @@ def authenticate_user(username: str, password: str):
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
-    """Issue the small JWT payload consumed by frontend API requests."""
+    """签发前端 API 请求使用的轻量 JWT。"""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=15))
     to_encode.update({"exp": expire})

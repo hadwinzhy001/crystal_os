@@ -15,11 +15,13 @@ class SqlQuery(BaseModel):
 
 
 def rows_to_dicts(cursor, rows):
+    """把 psycopg 查询结果转换成前端容易渲染的列和行。"""
     columns = [column.name for column in cursor.description or []]
     return {"columns": columns, "rows": [dict(zip(columns, row, strict=False)) for row in rows]}
 
 
 def assert_read_only(query: str):
+    """限制开发查询接口只执行只读 SQL。"""
     normalized = query.strip().lower()
     if not normalized.startswith(READ_ONLY_PREFIXES):
         raise HTTPException(

@@ -25,7 +25,7 @@ def sdk_source_path(sdk_path: str) -> Path | None:
 
 
 def add_sdk_path_to_imports(sdk_path: str = CODEX_SDK_PATH) -> None:
-    """Support a local Codex checkout while preferring the installed openai-codex package."""
+    """支持本地 Codex checkout，同时优先使用已安装的 openai-codex 包。"""
     source_path = sdk_source_path(sdk_path)
     if source_path is None:
         return
@@ -36,7 +36,7 @@ def add_sdk_path_to_imports(sdk_path: str = CODEX_SDK_PATH) -> None:
 
 
 def load_codex_sdk(sdk_path: str = CODEX_SDK_PATH):
-    """Load the experimental Codex Python SDK and normalize the missing-SDK error."""
+    """加载实验性的 Codex Python SDK，并统一缺失 SDK 时的错误。"""
     add_sdk_path_to_imports(sdk_path)
 
     try:

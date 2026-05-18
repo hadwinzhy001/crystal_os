@@ -1,1 +1,1 @@
-"""Trace helpers for recording context provenance and runtime decisions."""
+"""用于记录上下文来源和运行决策链路的辅助模块。"""

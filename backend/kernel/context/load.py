@@ -1,1 +1,1 @@
-"""Load helpers for reading kernel context from disk-backed registries."""
+"""用于从磁盘注册表读取 kernel 上下文的辅助模块。"""
