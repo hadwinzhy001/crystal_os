@@ -31,7 +31,7 @@ export default function Workspace({ activeView = 'home', loading = false, select
     )
   }
 
-  if (activeView === 'add-input') {
+  if (activeView === 'sources') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
         <SourcesView onBack={onBackHome} onListSources={onListSources} onUploadSource={onUploadSource} />

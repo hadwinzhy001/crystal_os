@@ -35,7 +35,7 @@ export default function SpaceEmptyView({ space, onBack }) {
           </Text>
           {/* TODO: 先不要实现 context 映射；后续确认 Space 与 context 的关系后，再在这里加载对应上下文。 */}
           <Button className={styles.spacePrimaryAction} leftSection={<IconPlus size={18} stroke={1.8} />}>
-            {t('common.addInput')}
+            {t('common.sources')}
           </Button>
         </Stack>
       </AppCard>

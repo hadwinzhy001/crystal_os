@@ -17,7 +17,7 @@ function getDashboardRouteState(pathname) {
 
   if (!section) return { activeView: 'home', selectedSpaceId: '' }
   if (section === 'chat') return { activeView: 'chat', selectedSpaceId: '' }
-  if (section === 'add-input') return { activeView: 'add-input', selectedSpaceId: '' }
+  if (section === 'sources') return { activeView: 'sources', selectedSpaceId: '' }
   if (['tasks', 'context', 'team', 'role', 'skill'].includes(section)) return { activeView: section, selectedSpaceId: '' }
   if (section === 'spaces' && id) return { activeView: 'space', selectedSpaceId: decodeURIComponent(id) }
 
@@ -167,12 +167,12 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   }
 
   async function handleUploadSource(file) {
-    const notificationId = `input-upload-${Date.now()}`
+    const notificationId = `source-upload-${Date.now()}`
 
     notifications.show({
       id: notificationId,
       loading: true,
-      title: t('notifications.uploadInputTitle'),
+      title: t('notifications.uploadSourceTitle'),
       message: file.name,
       autoClose: false,
       withCloseButton: false,
@@ -184,19 +184,19 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         id: notificationId,
         color: 'green',
         loading: false,
-        title: t('notifications.uploadInputSuccessTitle'),
-        message: t('notifications.uploadInputSuccessMessage', { filename: source.filename }),
+        title: t('notifications.uploadSourceSuccessTitle'),
+        message: t('notifications.uploadSourceSuccessMessage', { filename: source.filename }),
         autoClose: 3500,
         withCloseButton: true,
       })
       return source
     } catch (error) {
-      if (handleSpaceAuthError(error, t('notifications.authUploadInput'))) {
+      if (handleSpaceAuthError(error, t('notifications.authUploadSource'))) {
         notifications.update({
           id: notificationId,
           color: 'red',
           loading: false,
-          title: t('notifications.uploadInputFailedTitle'),
+          title: t('notifications.uploadSourceFailedTitle'),
           message: t('notifications.authExpiredMessage'),
           autoClose: 3500,
           withCloseButton: true,
@@ -206,7 +206,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           id: notificationId,
           color: 'red',
           loading: false,
-          title: t('notifications.uploadInputFailedTitle'),
+          title: t('notifications.uploadSourceFailedTitle'),
           message: t('notifications.spacesLoadFailedMessage'),
           autoClose: 3500,
           withCloseButton: true,
@@ -220,10 +220,10 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     try {
       return await listSources(token)
     } catch (error) {
-      if (!handleSpaceAuthError(error, t('notifications.authListInputs'))) {
+      if (!handleSpaceAuthError(error, t('notifications.authListSources'))) {
         notifications.show({
           color: 'red',
-          title: t('notifications.inputListFailedTitle'),
+          title: t('notifications.sourceListFailedTitle'),
           message: t('notifications.spacesLoadFailedMessage'),
         })
       }
@@ -243,7 +243,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         onDeleteSpace={handleDeleteSpace}
         onLogout={onLogout}
         onRenameSpace={handleRenameSpace}
-        onSelectAddInput={() => navigate('/add-input')}
+        onSelectSources={() => navigate('/sources')}
         onSelectSystem={(viewId) => {
           navigate(`/${viewId}`)
         }}

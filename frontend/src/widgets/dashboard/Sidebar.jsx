@@ -376,7 +376,7 @@ export default function Sidebar({
   onDeleteSpace,
   onLogout,
   onRenameSpace,
-  onSelectAddInput,
+  onSelectSources,
   onSelectHome,
   onSelectSpace,
   onSelectSystem,
@@ -421,14 +421,14 @@ export default function Sidebar({
         <NavSection items={primaryItems} label={t('nav.primary')} onSelect={(item) => onSelectHome(item.id)} />
 
         <UnstyledButton
-          className={`${styles.navItem} ${activeView === 'add-input' ? styles.active : ''}`}
+          className={`${styles.navItem} ${activeView === 'sources' ? styles.active : ''}`}
           type="button"
-          onClick={onSelectAddInput}
+          onClick={onSelectSources}
         >
           <ThemeIcon className={styles.navIcon} variant="light">
             <IconUpload size={18} stroke={1.8} />
           </ThemeIcon>
-          <Text className={styles.navLabel}>{t('nav.addInput')}</Text>
+          <Text className={styles.navLabel}>{t('nav.sources')}</Text>
         </UnstyledButton>
 
         <Group className={styles.sectionHeader}>

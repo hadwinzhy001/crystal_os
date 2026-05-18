@@ -66,7 +66,7 @@ export default function SourcesView({ onBack, onListSources, onUploadSource }) {
           </Button>
         )}
         rightSection={<Badge variant="light">{t('sources.badge')}</Badge>}
-        title={t('common.addInput')}
+        title={t('common.sources')}
       >
 
         <Stack className="min-h-0 overflow-auto p-4" gap={16}>
@@ -77,7 +77,7 @@ export default function SourcesView({ onBack, onListSources, onUploadSource }) {
                   <IconUpload size={28} stroke={1.8} />
                 </ThemeIcon>
                 <Stack gap={3}>
-                  <Title order={2} className="m-0 text-2xl font-semibold leading-tight text-dashboard-text">{t('common.addInput')}</Title>
+                  <Title order={2} className="m-0 text-2xl font-semibold leading-tight text-dashboard-text">{t('common.sources')}</Title>
                   <Text className="max-w-[460px] text-sm leading-relaxed text-dashboard-muted">
                     {t('sources.description')}
                   </Text>
