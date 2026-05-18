@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from psycopg import sql
 from pydantic import BaseModel, Field
 
-from app.db import get_conn
+from database.connection import get_conn
 
 router = APIRouter(prefix="/dev/db", tags=["dev-db"])
 

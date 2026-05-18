@@ -4,4 +4,5 @@ psycopg[binary]==3.2.1
 python-jose==3.3.0
 passlib==1.7.4
 python-multipart==0.0.9
-pydantic==2.9.2
+pydantic>=2.12,<3
+PySocks==1.7.1

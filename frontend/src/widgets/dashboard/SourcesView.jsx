@@ -17,24 +17,24 @@ function formatTime(timestamp) {
   return new Date(timestamp * 1000).toLocaleString()
 }
 
-export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
+export default function SourcesView({ onBack, onListSources, onUploadSource }) {
   const fileInputRef = useRef(null)
-  const [inputs, setInputs] = useState([])
+  const [sources, setSources] = useState([])
   const [loading, setLoading] = useState(true)
   const { t } = useTranslation()
 
-  async function loadInputs() {
+  async function loadSources() {
     setLoading(true)
     try {
-      const nextInputs = await onListInputs()
-      setInputs(nextInputs)
+      const nextSources = await onListSources()
+      setSources(nextSources)
     } finally {
       setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadInputs()
+    loadSources()
   }, [])
 
   async function handleFileChange(event) {
@@ -44,15 +44,15 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
     if (!file) return
 
     try {
-      await onUploadInput(file)
-      await loadInputs()
+      await onUploadSource(file)
+      await loadSources()
     } catch {
       // Notification is handled by the parent upload flow.
     }
   }
 
   return (
-    <Box component="section" className={`min-h-0 overflow-hidden ${styles.pageFrame} max-[1024px]:overflow-auto`} aria-label={t('inputs.aria')}>
+    <Box component="section" className={`min-h-0 overflow-hidden ${styles.pageFrame} max-[1024px]:overflow-auto`} aria-label={t('sources.aria')}>
       <AppCard
         className="h-full"
         leftSection={(
@@ -65,7 +65,7 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
             {t('common.home')}
           </Button>
         )}
-        rightSection={<Badge variant="light">{t('inputs.badge')}</Badge>}
+        rightSection={<Badge variant="light">{t('sources.badge')}</Badge>}
         title={t('common.addInput')}
       >
 
@@ -79,7 +79,7 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
                 <Stack gap={3}>
                   <Title order={2} className="m-0 text-2xl font-semibold leading-tight text-dashboard-text">{t('common.addInput')}</Title>
                   <Text className="max-w-[460px] text-sm leading-relaxed text-dashboard-muted">
-                    {t('inputs.description')}
+                    {t('sources.description')}
                   </Text>
                 </Stack>
               </Group>
@@ -90,7 +90,7 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
                 onChange={handleFileChange}
               />
               <Button className={`h-[38px] w-[136px] rounded-[10px] bg-gradient-to-br from-[#6473ff] to-[#5967f3] ${dashboardText.primaryControl} shadow-[0_10px_20px_rgba(89,103,243,0.18)]`} leftSection={<IconUpload size={18} stroke={1.8} />} onClick={() => fileInputRef.current?.click()}>
-                {t('inputs.uploadFile')}
+                {t('sources.uploadFile')}
               </Button>
             </Group>
           </Box>
@@ -98,38 +98,38 @@ export default function AddInputView({ onBack, onListInputs, onUploadInput }) {
           <Box component="section" className="rounded-[10px] border border-dashboard-border bg-dashboard-panel p-4">
             <Group className="items-center justify-between gap-4 max-[1024px]:flex-col max-[1024px]:items-start">
               <Stack gap={2}>
-                <Title order={3} className={`m-0 ${dashboardText.sectionTitle}`}>{t('inputs.listTitle')}</Title>
-                <Text className={dashboardText.sectionDescription}>{t('inputs.listDescription')}</Text>
+                <Title order={3} className={`m-0 ${dashboardText.sectionTitle}`}>{t('sources.listTitle')}</Title>
+                <Text className={dashboardText.sectionDescription}>{t('sources.listDescription')}</Text>
               </Stack>
-              <Button variant="subtle" loading={loading} onClick={loadInputs}>{t('common.refresh')}</Button>
+              <Button variant="subtle" loading={loading} onClick={loadSources}>{t('common.refresh')}</Button>
             </Group>
 
             <Table className="mt-3.5 text-xs text-dashboard-textSoft [&_th]:text-[12px] [&_th]:font-semibold [&_th]:uppercase [&_th]:text-[var(--dashboard-muted-strong)]" striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>{t('inputs.table.name')}</Table.Th>
-                  <Table.Th>{t('inputs.table.path')}</Table.Th>
-                  <Table.Th>{t('inputs.table.size')}</Table.Th>
-                  <Table.Th>{t('inputs.table.modified')}</Table.Th>
+                  <Table.Th>{t('sources.table.name')}</Table.Th>
+                  <Table.Th>{t('sources.table.path')}</Table.Th>
+                  <Table.Th>{t('sources.table.size')}</Table.Th>
+                  <Table.Th>{t('sources.table.modified')}</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {inputs.length ? inputs.map((input) => (
-                  <Table.Tr key={input.relative_path}>
+                {sources.length ? sources.map((source) => (
+                  <Table.Tr key={source.relative_path}>
                     <Table.Td>
                       <Group gap={8}>
                         <IconFileText size={16} stroke={1.8} />
-                        <Text className={`max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap ${dashboardText.itemTitle}`}>{input.filename}</Text>
+                        <Text className={`max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap ${dashboardText.itemTitle}`}>{source.filename}</Text>
                       </Group>
                     </Table.Td>
-                    <Table.Td>{input.relative_path}</Table.Td>
-                    <Table.Td>{formatSize(input.size)}</Table.Td>
-                    <Table.Td>{formatTime(input.modified_at)}</Table.Td>
+                    <Table.Td>{source.relative_path}</Table.Td>
+                    <Table.Td>{formatSize(source.size)}</Table.Td>
+                    <Table.Td>{formatTime(source.modified_at)}</Table.Td>
                   </Table.Tr>
                 )) : (
                   <Table.Tr>
                     <Table.Td colSpan={4}>
-                      <Text className={dashboardText.sectionDescription}>{loading ? t('inputs.loading') : t('inputs.empty')}</Text>
+                      <Text className={dashboardText.sectionDescription}>{loading ? t('sources.loading') : t('sources.empty')}</Text>
                     </Table.Td>
                   </Table.Tr>
                 )}

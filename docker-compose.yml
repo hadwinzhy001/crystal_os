@@ -19,14 +19,29 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        CODEX_BUILD_PROXY_URL: ${CODEX_BUILD_PROXY_URL:-socks5h://host.docker.internal:10808}
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
     container_name: crystal_os_backend
     env_file:
       - .env
     environment:
       - POSTGRES_HOST=postgres
       - WORKSPACE_ROOT=/workspace
+      - ALL_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - HTTPS_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - HTTP_PROXY=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - all_proxy=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - https_proxy=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - http_proxy=${CODEX_PROXY_URL:-socks5h://host.docker.internal:10808}
+      - NO_PROXY=localhost,127.0.0.1,postgres,frontend
+      - no_proxy=localhost,127.0.0.1,postgres,frontend
     volumes:
       - ../workspace:/workspace
+      - /home/zheng/.codex/auth.json:/root/.codex/auth.json:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     depends_on:

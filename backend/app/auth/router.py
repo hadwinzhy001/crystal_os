@@ -12,7 +12,7 @@ from app.config import (
     DEFAULT_ADMIN_USERNAME,
     SECRET_KEY,
 )
-from app.db import get_conn
+from database.connection import get_conn
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
@@ -38,6 +38,7 @@ def get_user_by_username(username: str):
 
 
 def ensure_default_admin():
+    """Seed the dev admin account when the users table is empty for that username."""
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT 1 FROM users WHERE username = %s", (DEFAULT_ADMIN_USERNAME,))
@@ -63,6 +64,7 @@ def authenticate_user(username: str, password: str):
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
+    """Issue the small JWT payload consumed by frontend API requests."""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=15))
     to_encode.update({"exp": expire})

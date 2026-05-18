@@ -1,18 +1,18 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
-export class InputRequestError extends Error {
+export class SourceRequestError extends Error {
   constructor(message, status) {
     super(message)
-    this.name = 'InputRequestError'
+    this.name = 'SourceRequestError'
     this.status = status
   }
 }
 
-export async function uploadInput(token, file) {
+export async function uploadSource(token, file) {
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await fetch(`${API_BASE}/inputs/upload`, {
+  const response = await fetch(`${API_BASE}/sources/upload`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -21,23 +21,23 @@ export async function uploadInput(token, file) {
   })
 
   if (!response.ok) {
-    throw new InputRequestError('INPUT_UPLOAD_FAILED', response.status)
+    throw new SourceRequestError('SOURCE_UPLOAD_FAILED', response.status)
   }
 
   return response.json()
 }
 
-export async function listInputs(token) {
-  const response = await fetch(`${API_BASE}/inputs`, {
+export async function listSources(token) {
+  const response = await fetch(`${API_BASE}/sources`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   })
 
   if (!response.ok) {
-    throw new InputRequestError('INPUT_LIST_FAILED', response.status)
+    throw new SourceRequestError('SOURCE_LIST_FAILED', response.status)
   }
 
   const data = await response.json()
-  return data.inputs
+  return data.sources
 }

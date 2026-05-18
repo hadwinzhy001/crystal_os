@@ -8,7 +8,7 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { InputRequestError, listInputs, uploadInput } from '../../entities/input/inputsApi'
+import { SourceRequestError, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 
 function getDashboardRouteState(pathname) {
@@ -46,7 +46,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
 
   function handleSpaceAuthError(error, message) {
     if (
-      (error instanceof SpaceRequestError || error instanceof InputRequestError)
+      (error instanceof SpaceRequestError || error instanceof SourceRequestError)
       && error.status === 401
     ) {
       notifications.show({
@@ -166,7 +166,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     }
   }
 
-  async function handleUploadInput(file) {
+  async function handleUploadSource(file) {
     const notificationId = `input-upload-${Date.now()}`
 
     notifications.show({
@@ -179,17 +179,17 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     })
 
     try {
-      const input = await uploadInput(token, file)
+      const source = await uploadSource(token, file)
       notifications.update({
         id: notificationId,
         color: 'green',
         loading: false,
         title: t('notifications.uploadInputSuccessTitle'),
-        message: t('notifications.uploadInputSuccessMessage', { filename: input.filename }),
+        message: t('notifications.uploadInputSuccessMessage', { filename: source.filename }),
         autoClose: 3500,
         withCloseButton: true,
       })
-      return input
+      return source
     } catch (error) {
       if (handleSpaceAuthError(error, t('notifications.authUploadInput'))) {
         notifications.update({
@@ -216,9 +216,9 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     }
   }
 
-  async function handleListInputs() {
+  async function handleListSources() {
     try {
-      return await listInputs(token)
+      return await listSources(token)
     } catch (error) {
       if (!handleSpaceAuthError(error, t('notifications.authListInputs'))) {
         notifications.show({
@@ -259,8 +259,8 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           loading={loading}
           selectedSpace={selectedSpace}
           onBackHome={() => navigate('/')}
-          onListInputs={handleListInputs}
-          onUploadInput={handleUploadInput}
+          onListSources={handleListSources}
+          onUploadSource={handleUploadSource}
         />
       </main>
     </Box>

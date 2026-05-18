@@ -10,6 +10,7 @@ from app.config import (
 
 
 def get_conn():
+    """Create a short-lived Postgres connection for request handlers and migration jobs."""
     return psycopg.connect(
         dbname=POSTGRES_DB,
         user=POSTGRES_USER,

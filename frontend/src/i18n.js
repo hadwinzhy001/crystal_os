@@ -272,11 +272,11 @@ const resources = {
           generateScope: 'Generate solution and scope',
         },
       },
-      inputs: {
-        aria: 'Add input',
+      sources: {
+        aria: 'Sources',
         badge: 'sources',
         description: 'Upload files to workspace/sources. Text, links, and external data source entry points will be added here later.',
-        listTitle: 'Inputs',
+        listTitle: 'Sources',
         listDescription: 'Files in workspace/sources.',
         uploadFile: 'Upload File',
         table: {
@@ -285,8 +285,8 @@ const resources = {
           size: 'Size',
           modified: 'Modified',
         },
-        loading: 'Loading inputs...',
-        empty: 'No inputs yet.',
+        loading: 'Loading sources...',
+        empty: 'No sources yet.',
       },
       space: {
         aria: '{{name}} space',
@@ -631,11 +631,11 @@ const resources = {
           generateScope: '生成方案与范围',
         },
       },
-      inputs: {
-        aria: 'Add input',
+      sources: {
+        aria: 'Sources',
         badge: 'sources',
         description: '上传文件到 workspace/sources。后续这里会扩展文本、链接和外部数据源入口。',
-        listTitle: 'Inputs',
+        listTitle: 'Sources',
         listDescription: 'workspace/sources 中的文件列表。',
         uploadFile: 'Upload File',
         table: {
@@ -644,8 +644,8 @@ const resources = {
           size: 'Size',
           modified: 'Modified',
         },
-        loading: 'Loading inputs...',
-        empty: 'No inputs yet.',
+        loading: 'Loading sources...',
+        empty: 'No sources yet.',
       },
       space: {
         aria: '{{name}} space',

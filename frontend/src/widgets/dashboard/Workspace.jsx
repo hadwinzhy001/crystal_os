@@ -6,7 +6,7 @@ import { AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { dashboardSections, skillSection } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
 
-const AddInputView = lazy(() => import('./AddInputView'))
+const SourcesView = lazy(() => import('./SourcesView'))
 const ChatView = lazy(() => import('./ChatView'))
 const CoreView = lazy(() => import('./CoreView'))
 const LineageView = lazy(() => import('./LineageView'))
@@ -22,7 +22,7 @@ function WorkspaceFallback() {
   )
 }
 
-export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListInputs, onUploadInput }) {
+export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListSources, onUploadSource }) {
   if (activeView === 'chat') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
@@ -34,7 +34,7 @@ export default function Workspace({ activeView = 'home', loading = false, select
   if (activeView === 'add-input') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <AddInputView onBack={onBackHome} onListInputs={onListInputs} onUploadInput={onUploadInput} />
+        <SourcesView onBack={onBackHome} onListSources={onListSources} onUploadSource={onUploadSource} />
       </Suspense>
     )
   }

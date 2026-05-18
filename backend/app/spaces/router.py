@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.auth import get_current_user
-from app.db import get_conn
+from database.connection import get_conn
 
 router = APIRouter(prefix="/spaces", tags=["spaces"])
 
@@ -51,6 +51,7 @@ def serialize_space(row):
 
 
 def make_unique_space_slug(cur, owner_id: str, name: str, exclude_space_id: str | None = None) -> str:
+    """Keep space URLs stable per user while avoiding duplicate slugs."""
     base_slug = slugify_space_name(name)
     slug = base_slug
     index = 2

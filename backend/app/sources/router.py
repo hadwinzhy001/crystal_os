@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from app.auth import get_current_user
 from app.config import WORKSPACE_ROOT
 
-router = APIRouter(prefix="/inputs", tags=["inputs"])
+router = APIRouter(prefix="/sources", tags=["sources"])
 
 
 def workspace_source_dir() -> Path:
@@ -17,22 +17,23 @@ def workspace_source_dir() -> Path:
 
 
 def safe_filename(filename: str) -> str:
-    name = Path(filename or "input").name.strip()
-    return name or "input"
+    name = Path(filename or "source").name.strip()
+    return name or "source"
 
 
 def unique_upload_path(source_dir: Path, filename: str) -> Path:
+    """Avoid overwriting an existing uploaded source with the same filename."""
     original = safe_filename(filename)
     candidate = source_dir / original
     if not candidate.exists():
         return candidate
 
-    stem = candidate.stem or "input"
+    stem = candidate.stem or "source"
     suffix = candidate.suffix
     return source_dir / f"{stem}-{uuid.uuid4().hex[:8]}{suffix}"
 
 
-def serialize_input_file(path: Path, source_dir: Path) -> dict:
+def serialize_source_file(path: Path, source_dir: Path) -> dict:
     stat = path.stat()
     return {
         "filename": path.name,
@@ -43,19 +44,19 @@ def serialize_input_file(path: Path, source_dir: Path) -> dict:
 
 
 @router.get("")
-def list_inputs(current_user: dict = Depends(get_current_user)):
+def list_sources(current_user: dict = Depends(get_current_user)):
     source_dir = workspace_source_dir()
     files = [
-        serialize_input_file(path, source_dir)
+        serialize_source_file(path, source_dir)
         for path in source_dir.iterdir()
         if path.is_file()
     ]
     files.sort(key=lambda item: item["modified_at"], reverse=True)
-    return {"inputs": files}
+    return {"sources": files}
 
 
 @router.post("/upload")
-def upload_input(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+def upload_source(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
     source_dir = workspace_source_dir()
     target_path = unique_upload_path(source_dir, file.filename)
 
