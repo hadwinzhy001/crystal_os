@@ -34,6 +34,7 @@ import {
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import logoImage from '../../assets/login-logo.webp'
+import { sortSpacesByCreatedAt } from '../../entities/space/spaceSelectOptions'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
@@ -354,11 +355,7 @@ export default function Sidebar({
   const [deleteSpace, setDeleteSpace] = useState(null)
   const { t } = useTranslation()
   const primaryItems = primaryNavItems.map((item) => ({ ...item, active: activeView === item.id }))
-  const spaceItems = [...spaces].sort((left, right) => {
-    const leftTime = Date.parse(left.created_at || '') || 0
-    const rightTime = Date.parse(right.created_at || '') || 0
-    return rightTime - leftTime
-  }).map((space, index) => ({
+  const spaceItems = sortSpacesByCreatedAt(spaces).map((space, index) => ({
     ...space,
     id: space.id,
     label: space.name,

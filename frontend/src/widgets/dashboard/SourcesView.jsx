@@ -35,6 +35,7 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { createSpaceSelectOptions } from '../../entities/space/spaceSelectOptions'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import {
   AppDataTable,
@@ -184,6 +185,9 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   const [urlValue, setUrlValue] = useState('')
   const [textValue, setTextValue] = useState('')
   const { t } = useTranslation()
+  const spaceOptions = useMemo(() => (
+    createSpaceSelectOptions(spaces, [{ value: 'auto', label: t('sources.addModal.autoSpace') }])
+  ), [spaces, t])
 
   useEffect(() => {
     if (!opened) {
@@ -347,8 +351,10 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
             <Select
               className="min-w-0 flex-1"
               classNames={{ input: 'h-12 rounded-[8px] border border-[#dbe4f2] bg-white text-[15px] text-[#26344d]' }}
-              data={[{ value: 'auto', label: t('sources.addModal.autoSpace') }, ...spaces.map((space) => ({ value: space, label: space }))]}
+              data={spaceOptions}
+              nothingFoundMessage={t('common.noResults')}
               rightSection={<IconChevronDown size={17} stroke={1.9} />}
+              searchable
               value={selectedSpace}
               onChange={(value) => setSelectedSpace(value || 'auto')}
             />
@@ -388,7 +394,7 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   )
 }
 
-export default function SourcesView({ onListSources, onUploadSource }) {
+export default function SourcesView({ onListSources, onUploadSource, spaces = [] }) {
   const [sources, setSources] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState([])
@@ -435,8 +441,6 @@ export default function SourcesView({ onListSources, onUploadSource }) {
   }, [deletedIds, sources])
 
   const categories = useMemo(() => Array.from(new Set(rows.map((source) => source.category))), [rows])
-  const spaces = useMemo(() => Array.from(new Set(rows.map((source) => source.space))), [rows])
-
   const filteredRows = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     return rows.filter((source) => {
@@ -490,6 +494,7 @@ export default function SourcesView({ onListSources, onUploadSource }) {
     setSelectedIds((current) => current.filter((id) => !ids.includes(id)))
     setDeleteRequest(null)
   }
+  const spaceSelectOptions = createSpaceSelectOptions(spaces, [{ value: 'all', label: t('sources.filters.allSpaces') }])
 
   const selectData = {
     status: [
@@ -500,7 +505,7 @@ export default function SourcesView({ onListSources, onUploadSource }) {
       { value: 'crawling', label: t('sources.status.crawling') },
     ],
     category: [{ value: 'all', label: t('sources.filters.allCategories') }, ...categories.map((category) => ({ value: category, label: category }))],
-    space: [{ value: 'all', label: t('sources.filters.allSpaces') }, ...spaces.map((space) => ({ value: space, label: space }))],
+    space: spaceSelectOptions,
   }
 
   return (
@@ -514,7 +519,7 @@ export default function SourcesView({ onListSources, onUploadSource }) {
       />
       <AddInputModal
         opened={addInputOpened}
-        spaces={selectData.space.length > 1 ? selectData.space.slice(1).map((option) => option.value) : []}
+        spaces={spaceSelectOptions.slice(1)}
         onClose={() => setAddInputOpened(false)}
         onSubmitFile={handleUploadFile}
       />
@@ -575,7 +580,7 @@ export default function SourcesView({ onListSources, onUploadSource }) {
             />
             <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.status} value={statusFilter} onChange={(value) => { setStatusFilter(value || 'all'); setPage(1) }} />
             <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.category} value={categoryFilter} onChange={(value) => { setCategoryFilter(value || 'all'); setPage(1) }} />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.space} value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.space} nothingFoundMessage={t('common.noResults')} searchable value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
             <Tooltip label={t('common.refresh')}>
               <ActionIcon className="h-10 w-10 rounded-[7px] border border-[#e1e8f4] bg-white/90 text-[#42526e] shadow-[0_8px_20px_rgba(30,44,80,0.04)]" variant="subtle" loading={loading} onClick={loadSources}>
                 <IconRefresh size={17} stroke={2} />

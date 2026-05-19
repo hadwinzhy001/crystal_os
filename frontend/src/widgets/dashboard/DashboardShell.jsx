@@ -278,6 +278,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         <Workspace
           activeView={activeView}
           loading={loading}
+          spaces={spaces}
           selectedSpace={selectedSpace}
           onBackHome={() => navigate('/')}
           onListSources={handleListSources}

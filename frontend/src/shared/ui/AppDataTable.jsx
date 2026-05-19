@@ -9,7 +9,7 @@ export const appDataTableStyles = {
   selectedRow: 'border-b border-[#edf2fa] bg-[#eef5ff] last:border-b-0',
   cell: 'px-2 py-4 text-[13px] font-normal',
   actionIcon: 'text-[#52617a]',
-  footer: 'mt-auto justify-between gap-3 pb-1 max-[720px]:items-start',
+  footer: 'mt-auto justify-end gap-3 pb-1 max-[720px]:items-start',
   pageSizeInput: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-1.5 text-[13px] font-normal text-dashboard-text',
 }
 
@@ -113,17 +113,17 @@ export function AppDataTablePagination({
 }) {
   return (
     <Group className={appDataTableStyles.footer} wrap="wrap">
-      {totalText}
-      <Group gap={18} wrap="wrap">
+      <Group gap={12} wrap="wrap">
         <Pagination radius={7} size="sm" total={totalPages} value={page} onChange={onPageChange} />
         <Select
           aria-label={label}
-          className="shrink-0"
+          className="w-[104px] shrink-0"
           classNames={{ input: appDataTableStyles.pageSizeInput }}
           data={pageSizeData}
           value={pageSize}
           onChange={onPageSizeChange}
         />
+        {totalText}
       </Group>
     </Group>
   )

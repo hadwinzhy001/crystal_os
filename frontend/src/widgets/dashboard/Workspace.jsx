@@ -22,7 +22,7 @@ function WorkspaceFallback() {
   )
 }
 
-export default function Workspace({ activeView = 'home', loading = false, selectedSpace = null, onBackHome, onListSources, onUploadSource }) {
+export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, onBackHome, onListSources, onUploadSource }) {
   if (activeView === 'chat') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
@@ -34,7 +34,7 @@ export default function Workspace({ activeView = 'home', loading = false, select
   if (activeView === 'sources') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <SourcesView onBack={onBackHome} onListSources={onListSources} onUploadSource={onUploadSource} />
+        <SourcesView onBack={onBackHome} onListSources={onListSources} onUploadSource={onUploadSource} spaces={spaces} />
       </Suspense>
     )
   }
