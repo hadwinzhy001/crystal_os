@@ -29,16 +29,16 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "service": "backend"}
 
 
-app.include_router(auth_router)
-app.include_router(spaces_router)
-app.include_router(sources_router)
+app.include_router(auth_router, prefix="/api")
+app.include_router(spaces_router, prefix="/api")
+app.include_router(sources_router, prefix="/api")
 
 if ENABLE_DEV_DB:
     from database.dev_db import router as dev_db_router
 
-    app.include_router(dev_db_router)
+    app.include_router(dev_db_router, prefix="/api")

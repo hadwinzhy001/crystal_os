@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 export async function login({ username, password }) {
   // 后端认证接口当前接收表单编码参数，而不是 JSON 请求体。
@@ -6,7 +6,7 @@ export async function login({ username, password }) {
   body.append('username', username)
   body.append('password', password)
 
-  const response = await fetch(`${API_BASE}/auth/login`, {
+  const response = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,

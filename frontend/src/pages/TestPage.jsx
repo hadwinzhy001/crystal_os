@@ -18,10 +18,10 @@ import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2
 import { useTranslation } from 'react-i18next'
 import { testPageStyles as styles } from './testPageStyles'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 async function requestJson(path, options) {
-  const response = await fetch(`${API_BASE}${path}`, options)
+  const response = await fetch(`${API_BASE}/api${path}`, options)
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {

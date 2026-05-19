@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 export class SourceRequestError extends Error {
   constructor(message, status) {
@@ -12,7 +12,7 @@ export async function uploadSource(token, file) {
   const formData = new FormData()
   formData.append('file', file)
 
-  const response = await fetch(`${API_BASE}/sources/upload`, {
+  const response = await fetch(`${API_BASE}/api/sources/upload`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -28,7 +28,7 @@ export async function uploadSource(token, file) {
 }
 
 export async function listSources(token) {
-  const response = await fetch(`${API_BASE}/sources`, {
+  const response = await fetch(`${API_BASE}/api/sources`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },

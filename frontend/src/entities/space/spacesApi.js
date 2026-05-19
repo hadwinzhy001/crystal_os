@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 export class SpaceRequestError extends Error {
   constructor(message, status) {
@@ -9,7 +9,7 @@ export class SpaceRequestError extends Error {
 }
 
 async function requestSpaces(path, { token, method = 'GET', body } = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${API_BASE}/api${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
