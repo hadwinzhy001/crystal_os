@@ -24,6 +24,26 @@ function getDashboardRouteState(pathname) {
   return { activeView: 'home', selectedSpaceId: '' }
 }
 
+function getTopBarContent(activeView, selectedSpace, t) {
+  if (activeView === 'sources') {
+    return {
+      showGreetingIcon: false,
+      subtitle: t('sources.managerDescription'),
+      title: t('sources.managerTitle'),
+    }
+  }
+
+  if (activeView === 'space' && selectedSpace) {
+    return {
+      showGreetingIcon: false,
+      subtitle: selectedSpace.description || t('topBar.subtitle'),
+      title: selectedSpace.name,
+    }
+  }
+
+  return {}
+}
+
 export default function DashboardShell({ loading = false, token, onLogout }) {
   const colorScheme = useComputedColorScheme('light')
   const { t } = useTranslation()
@@ -36,6 +56,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   // 对应 tmp/prd/dashboard/01-shell-layout.md：Shell 只负责稳定页面骨架，背景沿用产品统一视觉。
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
   const selectedSpace = activeView === 'space' ? spaces.find((space) => space.id === selectedSpaceId) || null : null
+  const topBarContent = getTopBarContent(activeView, selectedSpace, t)
 
   useEffect(() => {
     if (!location.pathname.startsWith('/dashboard')) return
@@ -253,7 +274,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
         }}
       />
       <main className="grid h-screen min-w-0 grid-rows-[var(--dashboard-topbar-height)_minmax(0,1fr)]">
-        <TopBar />
+        <TopBar {...topBarContent} />
         <Workspace
           activeView={activeView}
           loading={loading}

@@ -5,14 +5,19 @@ import LanguageToggle from '../../shared/ui/LanguageToggle'
 import ThemeToggle from '../../shared/ui/ThemeToggle'
 import { globalInteraction, dashboardText } from '../../shared/ui/uiTokens'
 
-export default function TopBar() {
+export default function TopBar({ showGreetingIcon = true, subtitle, title }) {
   const { t } = useTranslation()
+  const resolvedTitle = title || t('topBar.greeting')
+  const resolvedSubtitle = subtitle || t('topBar.subtitle')
+
   // TODO: 对应 tmp/prd/dashboard/03-topbar.md 的第一阶段交互，后续再接入搜索和通知 API。
   return (
     <Box component="header" className="flex h-[var(--dashboard-topbar-height)] items-center justify-between gap-[18px] px-6 max-[1024px]:px-4">
       <Stack className="min-w-0" gap={0}>
-        <Title order={1} className={`m-0 ${dashboardText.pageTitle}`}>{t('topBar.greeting')} <span aria-hidden="true">👋</span></Title>
-        <Text className={`m-0 mt-1 ${dashboardText.pageSubtitle}`}>{t('topBar.subtitle')}</Text>
+        <Title order={1} className={`m-0 ${dashboardText.pageTitle}`}>
+          {resolvedTitle}{showGreetingIcon ? <span aria-hidden="true"> 👋</span> : null}
+        </Title>
+        <Text className={`m-0 mt-1 ${dashboardText.pageSubtitle}`}>{resolvedSubtitle}</Text>
       </Stack>
 
       <Group className="flex-none gap-3">

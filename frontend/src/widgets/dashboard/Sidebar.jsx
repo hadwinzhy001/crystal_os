@@ -34,6 +34,7 @@ import {
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import logoImage from '../../assets/login-logo.webp'
+import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
 import { sidebarStyles as styles } from './sidebarStyles'
@@ -326,42 +327,10 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
           onChange={(event) => setDescription(event.currentTarget.value)}
         />
         <Group className={styles.formActions}>
-          <Button variant="subtle" disabled={submitting} onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" loading={submitting}>{t('common.create')}</Button>
+          <Button variant="subtle" disabled={submitting} onClick={onClose}>{t('common.cancel')}</Button>
         </Group>
       </form>
-    </Modal>
-  )
-}
-
-function SpaceDeleteModal({ opened, space, onClose, onDeleteSpace }) {
-  const [submitting, setSubmitting] = useState(false)
-  const { t } = useTranslation()
-
-  async function handleDelete() {
-    if (!space) return
-    setSubmitting(true)
-    try {
-      await onDeleteSpace(space.id)
-      onClose()
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <Modal opened={opened} onClose={onClose} title={t('sidebar.deleteSpace')} centered>
-      <Stack gap={16}>
-        <Text className={styles.deleteMessage}>
-          {t('sidebar.deleteSpaceConfirm', { name: space?.name || '' })}
-        </Text>
-        <Group className={styles.formActions}>
-          <Button variant="subtle" disabled={submitting} onClick={onClose}>{t('common.cancel')}</Button>
-          <Button color="red" loading={submitting} leftSection={<IconTrash size={16} stroke={1.8} />} onClick={handleDelete}>
-            {t('common.delete')}
-          </Button>
-        </Group>
-      </Stack>
     </Modal>
   )
 }
@@ -405,11 +374,12 @@ export default function Sidebar({
         onClose={() => setCreateOpened(false)}
         onCreateSpace={onCreateSpace}
       />
-      <SpaceDeleteModal
+      <ConfirmDeleteModal
         opened={Boolean(deleteSpace)}
-        space={deleteSpace}
+        title={t('sidebar.deleteSpace')}
+        message={t('sidebar.deleteSpaceConfirm', { name: deleteSpace?.name || '' })}
         onClose={() => setDeleteSpace(null)}
-        onDeleteSpace={onDeleteSpace}
+        onConfirm={() => deleteSpace ? onDeleteSpace(deleteSpace.id) : undefined}
       />
 
       <Group className={styles.brand}>
