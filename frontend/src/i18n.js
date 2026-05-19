@@ -81,6 +81,24 @@ const resources = {
         invalidCredentials: 'Invalid username or password',
         networkError: 'Network error. Please try again later.',
       },
+      errors: {
+        statusCode: 'Error {{status}}',
+        goBack: 'Go back',
+        goHome: 'Back to home',
+        retry: 'Retry',
+        badRequest: {
+          title: 'Bad request',
+          description: 'The request could not be understood. Check the link or return to the workspace.',
+        },
+        notFound: {
+          title: 'Page not found',
+          description: 'The page you are looking for does not exist or has been moved.',
+        },
+        serverError: {
+          title: 'Something went wrong',
+          description: 'The server could not complete this request. Try again or return to the workspace.',
+        },
+      },
       sidebar: {
         accountMenu: 'Open account menu',
         administrator: 'Administrator',
@@ -322,6 +340,8 @@ const resources = {
           dropHint: 'Drag files here, or click to choose',
           requirementLabel: 'Analysis requirements (optional)',
           requirementPlaceholder: 'Example: Only analyze the AI sections and ignore the business plan pages',
+          previewPastedImage: 'Preview pasted image',
+          removePastedImage: 'Remove pasted image',
           spaceHint: 'The AI will recognize content type automatically after upload.',
           spaceLabel: 'Target Space',
           startAdd: 'Start adding',
@@ -339,7 +359,7 @@ const resources = {
               subtitle: 'Webpages, articles, reports, etc.',
             },
             text: {
-              title: 'Markdown / text',
+              title: 'Paste text/image',
               subtitle: 'Paste or type content',
             },
           },
@@ -447,9 +467,9 @@ const resources = {
         icon: '图标',
         loading: '加载中...',
         name: '名称',
+        noResults: '无匹配结果',
         noRows: '暂无数据。',
         optional: '可选',
-        noResults: '无匹配结果',
         refresh: '刷新',
         trigger: '触发',
         viewAll: '查看全部',
@@ -509,6 +529,24 @@ const resources = {
         togglePassword: '切换密码可见性',
         invalidCredentials: '用户名或密码错误',
         networkError: '网络异常，请稍后再试',
+      },
+      errors: {
+        statusCode: '错误 {{status}}',
+        goBack: '返回上一页',
+        goHome: '返回首页',
+        retry: '重试',
+        badRequest: {
+          title: '请求有误',
+          description: '当前请求无法被识别，请检查链接或返回工作台。',
+        },
+        notFound: {
+          title: '页面不存在',
+          description: '你访问的页面不存在，或者已经被移动。',
+        },
+        serverError: {
+          title: '服务暂时不可用',
+          description: '服务器未能完成这次请求，请稍后重试或返回工作台。',
+        },
       },
       sidebar: {
         accountMenu: '打开账户菜单',
@@ -751,6 +789,8 @@ const resources = {
           dropHint: '拖拽文件到这里，或点击选择',
           requirementLabel: '分析要求（可选）',
           requirementPlaceholder: '例如：只分析 AI 的部分，忽略商业计划页',
+          previewPastedImage: '预览粘贴的图片',
+          removePastedImage: '移除粘贴的图片',
           spaceHint: '上传后 AI 会识别内容类型。',
           spaceLabel: '指定空间',
           startAdd: '开始添加',
@@ -768,7 +808,7 @@ const resources = {
               subtitle: '网页、文章、报告等',
             },
             text: {
-              title: 'Markdown / 文本',
+              title: '粘贴文本/图片',
               subtitle: '粘贴或输入内容',
             },
           },

@@ -32,11 +32,10 @@ import {
   IconX,
   IconUpload,
   IconEye,
-  IconInfoCircle,
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import { createSpaceSelectOptions } from '../../entities/space/spaceSelectOptions'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
+import { createSpaceSelectOptions } from '../../entities/space/spaceSelectOptions'
 import {
   AppDataTable,
   AppDataTableActions,
@@ -60,6 +59,18 @@ const SUPPORTED_FILE_TYPES = [
   { key: 'mp3', icon: <IconMicrophone size={14} stroke={2} />, label: 'MP3', className: 'text-[#7c5cff]' },
   { key: 'wav', icon: <IconMicrophone size={14} stroke={2} />, label: 'WAV', className: 'text-[#0891b2]' },
 ]
+
+function imageExtensionFromType(type) {
+  if (type === 'image/jpeg') return 'jpg'
+  if (type === 'image/webp') return 'webp'
+  if (type === 'image/gif') return 'gif'
+  return 'png'
+}
+
+function makeTimestampedFilename(prefix, extension) {
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+  return `${prefix}-${timestamp}.${extension}`
+}
 
 const baseDemoSources = [
   { id: 'demo-1', filename: 'AI Strategy Deck.pptx', category: '产品战略', space: '产品策略 Space', status: 'completed', uploaded_at: '2025-05-14 14:30', size: 18.4 * 1024 * 1024 },
@@ -182,6 +193,8 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   const [selectedFile, setSelectedFile] = useState(null)
   const [selectedSpace, setSelectedSpace] = useState('auto')
   const [submitting, setSubmitting] = useState(false)
+  const [pastedImages, setPastedImages] = useState([])
+  const [previewImage, setPreviewImage] = useState(null)
   const [urlValue, setUrlValue] = useState('')
   const [textValue, setTextValue] = useState('')
   const { t } = useTranslation()
@@ -196,6 +209,11 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       setSelectedFile(null)
       setSelectedSpace('auto')
       setSubmitting(false)
+      setPastedImages((current) => {
+        current.forEach((image) => URL.revokeObjectURL(image.previewUrl))
+        return []
+      })
+      setPreviewImage(null)
       setUrlValue('')
       setTextValue('')
     }
@@ -212,15 +230,76 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   }
 
   async function handleStartAdd() {
-    if (activeMode !== 'file' || !selectedFile) return
+    if (activeMode === 'file' && !selectedFile) return
+    if (activeMode === 'url' && !urlValue.trim()) return
+    if (activeMode === 'text' && !textValue.trim() && pastedImages.length === 0) return
 
     setSubmitting(true)
     try {
-      await onSubmitFile(selectedFile)
+      if (activeMode === 'file') {
+        await onSubmitFile(selectedFile)
+      }
+
+      if (activeMode === 'url') {
+        const urlFile = new File([urlValue.trim()], makeTimestampedFilename('url-link', 'txt'), { type: 'text/plain' })
+        await onSubmitFile(urlFile)
+      }
+
+      if (activeMode === 'text') {
+        if (textValue.trim()) {
+          const markdownFile = new File([textValue], makeTimestampedFilename('markdown-input', 'md'), { type: 'text/markdown' })
+          await onSubmitFile(markdownFile)
+        }
+
+        for (const image of pastedImages) {
+          await onSubmitFile(image.file)
+        }
+      }
+
       onClose()
     } finally {
       setSubmitting(false)
     }
+  }
+
+  function handleTextPaste(event) {
+    const items = Array.from(event.clipboardData?.items || [])
+    const imageItems = items.filter((item) => item.type.startsWith('image/'))
+    if (!imageItems.length) return
+
+    const nextImages = imageItems
+      .map((item) => {
+        const imageFile = item.getAsFile()
+        if (!imageFile) return null
+
+        const extension = imageExtensionFromType(imageFile.type)
+        const filename = makeTimestampedFilename('pasted-image', extension)
+        const file = new File([imageFile], filename, { type: imageFile.type || 'image/png' })
+        return {
+          file,
+          id: `${filename}-${globalThis.crypto?.randomUUID?.() || Math.random().toString(16).slice(2)}`,
+          name: filename,
+          previewUrl: URL.createObjectURL(file),
+        }
+      })
+      .filter(Boolean)
+
+    if (!nextImages.length) return
+
+    setPastedImages((current) => [...current, ...nextImages])
+    setTextValue((current) => {
+      const imageMarkdown = nextImages.map((image) => `![${image.name}](${image.name})`).join('\n')
+      return current ? `${current}\n${imageMarkdown}` : imageMarkdown
+    })
+  }
+
+  function removePastedImage(id) {
+    setPastedImages((current) => {
+      const image = current.find((item) => item.id === id)
+      if (image) URL.revokeObjectURL(image.previewUrl)
+      if (previewImage?.id === id) setPreviewImage(null)
+      return current.filter((item) => item.id !== id)
+    })
   }
 
   const modeContent = {
@@ -235,11 +314,11 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
           }}
         >
           <input ref={fileInputRef} className="hidden" type="file" onChange={handleFileInputChange} />
-          <Text className="text-[15px] font-medium text-[#34435c]">
+          <Text className="text-[15px] font-normal text-[#34435c]">
             {selectedFile ? selectedFile.name : t('sources.addModal.dropHint')}
           </Text>
           <Button
-            className="mt-5 rounded-[8px] bg-[#1167ff] px-6 text-[15px] font-medium text-white shadow-[0_10px_20px_rgba(17,103,255,0.18)]"
+            className="mt-5 rounded-[8px] bg-[#1167ff] px-6 text-[15px] font-normal text-white shadow-[0_10px_20px_rgba(17,103,255,0.18)]"
             onClick={() => fileInputRef.current?.click()}
           >
             {t('sources.addModal.chooseFile')}
@@ -247,25 +326,21 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
           <Text className="mt-5 text-[12px] font-normal text-[#8a98b3]">{t('sources.addModal.supportedTypes')}</Text>
           <Group className="mt-4 justify-center gap-2" wrap="wrap">
             {SUPPORTED_FILE_TYPES.map((type) => (
-              <Group key={type.key} className="h-9 rounded-[7px] border border-[#dbe4f2] bg-white px-3 text-[13px] font-medium text-[#34435c] shadow-[0_6px_14px_rgba(30,44,80,0.04)]" gap={6} wrap="nowrap">
+              <Group key={type.key} className="h-9 rounded-[7px] border border-[#dbe4f2] bg-white px-3 text-[13px] font-normal text-[#34435c] shadow-[0_6px_14px_rgba(30,44,80,0.04)]" gap={6} wrap="nowrap">
                 <Box className={type.className}>{type.icon}</Box>
                 <span>{type.label}</span>
               </Group>
             ))}
           </Group>
         </Box>
-        <Group className="gap-1 text-[#60708c]" wrap="nowrap">
-          <IconInfoCircle size={16} stroke={1.8} />
-          <Text className="text-[13px] font-normal">{t('sources.addModal.uploadNote')}</Text>
-        </Group>
       </Stack>
     ),
     url: (
       <Box className="h-full">
-        <TextInput
+        <Textarea
           className="h-full"
           classNames={{
-            input: 'h-full rounded-[8px] border border-[#dbe4f2] pb-[168px] text-[14px]',
+            input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
             wrapper: 'h-full',
           }}
           placeholder={t('sources.addModal.urlPlaceholder')}
@@ -275,16 +350,43 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       </Box>
     ),
     text: (
-      <Textarea
-        className="h-full"
-        classNames={{
-          input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
-          wrapper: 'h-full',
-        }}
-        placeholder={t('sources.addModal.textPlaceholder')}
-        value={textValue}
-        onChange={(event) => setTextValue(event.currentTarget.value)}
-      />
+      <Stack className="h-full" gap={8}>
+        <Textarea
+          className={pastedImages.length ? 'h-[132px]' : 'h-full'}
+          classNames={{
+            input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
+            wrapper: 'h-full',
+          }}
+          placeholder={t('sources.addModal.textPlaceholder')}
+          value={textValue}
+          onChange={(event) => setTextValue(event.currentTarget.value)}
+          onPaste={handleTextPaste}
+        />
+        {pastedImages.length ? (
+          <Group className="ui-scrollbar h-[76px] overflow-x-auto overflow-y-hidden rounded-[8px] border border-[#e4ebf6] bg-[#fbfdff] p-2" gap={8} wrap="nowrap">
+            {pastedImages.map((image) => (
+              <Box key={image.id} className="relative h-[58px] w-[78px] flex-none overflow-hidden rounded-[7px] border border-[#dbe4f2] bg-white">
+                <button
+                  aria-label={t('sources.addModal.previewPastedImage')}
+                  className="block h-full w-full"
+                  type="button"
+                  onClick={() => setPreviewImage(image)}
+                >
+                  <img alt={image.name} className="h-full w-full object-cover" src={image.previewUrl} />
+                </button>
+                <button
+                  aria-label={t('sources.addModal.removePastedImage')}
+                  className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-white/90 text-[#d94848] shadow-sm"
+                  type="button"
+                  onClick={() => removePastedImage(image.id)}
+                >
+                  <IconX size={13} stroke={2} />
+                </button>
+              </Box>
+            ))}
+          </Group>
+        ) : null}
+      </Stack>
     ),
   }
 
@@ -308,6 +410,20 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       }}
     >
       <Stack gap={16}>
+        <Modal
+          centered
+          opened={Boolean(previewImage)}
+          onClose={() => setPreviewImage(null)}
+          size={520}
+          title={previewImage?.name}
+          classNames={{ content: 'rounded-[10px]' }}
+        >
+          {previewImage ? (
+            <Box className="overflow-hidden rounded-[8px] border border-[#e2e8f3] bg-[#f8fafc]">
+              <img alt={previewImage.name} className="max-h-[520px] w-full object-contain" src={previewImage.previewUrl} />
+            </Box>
+          ) : null}
+        </Modal>
         <Tabs
           value={activeMode}
           onChange={(value) => setActiveMode(value || 'file')}
@@ -331,7 +447,7 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
                   <Group gap={14} wrap="nowrap">
                     <Box className={active ? 'text-[#1167ff]' : 'text-[#60708c]'}>{icons[mode]}</Box>
                     <Box className="min-w-0">
-                      <Text className={`truncate text-[16px] font-semibold ${active ? 'text-[#1167ff]' : 'text-[#34435c]'}`}>{t(`sources.addModal.modes.${mode}.title`)}</Text>
+                      <Text className={`truncate text-[16px] font-normal ${active ? 'text-[#1167ff]' : 'text-[#34435c]'}`}>{t(`sources.addModal.modes.${mode}.title`)}</Text>
                       <Text className="mt-1 truncate text-[13px] font-normal text-[#7b89a3]">{t(`sources.addModal.modes.${mode}.subtitle`)}</Text>
                     </Box>
                   </Group>
@@ -346,10 +462,10 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
         </Box>
 
         <Stack gap={8}>
-          <Text className="text-[15px] font-semibold text-[#1f2d44]">{t('sources.addModal.spaceLabel')}</Text>
+          <Text className="text-[15px] font-normal text-[#1f2d44]">{t('sources.addModal.spaceLabel')}</Text>
           <Group className="gap-3" wrap="nowrap">
             <Select
-              className="min-w-0 flex-1"
+              className="w-1/2 min-w-[240px] max-[640px]:w-full"
               classNames={{ input: 'h-12 rounded-[8px] border border-[#dbe4f2] bg-white text-[15px] text-[#26344d]' }}
               data={spaceOptions}
               nothingFoundMessage={t('common.noResults')}
@@ -358,12 +474,11 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
               value={selectedSpace}
               onChange={(value) => setSelectedSpace(value || 'auto')}
             />
-            <Text className="hidden min-w-0 flex-1 truncate text-[13px] font-normal text-[#9aa6bb] sm:block">{t('sources.addModal.spaceHint')}</Text>
           </Group>
         </Stack>
 
         <Stack gap={8}>
-          <Text className="text-[15px] font-semibold text-[#1f2d44]">{t('sources.addModal.requirementLabel')}</Text>
+          <Text className="text-[15px] font-normal text-[#1f2d44]">{t('sources.addModal.requirementLabel')}</Text>
           <Textarea
             autosize
             minRows={4}
@@ -378,14 +493,14 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
 
         <Group className="justify-end gap-4">
           <Button
-            className="h-12 rounded-[8px] bg-[#1167ff] px-8 text-[15px] font-medium text-white shadow-[0_10px_20px_rgba(17,103,255,0.2)]"
-            disabled={activeMode !== 'file' || !selectedFile}
+            className="h-12 rounded-[8px] bg-[#1167ff] px-8 text-[15px] font-normal text-white shadow-[0_10px_20px_rgba(17,103,255,0.2)]"
+            disabled={(activeMode === 'file' && !selectedFile) || (activeMode === 'url' && !urlValue.trim()) || (activeMode === 'text' && !textValue.trim() && pastedImages.length === 0)}
             loading={submitting}
             onClick={handleStartAdd}
           >
             {t('sources.addModal.startAdd')}
           </Button>
-          <Button className="h-12 rounded-[8px] border border-[#dbe4f2] bg-white px-8 text-[15px] font-medium text-[#34435c]" variant="default" onClick={onClose}>
+          <Button className="h-12 rounded-[8px] border border-[#dbe4f2] bg-white px-8 text-[15px] font-normal text-[#34435c]" variant="default" onClick={onClose}>
             {t('common.cancel')}
           </Button>
         </Group>
@@ -494,8 +609,8 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
     setSelectedIds((current) => current.filter((id) => !ids.includes(id)))
     setDeleteRequest(null)
   }
-  const spaceSelectOptions = createSpaceSelectOptions(spaces, [{ value: 'all', label: t('sources.filters.allSpaces') }])
 
+  const spaceSelectOptions = createSpaceSelectOptions(spaces, [{ value: 'all', label: t('sources.filters.allSpaces') }])
   const selectData = {
     status: [
       { value: 'all', label: t('sources.filters.allStatus') },
