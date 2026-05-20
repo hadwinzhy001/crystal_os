@@ -72,57 +72,29 @@ function makeTimestampedFilename(prefix, extension) {
   return `${prefix}-${timestamp}.${extension}`
 }
 
-const baseDemoSources = [
-  { id: 'demo-1', filename: 'AI Strategy Deck.pptx', category: '产品战略', space: '产品策略 Space', status: 'completed', uploaded_at: '2025-05-14 14:30', size: 18.4 * 1024 * 1024 },
-  { id: 'demo-2', filename: '竞争对手分析报告.pdf', category: '市场分析', space: '市场研究 Space', status: 'completed', uploaded_at: '2025-05-14 11:20', size: 2.7 * 1024 * 1024 },
-  { id: 'demo-3', filename: '用户访谈录音_0520.m4a', category: '用户访谈', space: '用户研究 Space', status: 'processing', uploaded_at: '2025-05-14 10:15', size: 32.1 * 1024 * 1024 },
-  { id: 'demo-4', filename: 'https://openai.com/blog/introducing-codex', category: '技术资讯', space: '技术洞察 Space', status: 'crawling', uploaded_at: '2025-05-13 18:45', size: null, type: 'link' },
-  { id: 'demo-5', filename: '产品需求文档.md', category: '产品需求', space: '产品需求 Space', status: 'completed', uploaded_at: '2025-05-13 16:22', size: 156 * 1024 },
-  { id: 'demo-6', filename: '会议纪要_0520.txt', category: '会议纪要', space: '团队协作 Space', status: 'completed', uploaded_at: '2025-05-13 15:05', size: 48 * 1024 },
-  { id: 'demo-7', filename: 'Q2 Roadmap.pptx', category: '路线规划', space: '产品策略 Space', status: 'processing', uploaded_at: '2025-05-13 09:30', size: 5.6 * 1024 * 1024 },
-  { id: 'demo-8', filename: '行业研究白皮书.pdf', category: '行业研究', space: '市场研究 Space', status: 'completed', uploaded_at: '2025-05-13 17:10', size: 3.1 * 1024 * 1024 },
-  { id: 'demo-9', filename: '头脑风暴录音.m4a', category: '头脑风暴 会议', space: '团队协作 Space', status: 'completed', uploaded_at: '2025-05-13 14:20', size: 28.7 * 1024 * 1024 },
-  { id: 'demo-10', filename: 'https://a16z.com/ai-trend', category: '行业资讯', space: '技术洞察 Space', status: 'completed', uploaded_at: '2025-05-13 11:08', size: null, type: 'link' },
-  { id: 'demo-11', filename: '灵感记录.txt', category: '灵感记录', space: '个人灵感 Space', status: 'completed', uploaded_at: '2025-05-12 22:31', size: 12 * 1024 },
-  { id: 'demo-12', filename: '灵感记录.txt', category: '灵感记录', space: '个人灵感 Space', status: 'uploading', uploaded_at: '2025-05-12 22:31', size: 12 * 1024 },
-]
-
-const generatedDemoSources = Array.from({ length: 24 }, (_, index) => {
-  const id = index + 13
-  const day = String(12 - Math.floor(index / 8)).padStart(2, '0')
-  const hour = String(21 - (index % 8)).padStart(2, '0')
-  const categories = ['需求反馈', '市场分析', '技术资讯', '会议纪要', '用户访谈', '路线规划']
-  const spaces = ['产品需求 Space', '市场研究 Space', '技术洞察 Space', '团队协作 Space', '用户研究 Space', '产品策略 Space']
-  const statuses = ['completed', 'completed', 'completed', 'processing', 'uploading', 'crawling']
-  const extensions = ['.md', '.pdf', '.txt', '.pptx', '.m4a', '']
-  const extension = extensions[index % extensions.length]
-  const isLink = extension === ''
-
-  return {
-    id: `demo-${id}`,
-    filename: isLink ? `https://example.com/research/source-${id}` : `输入样例_${id}${extension}`,
-    category: categories[index % categories.length],
-    space: spaces[index % spaces.length],
-    status: statuses[index % statuses.length],
-    uploaded_at: `2025-05-${day} ${hour}:30`,
-    size: isLink ? null : (index + 2) * 128 * 1024,
-    type: isLink ? 'link' : undefined,
-  }
-})
-
-const demoSources = [...baseDemoSources, ...generatedDemoSources]
-
 function formatSize(size) {
   if (!size && size !== 0) return '-'
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`
-  return `${(size / 1024 / 1024).toFixed(1)} MB`
+  if (size < 1024 * 1024) {
+    const sizeInK = size / 1024
+    if (size > 0 && sizeInK < 0.1) return '0.1 K'
+    return `${sizeInK.toFixed(1)} K`
+  }
+  if (size < 1024 * 1024 * 1024) return `${(size / 1024 / 1024).toFixed(1)} M`
+  return `${(size / 1024 / 1024 / 1024).toFixed(1)} G`
 }
 
 function formatTime(timestamp) {
   if (!timestamp) return '-'
-  if (typeof timestamp === 'string') return timestamp
-  return new Date(timestamp * 1000).toLocaleString()
+  const date = typeof timestamp === 'string' ? new Date(timestamp) : new Date(timestamp * 1000)
+  if (Number.isNaN(date.getTime())) return String(timestamp)
+
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  const seconds = String(date.getSeconds()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
 function sourceUploadedAtValue(source) {
@@ -172,13 +144,14 @@ function SourceIcon({ source }) {
 }
 
 function normalizeSource(source, index) {
+  const uploadedAt = source.uploaded_at || formatTime(source.modified_at)
   return {
     id: source.id || source.relative_path || `source-${index}`,
     filename: source.filename,
     category: source.category || '未分类',
     space: source.space || '默认 Space',
     status: source.status || 'completed',
-    uploaded_at: source.uploaded_at || formatTime(source.modified_at),
+    uploaded_at: formatTime(uploadedAt),
     uploaded_at_value: sourceUploadedAtValue(source),
     size: source.size,
     relative_path: source.relative_path,
@@ -509,7 +482,7 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   )
 }
 
-export default function SourcesView({ onListSources, onUploadSource, spaces = [] }) {
+export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onPreviewSource, onUploadSource, spaces = [] }) {
   const [sources, setSources] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState([])
@@ -519,7 +492,6 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
   const [spaceFilter, setSpaceFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState('15')
-  const [deletedIds, setDeletedIds] = useState([])
   const [deleteRequest, setDeleteRequest] = useState(null)
   const [addInputOpened, setAddInputOpened] = useState(false)
   const { t } = useTranslation()
@@ -529,6 +501,8 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
     try {
       const nextSources = await onListSources()
       setSources(nextSources)
+    } catch {
+      // 鉴权和通知由父组件统一处理，这里兜底避免未捕获 Promise 报错。
     } finally {
       setLoading(false)
     }
@@ -548,12 +522,11 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
   }
 
   const rows = useMemo(() => {
-    const sourceRows = sources.length ? sources : demoSources
+    const sourceRows = sources
     return sourceRows
       .map(normalizeSource)
-      .filter((source) => !deletedIds.includes(source.id))
       .sort((firstSource, secondSource) => secondSource.uploaded_at_value - firstSource.uploaded_at_value)
-  }, [deletedIds, sources])
+  }, [sources])
 
   const categories = useMemo(() => Array.from(new Set(rows.map((source) => source.category))), [rows])
   const filteredRows = useMemo(() => {
@@ -603,11 +576,36 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
     })
   }
 
-  function confirmDeleteSources() {
+  async function confirmDeleteSources() {
     const ids = deleteRequest?.ids || []
-    setDeletedIds((current) => Array.from(new Set([...current, ...ids])))
-    setSelectedIds((current) => current.filter((id) => !ids.includes(id)))
-    setDeleteRequest(null)
+    const targets = rows.filter((source) => ids.includes(source.id))
+    try {
+      if (targets.length === 1 && onDeleteSource) {
+        await onDeleteSource(targets[0])
+      } else if (targets.length > 1 && onDeleteSources) {
+        await onDeleteSources(targets)
+      }
+      setSelectedIds((current) => current.filter((id) => !ids.includes(id)))
+      await loadSources()
+    } finally {
+      setDeleteRequest(null)
+    }
+  }
+
+  async function handleDownloadSingle(source) {
+    if (!onDownloadSource) return
+    await onDownloadSource(source)
+  }
+
+  async function handleDownloadSelected() {
+    if (!onDownloadSources || selectedIds.length === 0) return
+    const selectedSources = rows.filter((source) => selectedIds.includes(source.id))
+    await onDownloadSources(selectedSources)
+  }
+
+  async function handlePreviewSingle(source) {
+    if (!onPreviewSource) return
+    await onPreviewSource(source)
   }
 
   const spaceSelectOptions = createSpaceSelectOptions(spaces, [{ value: 'all', label: t('sources.filters.allSpaces') }])
@@ -658,6 +656,7 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
                 className="rounded-[7px] border border-[#bcd4ff] bg-white/80 px-3 py-1.5 text-[13px] font-normal text-[#1476ff]"
                 leftSection={<IconDownload size={15} stroke={1.9} />}
                 variant="subtle"
+                onClick={handleDownloadSelected}
               >
                 {t('sources.actions.download')}
               </Button>
@@ -730,12 +729,14 @@ export default function SourcesView({ onListSources, onUploadSource, spaces = []
                     key: 'preview',
                     label: t('sources.actions.preview'),
                     menuIcon: <IconEye size={14} />,
+                    onClick: () => handlePreviewSingle(source),
                   },
                   {
                     icon: <IconDownload size={15} stroke={1.9} />,
                     key: 'download',
                     label: t('sources.actions.download'),
                     menuIcon: <IconDownload size={14} />,
+                    onClick: () => handleDownloadSingle(source),
                   },
                   {
                     className: 'text-[#d94848]',

@@ -8,7 +8,7 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { SourceRequestError, listSources, uploadSource } from '../../entities/source/sourcesApi'
+import { SourceRequestError, deleteSource, getSourceDownloadUrl, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 
 function getDashboardRouteState(pathname) {
@@ -201,6 +201,11 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
 
     try {
       const source = await uploadSource(token, file)
+      console.log('[SOURCE_UPLOAD_SUCCESS]', {
+        filename: source?.filename || file?.name,
+        cloud_path: source?.relative_path || source?.object_key || null,
+        source,
+      })
       notifications.update({
         id: notificationId,
         color: 'green',
@@ -212,6 +217,10 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
       })
       return source
     } catch (error) {
+      console.error('[SOURCE_UPLOAD_FAILED] uploadSource request failed', {
+        filename: file?.name,
+        error,
+      })
       if (handleSpaceAuthError(error, t('notifications.authUploadSource'))) {
         notifications.update({
           id: notificationId,
@@ -252,6 +261,32 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     }
   }
 
+  async function handleDownloadSource(source) {
+    const payload = await getSourceDownloadUrl(token, source.id)
+    window.open(payload.url, '_blank', 'noopener,noreferrer')
+  }
+
+  async function handlePreviewSource(source) {
+    const payload = await getSourceDownloadUrl(token, source.id)
+    window.open(payload.url, '_blank', 'noopener,noreferrer')
+  }
+
+  async function handleDownloadSources(selectedSources) {
+    for (const source of selectedSources) {
+      await handleDownloadSource(source)
+    }
+  }
+
+  async function handleDeleteSource(source) {
+    await deleteSource(token, source.id)
+  }
+
+  async function handleDeleteSources(selectedSources) {
+    for (const source of selectedSources) {
+      await handleDeleteSource(source)
+    }
+  }
+
   return (
     <Box className="grid h-screen w-screen grid-cols-[var(--dashboard-sidebar-width)_minmax(0,1fr)] overflow-hidden bg-dashboard-pageBg bg-cover bg-center bg-no-repeat text-dashboard-text [background-blend-mode:var(--app-background-blend-mode)] max-[1280px]:grid-cols-[80px_minmax(0,1fr)] max-[1024px]:grid-cols-[68px_minmax(0,1fr)]" style={{ backgroundImage: `url(${bgImage})` }}>
       <Sidebar
@@ -282,6 +317,11 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           selectedSpace={selectedSpace}
           onBackHome={() => navigate('/')}
           onListSources={handleListSources}
+          onDownloadSource={handleDownloadSource}
+          onDownloadSources={handleDownloadSources}
+          onPreviewSource={handlePreviewSource}
+          onDeleteSource={handleDeleteSource}
+          onDeleteSources={handleDeleteSources}
           onUploadSource={handleUploadSource}
         />
       </main>
