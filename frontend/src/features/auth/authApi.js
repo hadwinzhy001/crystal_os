@@ -1,4 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_BASE || ''
+import { logApiError } from '../../shared/api/apiDebug'
 
 export async function login({ username, password }) {
   // 后端认证接口当前接收表单编码参数，而不是 JSON 请求体。
@@ -6,14 +7,21 @@ export async function login({ username, password }) {
   body.append('username', username)
   body.append('password', password)
 
-  const response = await fetch(`${API_BASE}/api/auth/login`, {
+  const url = `${API_BASE}/api/auth/login`
+  const method = 'POST'
+  const headers = { 'Content-Type': 'application/x-www-form-urlencoded' }
+  const input = { username, password: '***' }
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers,
     body,
   })
 
   if (!response.ok) {
-    throw new Error('INVALID_CREDENTIALS')
+    const error = new Error('INVALID_CREDENTIALS')
+    await logApiError({ module: 'auth', action: 'login', request: { url, method, headers, input }, response, error })
+    throw error
   }
 
   return response.json()

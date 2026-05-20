@@ -44,6 +44,18 @@ class CodexSettings:
 
 
 @dataclass(frozen=True)
+class OssSettings:
+    """阿里云 OSS 直传配置。"""
+
+    bucket: str = field(default_factory=lambda: os.getenv("OSS_BUCKET", ""))
+    endpoint: str = field(default_factory=lambda: os.getenv("OSS_ENDPOINT", ""))
+    access_key_id: str = field(default_factory=lambda: os.getenv("ALIBABA_CLOUD_ACCESS_KEY_ID", ""))
+    access_key_secret: str = field(default_factory=lambda: os.getenv("ALIBABA_CLOUD_ACCESS_KEY_SECRET", ""))
+    policy_expire_seconds: int = field(default_factory=lambda: int(os.getenv("OSS_POLICY_EXPIRE_SECONDS", "600")))
+    max_file_size_bytes: int = field(default_factory=lambda: int(os.getenv("OSS_MAX_FILE_SIZE_BYTES", str(100 * 1024 * 1024))))
+
+
+@dataclass(frozen=True)
 class AppSettings:
     """后端应用的聚合配置对象。"""
 
@@ -52,6 +64,7 @@ class AppSettings:
     auth: AuthSettings = field(default_factory=AuthSettings)
     database: DatabaseSettings = field(default_factory=DatabaseSettings)
     codex: CodexSettings = field(default_factory=CodexSettings)
+    oss: OssSettings = field(default_factory=OssSettings)
 
 
 settings = AppSettings()

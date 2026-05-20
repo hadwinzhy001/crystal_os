@@ -1,4 +1,5 @@
 const API_BASE = import.meta.env.VITE_API_BASE || ''
+import { logApiError } from '../../shared/api/apiDebug'
 
 export class SpaceRequestError extends Error {
   constructor(message, status) {
@@ -9,17 +10,22 @@ export class SpaceRequestError extends Error {
 }
 
 async function requestSpaces(path, { token, method = 'GET', body } = {}) {
-  const response = await fetch(`${API_BASE}/api${path}`, {
+  const url = `${API_BASE}/api${path}`
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    ...(body ? { 'Content-Type': 'application/json' } : {}),
+  }
+
+  const response = await fetch(url, {
     method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   })
 
   if (!response.ok) {
-    throw new SpaceRequestError('SPACE_REQUEST_FAILED', response.status)
+    const error = new SpaceRequestError('SPACE_REQUEST_FAILED', response.status)
+    await logApiError({ module: 'space', action: 'requestSpaces', request: { url, method, headers, input: body }, response, error })
+    throw error
   }
 
   if (response.status === 204) {
