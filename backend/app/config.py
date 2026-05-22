@@ -19,6 +19,5 @@ ENABLE_DEV_DB = settings.enable_dev_db
 
 CODEX_SDK_MODEL = settings.codex.sdk_model
 CODEX_BIN = settings.codex.bin
-CODEX_SDK_PATH = settings.codex.sdk_path
 CODEX_TIMEOUT_SECONDS = settings.codex.timeout_seconds
 CODEX_WORKDIR = settings.codex.workdir

@@ -16,20 +16,24 @@ _FILENAME_SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _utc_now() -> datetime:
+    """统一生成带 UTC 时区的当前时间。"""
     return datetime.now(UTC)
 
 
 def _workspace_registry_path() -> Path:
+    """返回 source manager 的本地 registry 路径；只保存 OSS key 等元数据。"""
     root = Path(settings.workspace_root).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
     return root / "sources" / "registry.json"
 
 
 def _ensure_parent(path: Path) -> None:
+    """写文件前确保父目录存在。"""
     path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def _read_registry() -> list[dict]:
+    """读取 source registry；文件不存在或损坏时返回空列表，避免页面崩溃。"""
     path = _workspace_registry_path()
     if not path.exists():
         return []
@@ -40,18 +44,21 @@ def _read_registry() -> list[dict]:
 
 
 def _write_registry(items: list[dict]) -> None:
+    """把 source manager 元数据写回 registry。"""
     path = _workspace_registry_path()
     _ensure_parent(path)
     path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def _safe_filename(filename: str) -> str:
+    """清理用户文件名，避免特殊字符进入响应头或展示字段。"""
     trimmed = filename.strip() or "file"
     cleaned = _FILENAME_SAFE_RE.sub("_", trimmed)
     return cleaned[:255] or "file"
 
 
 def _suffix(name: str) -> str:
+    """提取文件扩展名；无有效扩展名时返回空字符串。"""
     dot = name.rfind(".")
     if dot <= 0 or dot == len(name) - 1:
         return ""
@@ -59,6 +66,7 @@ def _suffix(name: str) -> str:
 
 
 def _build_object_key(filename: str, biz_type: str, biz_id: str | None) -> str:
+    """按业务类型、业务 ID、日期和随机 UUID 生成 OSS object key。"""
     safe_name = _safe_filename(filename)
     ext = _suffix(safe_name)
     now = _utc_now()
@@ -71,6 +79,7 @@ def _build_object_key(filename: str, biz_type: str, biz_id: str | None) -> str:
 
 
 def _require_oss_config() -> None:
+    """校验 OSS 必要配置，缺失时返回服务端配置错误。"""
     if not settings.oss.bucket:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="OSS_BUCKET is not configured")
     if not settings.oss.endpoint:
@@ -80,6 +89,7 @@ def _require_oss_config() -> None:
 
 
 def _policy_signature(policy_base64: str) -> str:
+    """使用 OSS AccessKeySecret 对表单直传 policy 签名。"""
     digest = hmac.new(
         settings.oss.access_key_secret.encode("utf-8"),
         policy_base64.encode("utf-8"),
@@ -89,6 +99,7 @@ def _policy_signature(policy_base64: str) -> str:
 
 
 def _bucket_host() -> str:
+    """拼出 bucket 访问域名，兼容 endpoint 是否带协议头。"""
     endpoint = settings.oss.endpoint.strip()
     if endpoint.startswith("http://") or endpoint.startswith("https://"):
         return f"{endpoint.split('://', 1)[0]}://{settings.oss.bucket}.{endpoint.split('://', 1)[1]}"
@@ -96,6 +107,7 @@ def _bucket_host() -> str:
 
 
 def init_oss_upload(*, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None) -> dict:
+    """初始化前端直传 OSS：生成 object key、policy、签名和表单字段。"""
     _require_oss_config()
 
     max_size = settings.oss.max_file_size_bytes
@@ -138,6 +150,7 @@ def init_oss_upload(*, filename: str, size: int, mime_type: str, biz_type: str, 
 
 
 def complete_oss_upload(*, object_key: str, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None, etag: str | None, uploaded_by: str) -> dict:
+    """前端直传成功后登记 source 元数据；不会再次上传或搬运文件。"""
     item = {
         "id": uuid.uuid4().hex,
         "filename": _safe_filename(filename),
@@ -162,10 +175,12 @@ def complete_oss_upload(*, object_key: str, filename: str, size: int, mime_type:
 
 
 def list_uploaded_sources() -> list[dict]:
+    """列出未被 manager 软删除的 source 元数据。"""
     return [item for item in _read_registry() if not item.get("deleted", False)]
 
 
 def _sign_download_url(object_key: str, download_name: str | None = None) -> str:
+    """生成 OSS 临时下载 URL；下载文件名参数必须参与 canonical resource 签名。"""
     _require_oss_config()
 
     expires = int((_utc_now() + timedelta(seconds=settings.oss.policy_expire_seconds)).timestamp())
@@ -196,6 +211,7 @@ def _sign_download_url(object_key: str, download_name: str | None = None) -> str
 
 
 def get_source_download_url(source_id: str) -> dict:
+    """按 source ID 返回临时下载 URL。"""
     items = _read_registry()
     source = next((item for item in items if item.get("id") == source_id and not item.get("deleted", False)), None)
     if not source:
@@ -213,6 +229,7 @@ def get_source_download_url(source_id: str) -> dict:
 
 
 def delete_source(source_id: str) -> dict:
+    """只软删除 manager 记录，不删除真实 OSS object。"""
     items = _read_registry()
     index = next((idx for idx, item in enumerate(items) if item.get("id") == source_id), -1)
     if index < 0:

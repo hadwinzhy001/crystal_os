@@ -1,0 +1,56 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+CodexApprovalMode = Literal["deny_all", "auto_review"]
+
+
+class CodexSessionCreateRequest(BaseModel):
+    space_id: str = Field(min_length=1)
+    agent_id: str = Field(default="codex", min_length=1)
+    title: str | None = None
+
+
+class CodexSessionResponse(BaseModel):
+    id: str
+    space_id: str
+    agent_id: str
+    thread_id: str | None = None
+    workspace_path: str
+    title: str | None = None
+    created_at: str
+    updated_at: str
+    running: bool
+
+
+class CodexSessionListResponse(BaseModel):
+    client_running: bool
+    codex_version: str | None = None
+    sessions: list[CodexSessionResponse]
+
+
+class CodexChatRequest(BaseModel):
+    message: str = Field(min_length=1)
+    skill_names: list[str] = Field(default_factory=list)
+    approval_mode: CodexApprovalMode = "deny_all"
+
+
+class CodexChatResponse(BaseModel):
+    id: str
+    status: Any
+    error: Any | None = None
+    started_at: int | None = None
+    completed_at: int | None = None
+    duration_ms: int | None = None
+    final_response: str | None = None
+    items: list[Any] = Field(default_factory=list)
+    usage: Any | None = None
+
+
+class CodexCommandRequest(BaseModel):
+    command: str = Field(min_length=1)
+
+
+class CodexCommandResponse(BaseModel):
+    command: str
+    result: Any

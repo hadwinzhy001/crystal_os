@@ -38,7 +38,6 @@ class CodexSettings:
 
     sdk_model: str = field(default_factory=lambda: os.getenv("CODEX_SDK_MODEL", "gpt-5.5"))
     bin: str = field(default_factory=lambda: os.getenv("CODEX_BIN", ""))
-    sdk_path: str = field(default_factory=lambda: os.getenv("CODEX_SDK_PATH", ""))
     timeout_seconds: int = field(default_factory=lambda: int(os.getenv("CODEX_TIMEOUT_SECONDS", "60")))
     workdir: str = field(default_factory=lambda: os.getenv("CODEX_WORKDIR", ""))
 

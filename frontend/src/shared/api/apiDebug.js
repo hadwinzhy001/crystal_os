@@ -23,7 +23,7 @@ async function readResponseBody(response) {
   }
 }
 
-export async function logApiError({ module, action, request, response, error }) {
+export async function logApiError({ module, action, request, response, responseOutput, error }) {
   const payload = {
     module,
     action,
@@ -36,7 +36,7 @@ export async function logApiError({ module, action, request, response, error }) 
     response: {
       status: response?.status,
       statusText: response?.statusText,
-      output: await readResponseBody(response),
+      output: responseOutput !== undefined ? responseOutput : await readResponseBody(response),
     },
     error: {
       name: error?.name,

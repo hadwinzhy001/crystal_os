@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 ARG CODEX_BUILD_PROXY_URL=
-ARG CODEX_CLI_VERSION=0.130.0
+ARG CODEX_CLI_VERSION=0.132.0
 ARG CODEX_SDK_REF=refs/heads/main
 
 ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple

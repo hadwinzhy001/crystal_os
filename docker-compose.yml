@@ -1,13 +1,13 @@
 services:
   backend-base:
     profiles: ["build-base"]
-    image: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.130.0}
+    image: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.132.0}
     build:
       context: ./backend
       dockerfile: build/Dockerfile.base
       args:
         CODEX_BUILD_PROXY_URL: ${CODEX_BUILD_PROXY_URL:-socks5h://host.docker.internal:10808}
-        CODEX_CLI_VERSION: ${CODEX_CLI_VERSION:-0.130.0}
+        CODEX_CLI_VERSION: ${CODEX_CLI_VERSION:-0.132.0}
         CODEX_SDK_REF: ${CODEX_SDK_REF:-refs/heads/main}
       extra_hosts:
         - "host.docker.internal:host-gateway"
@@ -34,7 +34,7 @@ services:
       context: ./backend
       dockerfile: build/Dockerfile
       args:
-        BACKEND_BASE_IMAGE: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.130.0}
+        BACKEND_BASE_IMAGE: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.132.0}
       extra_hosts:
         - "host.docker.internal:host-gateway"
     container_name: crystal_os_backend
@@ -53,7 +53,7 @@ services:
       - NO_PROXY=localhost,127.0.0.1,postgres,frontend
       - no_proxy=localhost,127.0.0.1,postgres,frontend
     volumes:
-      - ../workspace:/workspace
+      - ./crystal-os-workspace:/workspace
       - /home/zheng/.codex/auth.json:/root/.codex/auth.json:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -11,10 +11,12 @@ from app.config import (
 )
 from database.connection import get_conn
 
+# 统一密码哈希策略，当前用于默认管理员创建和登录校验。
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 
 def get_user_by_username(username: str):
+    """按用户名读取用户认证信息；不存在时返回 None。"""
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -46,6 +48,7 @@ def ensure_default_admin():
 
 
 def authenticate_user(username: str, password: str):
+    """校验用户名、激活状态和密码，成功时返回用户记录。"""
     user = get_user_by_username(username)
     if not user or not user["is_active"]:
         return None
