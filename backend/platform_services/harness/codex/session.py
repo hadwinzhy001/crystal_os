@@ -11,13 +11,13 @@ from typing import Any
 
 from openai_codex import AppServerConfig, ApprovalMode, Codex
 
-from app.config import CODEX_BIN, CODEX_SDK_MODEL, WORKSPACE_ROOT
-from app.spaces.service import slugify_space_name
-from harness.codex.schemas import CodexApprovalMode
+from core.config import CODEX_BIN, CODEX_SDK_MODEL, WORKSPACE_ROOT
+from platform_services.harness.codex.schemas import CodexApprovalMode
+from platform_services.workspace import slugify_space_name
 
 
 class CodexServiceError(RuntimeError):
-    """Codex 服务层可预期错误，路由层会转换成 HTTP 错误。"""
+    """Harness chat 服务层可预期错误，路由层会转换成 HTTP 错误。"""
 
     pass
 
@@ -54,7 +54,7 @@ class CodexThreadRunResult:
 
 
 class CodexSessionManager:
-    """管理 Codex SDK client，以及 Crystal OS session 到 Codex thread 的映射。"""
+    """管理默认 SDK client，以及 Crystal OS session 到底层 thread 的映射。"""
 
     def __init__(self) -> None:
         # 只保护本服务维护的内存状态；SDK 自己负责 app-server request/stream 并发路由。
@@ -67,8 +67,8 @@ class CodexSessionManager:
         with self._lock:
             return self._codex is not None, list(self._sessions.values())
 
-    def codex_version(self) -> str | None:
-        """返回 codex CLI 版本号。"""
+    def runtime_version(self) -> str | None:
+        """返回底层 CLI 版本号。"""
         try:
             result = subprocess.run(
                 [CODEX_BIN.strip() or "codex", "--version"],
@@ -82,7 +82,7 @@ class CodexSessionManager:
             return None
 
     def list_sessions(self, *, space_id: str | None = None, agent_id: str | None = None) -> list[CodexSession]:
-        """按 space/agent 过滤当前内存中的 Codex sessions。"""
+        """按 space/agent 过滤当前内存中的 Harness sessions。"""
         with self._lock:
             sessions = list(self._sessions.values())
             if space_id:
@@ -93,7 +93,7 @@ class CodexSessionManager:
             return sessions
 
     def create_session(self, *, space_id: str, agent_id: str = "codex", title: str | None = None) -> CodexSession:
-        """为指定 space/agent 创建一个新的 Codex session。"""
+        """为指定 space/agent 创建一个新的 Harness session。"""
         with self._lock:
             workspace = self.get_or_create_workspace(space_id)
             now = _utc_now()
@@ -114,11 +114,11 @@ class CodexSessionManager:
         with self._lock:
             session = self._sessions.get(session_id)
             if session is None:
-                raise CodexServiceError(f"Codex session not found: {session_id}")
+                raise CodexServiceError(f"Harness session not found: {session_id}")
             return session
 
     def preload_client(self) -> None:
-        """在后端启动阶段加载 Codex SDK client，避免首条消息承担 client 冷启动耗时。"""
+        """在后端启动阶段加载默认 SDK client，避免首条消息承担 client 冷启动耗时。"""
         with self._lock:
             self._ensure_client()
 
@@ -189,7 +189,7 @@ class CodexSessionManager:
                 self._close_client()
 
     def _ensure_client(self) -> None:
-        """确保 Codex SDK client 已初始化。"""
+        """确保默认 SDK client 已初始化。"""
         if self._codex is not None:
             return
 
@@ -207,7 +207,7 @@ class CodexSessionManager:
                 login_api_key(api_key)
 
     def _close_client(self) -> None:
-        """关闭 Codex SDK client，并清理所有内存 session。"""
+        """关闭默认 SDK client，并清理所有内存 session。"""
         if self._codex is not None:
             self._codex.close()
         self._codex = None
@@ -220,7 +220,7 @@ class CodexSessionManager:
             client = getattr(self._codex, "_client", None)
             request_raw = getattr(client, "_request_raw", None)
             if not callable(request_raw):
-                raise RuntimeError("Codex Python SDK does not expose app-server raw RPC.")
+                raise RuntimeError("Harness runtime does not expose app-server raw RPC.")
         return request_raw(method, params or {})
 
     def account(self, *, refresh_token: bool = False) -> Any:
@@ -274,7 +274,7 @@ class CodexSessionManager:
         return thread
 
     def resolve_skill(self, space_id: str, raw_name: str) -> CodexSkill:
-        """校验 skill 名称，并按 Codex workspace 规则解析 skill 文件。"""
+        """校验 skill 名称，并按 workspace 规则解析 skill 文件。"""
         with self._lock:
             # 解析前先创建 workspace 目录，保持和 session/chat 的 workspace 语义一致。
             self.get_or_create_workspace(space_id)
@@ -334,7 +334,7 @@ class CodexSessionManager:
         return Path(WORKSPACE_ROOT).expanduser().resolve()
 
     def get_or_create_workspace(self, space_id: str) -> Path:
-        """按 space 创建或返回 Codex cwd。"""
+        """按 space 创建或返回 workspace cwd。"""
         root = self.workspace_root()
         if not space_id:
             raise CodexServiceError("space_id is required for space workspace")

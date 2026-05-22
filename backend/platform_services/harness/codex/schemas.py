@@ -25,7 +25,7 @@ class CodexSessionResponse(BaseModel):
 
 class CodexSessionListResponse(BaseModel):
     client_running: bool
-    codex_version: str | None = None
+    runtime_version: str | None = None
     sessions: list[CodexSessionResponse]
 
 

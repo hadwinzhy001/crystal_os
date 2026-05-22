@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import HTTPException, status
 
-from app.settings import settings
+from core.settings import settings
 
 _FILENAME_SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 

@@ -17,7 +17,7 @@ export const testPageStyles = {
   innerPanel: 'min-w-0 rounded-lg border border-dashboard-border bg-dashboard-panel p-3',
   innerTitle: 'text-[15px] font-semibold text-[var(--color-text-primary)]',
   queryResult: 'mt-3.5 min-w-0 rounded-lg border border-dashboard-border bg-dashboard-panel p-3',
-  codexStatusBar: 'mt-3.5 gap-4 rounded-lg border border-dashboard-border bg-dashboard-panel px-3 py-2',
+  harnessStatusBar: 'mt-3.5 gap-4 rounded-lg border border-dashboard-border bg-dashboard-panel px-3 py-2',
   chatPanel: 'min-h-[560px] rounded-lg border border-[var(--dashboard-border-strong)] bg-dashboard-card p-0',
   chatShell: 'h-full min-h-[560px]',
   chatHeader: 'justify-between gap-3 border-b border-dashboard-border px-4 py-3 max-[900px]:items-start',

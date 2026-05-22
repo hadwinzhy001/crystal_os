@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import UploadFile
 
-from app.config import WORKSPACE_ROOT
+from core.config import WORKSPACE_ROOT
 
 
 def workspace_source_dir() -> Path:

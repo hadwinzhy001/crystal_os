@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.config import CODEX_SDK_MODEL
+from core.config import CODEX_SDK_MODEL
 
 CODEX_RPC_COMMANDS = ("/status", "/help", "/skills", "/model", "/sessions")
 

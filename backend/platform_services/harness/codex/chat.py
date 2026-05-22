@@ -5,8 +5,8 @@ from typing import Any
 
 from openai_codex import SkillInput, TextInput
 
-from harness.codex.schemas import CodexApprovalMode
-from harness.codex.session import CodexServiceError
+from platform_services.harness.codex.schemas import CodexApprovalMode
+from platform_services.harness.codex.session import CodexServiceError
 
 
 @dataclass(frozen=True)
@@ -25,8 +25,8 @@ def run_chat(
     skill_names: list[str],
     approval_mode: CodexApprovalMode,
 ) -> CodexChatResult:
-    """向指定 Codex session 发送一轮消息。"""
-    # Chat 层只负责把用户请求翻译成 Codex inputs；session/thread 细节留给 manager。
+    """向指定 Harness session 发送一轮消息。"""
+    # Chat 层只负责把用户请求翻译成 SDK inputs；session/thread 细节留给 manager。
     session = session_manager.get_session(session_id)
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
     run_result = session_manager.run_thread(
@@ -50,7 +50,7 @@ def stream_chat(
     skill_names: list[str],
     approval_mode: CodexApprovalMode,
 ):
-    """向指定 Codex session 发送一轮消息，并以 SSE 形式流式输出 SDK notifications。"""
+    """向指定 Harness session 发送一轮消息，并以 SSE 形式流式输出 SDK notifications。"""
     session = session_manager.get_session(session_id)
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
     return _stream_chat_events(

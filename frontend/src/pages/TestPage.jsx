@@ -19,7 +19,7 @@ import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconSend, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { DEFAULT_CODEX_AGENT_ID, DEFAULT_CODEX_APPROVAL_MODE, DEFAULT_CODEX_SPACE_ID, useCodexChat } from '../entities/codex/useCodexChat'
+import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../entities/harness/useHarnessChat'
 import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
@@ -337,13 +337,13 @@ function NotificationsTab() {
   )
 }
 
-const CODEX_SKILL_OPTIONS = [
+const HARNESS_SKILL_OPTIONS = [
   { value: 'backend-code', label: 'backend-code' },
   { value: 'frontend-code', label: 'frontend-code' },
   { value: 'space-context', label: 'space-context' },
 ]
 
-function CodexTab() {
+function HarnessTab() {
   const location = useLocation()
   const navigate = useNavigate()
   const [message, setMessage] = useState('你好，介绍一下你当前的 workspace 和你能做什么。')
@@ -368,11 +368,11 @@ function CodexTab() {
     skillNames,
     spaceId,
     status,
-  } = useCodexChat({
+  } = useHarnessChat({
     token,
-    initialAgentId: DEFAULT_CODEX_AGENT_ID,
-    initialApprovalMode: DEFAULT_CODEX_APPROVAL_MODE,
-    initialSpaceId: DEFAULT_CODEX_SPACE_ID,
+    initialAgentId: DEFAULT_HARNESS_AGENT_ID,
+    initialApprovalMode: DEFAULT_HARNESS_APPROVAL_MODE,
+    initialSpaceId: DEFAULT_HARNESS_SPACE_ID,
     onAuthError: () => {
       localStorage.removeItem('token')
       navigate('/login', { replace: true, state: { from: location } })
@@ -397,9 +397,9 @@ function CodexTab() {
       <Paper className={styles.dbPanel}>
         <Group className={styles.panelHeader}>
           <Stack gap={2}>
-            <Text className={styles.panelTitle}>Codex Sessions</Text>
-            <Text className={styles.panelSubtitle}>This test tab uses the same shared Codex chat hook as /chat.</Text>
-            <Text className={styles.panelSubtitle}>Codex Version: {status?.codex_version || '-'}</Text>
+            <Text className={styles.panelTitle}>Harness Sessions</Text>
+            <Text className={styles.panelSubtitle}>This test tab uses the same shared Harness chat hook as /chat.</Text>
+            <Text className={styles.panelSubtitle}>Runtime Version: {status?.runtime_version || '-'}</Text>
           </Stack>
           <Group gap={8}>
             <Button variant="light" onClick={refreshSessions} loading={responding}>Refresh</Button>
@@ -417,7 +417,7 @@ function CodexTab() {
             label="Agent ID"
             value={agentId}
             onChange={(event) => {
-              setAgentId(event.currentTarget.value || DEFAULT_CODEX_AGENT_ID)
+              setAgentId(event.currentTarget.value || DEFAULT_HARNESS_AGENT_ID)
               resetChat()
             }}
           />
@@ -433,11 +433,11 @@ function CodexTab() {
             label="Approval"
             data={[{ value: 'deny_all', label: 'deny_all' }, { value: 'auto_review', label: 'auto_review' }]}
             value={approvalMode}
-            onChange={(value) => setApprovalMode(value || DEFAULT_CODEX_APPROVAL_MODE)}
+            onChange={(value) => setApprovalMode(value || DEFAULT_HARNESS_APPROVAL_MODE)}
           />
           <MultiSelect
             label="Skills"
-            data={CODEX_SKILL_OPTIONS}
+            data={HARNESS_SKILL_OPTIONS}
             value={skillNames}
             onChange={setSkillNames}
             clearable
@@ -451,7 +451,7 @@ function CodexTab() {
           </Paper>
         ) : null}
 
-        <Group className={styles.codexStatusBar}>
+        <Group className={styles.harnessStatusBar}>
           <Text className={styles.panelSubtitle}>Client: {status?.client_running ? 'running' : 'idle'}</Text>
           <Text className={styles.panelSubtitle}>Sessions: {sessions.length}</Text>
         </Group>
@@ -461,7 +461,7 @@ function CodexTab() {
         <Stack className={styles.chatShell} gap={0}>
           <Group className={styles.chatHeader}>
             <Stack gap={2}>
-              <Text className={styles.panelTitle}>Codex Chat</Text>
+              <Text className={styles.panelTitle}>Harness Chat</Text>
               <Text className={styles.panelSubtitle}>Normal and streaming modes share the same message/session state.</Text>
             </Stack>
             <Button color="gray" variant="light" size="xs" onClick={() => setMessages([])} disabled={!messages.length || responding}>
@@ -494,7 +494,7 @@ function CodexTab() {
               maxRows={8}
               autosize
               onChange={(event) => setMessage(event.currentTarget.value)}
-              placeholder="Say hi to Codex..."
+              placeholder="Say hi to Harness..."
             />
             <Group className={styles.composerActions}>
               <Button variant="light" leftSection={<IconSend size={16} />} onClick={() => handleChat('plain')} loading={responding}>
@@ -526,7 +526,7 @@ export default function TestPage() {
           <Tabs.List>
             <Tabs.Tab value="notifications">{t('test.tabs.notifications')}</Tabs.Tab>
             <Tabs.Tab value="database">{t('test.tabs.database')}</Tabs.Tab>
-            <Tabs.Tab value="codex">Codex</Tabs.Tab>
+            <Tabs.Tab value="harness">Harness</Tabs.Tab>
           </Tabs.List>
 
           <Tabs.Panel value="notifications">
@@ -535,8 +535,8 @@ export default function TestPage() {
           <Tabs.Panel value="database">
             <DatabaseTab />
           </Tabs.Panel>
-          <Tabs.Panel value="codex">
-            <CodexTab />
+          <Tabs.Panel value="harness">
+            <HarnessTab />
           </Tabs.Panel>
         </Tabs>
       </Stack>

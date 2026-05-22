@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { notifications } from '@mantine/notifications'
-import { CodexRequestError, chatCodex, createCodexSession, listCodexSessions, streamChatCodex } from './codexApi'
+import { HarnessRequestError, chatHarness, createHarnessSession, listHarnessSessions, streamHarnessChat } from './harnessApi'
 
-export const DEFAULT_CODEX_AGENT_ID = 'codex'
-export const DEFAULT_CODEX_APPROVAL_MODE = 'deny_all'
-export const DEFAULT_CODEX_SPACE_ID = 'demo-space'
+export const DEFAULT_HARNESS_AGENT_ID = 'harness'
+export const DEFAULT_HARNESS_APPROVAL_MODE = 'deny_all'
+export const DEFAULT_HARNESS_SPACE_ID = 'demo-space'
 
-export function createCodexMessageId(prefix) {
+export function createHarnessMessageId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-export function getCodexErrorMessage(error) {
+export function getHarnessErrorMessage(error) {
   if (error?.status === 401 || error?.message === 'TOKEN_MISSING') return 'Login expired. Please sign in again.'
-  return error?.message || 'Codex request failed'
+  return error?.message || 'Harness request failed'
 }
 
-export function formatCodexDuration(value) {
+export function formatHarnessDuration(value) {
   if (value === null || value === undefined) return 'streaming'
   if (value < 1000) return `${value}ms`
   return `${(value / 1000).toFixed(1)}s`
 }
 
-function formatCodexItemAction(action, item) {
+function formatHarnessItemAction(action, item) {
   if (!action) return ''
 
   if (action.type === 'search') {
@@ -34,12 +34,12 @@ function formatCodexItemAction(action, item) {
   return item?.query || ''
 }
 
-export function formatCodexStreamItem(item, state = 'started') {
+export function formatHarnessStreamItem(item, state = 'started') {
   const itemType = item?.type || 'item'
   const stateLabel = state === 'completed' ? 'completed' : 'started'
 
   if (itemType === 'webSearch') {
-    const actionText = formatCodexItemAction(item.action, item)
+    const actionText = formatHarnessItemAction(item.action, item)
     const label = item.action?.type === 'openPage' ? 'Web page' : 'Web search'
     return `${label} ${stateLabel}${actionText ? `\n${actionText}` : ''}`
   }
@@ -51,19 +51,19 @@ export function formatCodexStreamItem(item, state = 'started') {
     return `Reasoning ${stateLabel}${text ? `\n${text}` : ''}`
   }
 
-  const actionText = formatCodexItemAction(item?.action, item)
+  const actionText = formatHarnessItemAction(item?.action, item)
   return `${itemType} ${stateLabel}${actionText ? `\n${actionText}` : ''}`
 }
 
-function formatCodexReply(data) {
+function formatHarnessReply(data) {
   return data?.final_response || JSON.stringify(data ?? null, null, 2)
 }
 
-export function useCodexChat({
+export function useHarnessChat({
   token,
-  initialSpaceId = DEFAULT_CODEX_SPACE_ID,
-  initialAgentId = DEFAULT_CODEX_AGENT_ID,
-  initialApprovalMode = DEFAULT_CODEX_APPROVAL_MODE,
+  initialSpaceId = DEFAULT_HARNESS_SPACE_ID,
+  initialAgentId = DEFAULT_HARNESS_AGENT_ID,
+  initialApprovalMode = DEFAULT_HARNESS_APPROVAL_MODE,
   initialSkillNames = [],
   onAuthError,
 } = {}) {
@@ -91,7 +91,7 @@ export function useCodexChat({
   }, [])
 
   const handleError = useCallback((error, title) => {
-    const message = getCodexErrorMessage(error)
+    const message = getHarnessErrorMessage(error)
     if (error?.status === 401 || error?.message === 'TOKEN_MISSING') {
       onAuthError?.(error)
     }
@@ -103,13 +103,13 @@ export function useCodexChat({
     if (!token) return []
 
     try {
-      const data = await listCodexSessions(token, { space_id: spaceId, agent_id: agentId })
+      const data = await listHarnessSessions(token, { space_id: spaceId, agent_id: agentId })
       const nextSessions = data.sessions || data || []
       setStatus(data)
       setSessions(nextSessions)
       return nextSessions
     } catch (error) {
-      handleError(error, 'Codex sessions failed')
+      handleError(error, 'Harness sessions failed')
       throw error
     }
   }, [agentId, handleError, spaceId, token])
@@ -146,7 +146,7 @@ export function useCodexChat({
   }, [])
 
   const selectSpace = useCallback((nextSpaceId) => {
-    setSpaceId(nextSpaceId || DEFAULT_CODEX_SPACE_ID)
+    setSpaceId(nextSpaceId || DEFAULT_HARNESS_SPACE_ID)
     setActiveSessionId('')
     setMessages([])
   }, [])
@@ -154,7 +154,7 @@ export function useCodexChat({
   const ensureSession = useCallback(async (content) => {
     if (activeSessionId) return activeSessionId
 
-    const session = await createCodexSession(token, {
+    const session = await createHarnessSession(token, {
       space_id: spaceId,
       agent_id: agentId,
       title: content?.slice(0, 80) || null,
@@ -166,16 +166,16 @@ export function useCodexChat({
   }, [activeSessionId, agentId, spaceId, token])
 
   const sendPlainMessage = useCallback(async (sessionId, content) => {
-    const data = await chatCodex(token, sessionId, {
+    const data = await chatHarness(token, sessionId, {
       message: content,
       skill_names: skillNames,
       approval_mode: approvalMode,
     })
     setMessages((current) => [...current, {
-      id: createCodexMessageId('assistant'),
+      id: createHarnessMessageId('assistant'),
       role: 'assistant',
-      content: formatCodexReply(data),
-      meta: data?.duration_ms ? formatCodexDuration(data.duration_ms) : '',
+      content: formatHarnessReply(data),
+      meta: data?.duration_ms ? formatHarnessDuration(data.duration_ms) : '',
     }])
   }, [approvalMode, skillNames, token])
 
@@ -184,29 +184,32 @@ export function useCodexChat({
     let turnId = ''
     let streamError = ''
 
-    const updateMeta = (phase, elapsedMs) => `${phase || 'agentMessage'} · ${formatCodexDuration(elapsedMs)}${turnId ? ` · turn ${turnId}` : ''}`
+    const updateMeta = (elapsedMs) => (elapsedMs === null || elapsedMs === undefined ? '' : formatHarnessDuration(elapsedMs))
 
     const ensureStreamItem = (itemId, phase, role = 'assistant') => {
       const key = itemId || 'fallback'
       const existing = streamItems.get(key)
       if (existing) {
         if (phase) existing.phase = phase
+        if (turnId) existing.turnId = turnId
         return existing
       }
 
       const entry = {
-        id: createCodexMessageId(`codex-${key}`),
+        id: createHarnessMessageId(`harness-${key}`),
         phase: phase || 'agentMessage',
         content: '',
         elapsedMs: null,
         startedAtMs: null,
+        turnId,
       }
       streamItems.set(key, entry)
       setMessages((current) => [...current, {
         id: entry.id,
         role,
         content: '',
-        meta: updateMeta(entry.phase, entry.elapsedMs),
+        meta: updateMeta(entry.elapsedMs),
+        turnId: entry.turnId,
       }])
       return entry
     }
@@ -214,13 +217,15 @@ export function useCodexChat({
     const updateStreamItem = (entry, contentText, completedAtMs) => {
       entry.content = contentText || entry.content
       entry.elapsedMs = entry.startedAtMs && completedAtMs ? Math.max(0, completedAtMs - entry.startedAtMs) : entry.elapsedMs
+      entry.turnId = entry.turnId || turnId
       updateMessage(entry.id, {
         content: entry.content || '...',
-        meta: updateMeta(entry.phase, entry.elapsedMs),
+        meta: updateMeta(entry.elapsedMs),
+        turnId: entry.turnId,
       })
     }
 
-    await streamChatCodex(token, sessionId, {
+    await streamHarnessChat(token, sessionId, {
       message: content,
       skill_names: skillNames,
       approval_mode: approvalMode,
@@ -234,18 +239,26 @@ export function useCodexChat({
           return
         }
 
+        if (payload.turn_id) {
+          turnId = payload.turn_id
+        }
+
         // Agent messages are the visible answer; tool/reasoning items become compact progress rows.
         if (method === 'item/started' && payload.item?.type === 'agentMessage') {
           const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
           entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
-          updateMessage(entry.id, { meta: updateMeta(entry.phase, entry.elapsedMs) })
+          updateMessage(entry.id, { meta: updateMeta(entry.elapsedMs), turnId: entry.turnId || turnId })
+          return
+        }
+
+        if (method.startsWith('item/') && payload.item?.type === 'userMessage') {
           return
         }
 
         if (method === 'item/started' && payload.item) {
           const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
           entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
-          updateStreamItem(entry, formatCodexStreamItem(payload.item, 'started'))
+          updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'started'))
           return
         }
 
@@ -264,15 +277,15 @@ export function useCodexChat({
 
         if (method === 'item/completed' && payload.item) {
           const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
-          updateStreamItem(entry, formatCodexStreamItem(payload.item, 'completed'), payload.completed_at_ms)
+          updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'completed'), payload.completed_at_ms)
         }
       },
       onError: (data) => {
-        streamError = data?.message || 'Codex stream failed'
+        streamError = data?.message || 'Harness stream failed'
       },
     })
 
-    if (streamError) throw new CodexRequestError(streamError)
+    if (streamError) throw new HarnessRequestError(streamError)
   }, [approvalMode, skillNames, token, updateMessage])
 
   const sendMessage = useCallback(async (content, { mode = 'stream' } = {}) => {
@@ -280,7 +293,7 @@ export function useCodexChat({
     if (!trimmed || responding) return
 
     setResponding(true)
-    setMessages((current) => [...current, { id: createCodexMessageId('user'), role: 'user', content: trimmed }])
+    setMessages((current) => [...current, { id: createHarnessMessageId('user'), role: 'user', content: trimmed }])
 
     try {
       const sessionId = await ensureSession(trimmed)
@@ -291,8 +304,8 @@ export function useCodexChat({
       }
       await refreshSessions()
     } catch (error) {
-      const message = handleError(error, 'Codex chat failed')
-      setMessages((current) => [...current, { id: createCodexMessageId('error'), role: 'error', content: message }])
+      const message = handleError(error, 'Harness chat failed')
+      setMessages((current) => [...current, { id: createHarnessMessageId('error'), role: 'error', content: message }])
     } finally {
       setResponding(false)
     }

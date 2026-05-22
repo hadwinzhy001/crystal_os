@@ -2,17 +2,17 @@ import { logApiError } from '../../shared/api/apiDebug'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
 
-export class CodexRequestError extends Error {
+export class HarnessRequestError extends Error {
   constructor(message, status) {
     super(message)
-    this.name = 'CodexRequestError'
+    this.name = 'HarnessRequestError'
     this.status = status
   }
 }
 
-async function requestCodex(path, { token, method = 'GET', body } = {}) {
+async function requestHarness(path, { token, method = 'GET', body } = {}) {
   if (!token) {
-    throw new CodexRequestError('TOKEN_MISSING', 401)
+    throw new HarnessRequestError('TOKEN_MISSING', 401)
   }
 
   const url = `${API_BASE}/api${path}`
@@ -29,9 +29,9 @@ async function requestCodex(path, { token, method = 'GET', body } = {}) {
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    const error = new CodexRequestError(data.detail || 'CODEX_REQUEST_FAILED', response.status)
+    const error = new HarnessRequestError(data.detail || 'HARNESS_REQUEST_FAILED', response.status)
     await logApiError({
-      module: 'codex',
+      module: 'harness',
       action: path,
       request: { url, method, headers, input: body },
       response,
@@ -44,36 +44,36 @@ async function requestCodex(path, { token, method = 'GET', body } = {}) {
   return data
 }
 
-export function getCodexStatus(token) {
-  return listCodexSessions(token)
+export function getHarnessStatus(token) {
+  return listHarnessSessions(token)
 }
 
-export function listCodexSessions(token, filters = {}) {
+export function listHarnessSessions(token, filters = {}) {
   const params = new URLSearchParams()
   if (filters.space_id) params.set('space_id', filters.space_id)
   if (filters.agent_id) params.set('agent_id', filters.agent_id)
   const query = params.toString()
-  return requestCodex(`/codex/sessions${query ? `?${query}` : ''}`, { token })
+  return requestHarness(`/chat/harness/sessions${query ? `?${query}` : ''}`, { token })
 }
 
-export function createCodexSession(token, payload) {
-  return requestCodex('/codex/sessions', { token, method: 'POST', body: payload })
+export function createHarnessSession(token, payload) {
+  return requestHarness('/chat/harness/sessions', { token, method: 'POST', body: payload })
 }
 
-export function endCodexSession(token, sessionId) {
-  return requestCodex(`/codex/sessions/${sessionId}`, { token, method: 'DELETE' })
+export function endHarnessSession(token, sessionId) {
+  return requestHarness(`/chat/harness/sessions/${sessionId}`, { token, method: 'DELETE' })
 }
 
-export function chatCodex(token, sessionId, payload) {
-  return requestCodex(`/codex/sessions/${sessionId}/messages`, { token, method: 'POST', body: payload })
+export function chatHarness(token, sessionId, payload) {
+  return requestHarness(`/chat/harness/sessions/${sessionId}/messages`, { token, method: 'POST', body: payload })
 }
 
-export async function streamChatCodex(token, sessionId, payload, handlers = {}) {
+export async function streamHarnessChat(token, sessionId, payload, handlers = {}) {
   if (!token) {
-    throw new CodexRequestError('TOKEN_MISSING', 401)
+    throw new HarnessRequestError('TOKEN_MISSING', 401)
   }
 
-  const path = `/codex/sessions/${sessionId}/messages/stream`
+  const path = `/chat/harness/sessions/${sessionId}/messages/stream`
   const url = `${API_BASE}/api${path}`
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -88,9 +88,9 @@ export async function streamChatCodex(token, sessionId, payload, handlers = {}) 
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    const error = new CodexRequestError(data.detail || 'CODEX_REQUEST_FAILED', response.status)
+    const error = new HarnessRequestError(data.detail || 'HARNESS_REQUEST_FAILED', response.status)
     await logApiError({
-      module: 'codex',
+      module: 'harness',
       action: path,
       request: { url, method: 'POST', headers, input: payload },
       response,
@@ -125,19 +125,19 @@ export async function streamChatCodex(token, sessionId, payload, handlers = {}) 
     await flushSseBuffer(`${buffer}\n\n`, handlers, logContext)
   } catch (error) {
     await logApiError({
-      module: 'codex',
+      module: 'harness',
       action: path,
       request: { url, method: 'POST', headers, input: payload },
       response,
-      responseOutput: { stream_error: error?.message || 'CODEX_STREAM_READ_FAILED' },
+      responseOutput: { stream_error: error?.message || 'HARNESS_STREAM_READ_FAILED' },
       error,
     })
     throw error
   }
 }
 
-export function runCodexCommand(token, sessionId, payload) {
-  return requestCodex(`/codex/sessions/${sessionId}/commands`, { token, method: 'POST', body: payload })
+export function runHarnessCommand(token, sessionId, payload) {
+  return requestHarness(`/chat/harness/sessions/${sessionId}/commands`, { token, method: 'POST', body: payload })
 }
 
 async function flushSseBuffer(buffer, handlers, logContext) {
@@ -151,9 +151,9 @@ async function flushSseBuffer(buffer, handlers, logContext) {
     if (event.event === 'notification') handlers.onNotification?.(event.data)
     if (event.event === 'duration') handlers.onDuration?.(event.data)
     if (event.event === 'error') {
-      const error = new CodexRequestError(event.data?.message || 'CODEX_STREAM_ERROR', logContext?.response?.status)
+      const error = new HarnessRequestError(event.data?.message || 'HARNESS_STREAM_ERROR', logContext?.response?.status)
       await logApiError({
-        module: 'codex',
+        module: 'harness',
         action: logContext?.path,
         request: {
           url: logContext?.url,

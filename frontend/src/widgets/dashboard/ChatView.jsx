@@ -2,30 +2,65 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Box, Button, Group, ScrollArea, Select, Stack, Text, Textarea, ThemeIcon } from '@mantine/core'
 import { IconLoader2, IconRefresh, IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import { DEFAULT_CODEX_SPACE_ID, useCodexChat } from '../../entities/codex/useCodexChat'
+import { DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../../entities/harness/useHarnessChat'
 import { workspaceStyles as styles } from './workspaceStyles'
 
-function ChatMessage({ message }) {
-  const { t } = useTranslation()
-  const isUser = message.role === 'user'
-  const isEvent = message.role === 'event'
+function buildMessageGroups(messages) {
+  const groups = []
+
+  for (const message of messages) {
+    if (message.role === 'user') {
+      groups.push({ id: message.id, role: 'user', messages: [message] })
+      continue
+    }
+
+    const groupId = message.turnId || message.id
+    const previous = groups[groups.length - 1]
+    if (previous && previous.role !== 'user' && previous.groupId === groupId) {
+      previous.messages.push(message)
+    } else {
+      groups.push({ id: groupId, groupId, role: 'assistant', messages: [message] })
+    }
+  }
+
+  return groups
+}
+
+function assistantLabelForSpace(spaces, spaceId, fallback) {
+  const space = spaces.find((item) => item.id === spaceId)
+  const name = space?.name || spaceId || fallback
+  return name ? `${name} 助手` : fallback
+}
+
+function ChatBubble({ assistantName, message, isUser }) {
   const isError = message.role === 'error'
+  const meta = isUser ? '' : [assistantName, message.meta].filter(Boolean).join(' · ')
+
+  return (
+    <Stack gap={5}>
+      {meta ? <Text className={styles.chatAuthor}>{meta}</Text> : null}
+      <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
+        {message.content || '...'}
+      </Box>
+    </Stack>
+  )
+}
+
+function ChatMessageGroup({ assistantName, group }) {
+  const isUser = group.role === 'user'
+  const hasAssistantMessage = group.messages.some((message) => message.role === 'assistant')
 
   return (
     <Group className={`${styles.chatMessage} ${isUser ? styles.chatMessageUser : ''}`} align="flex-start">
       {!isUser ? (
         <ThemeIcon className={styles.chatAvatar} variant="light">
-          {isEvent ? <IconLoader2 size={18} stroke={1.8} /> : <IconSparkles size={18} stroke={1.8} />}
+          {hasAssistantMessage ? <IconSparkles size={18} stroke={1.8} /> : <IconLoader2 size={18} stroke={1.8} />}
         </ThemeIcon>
       ) : null}
-      <Stack className={styles.chatBubbleStack} gap={5}>
-        <Text className={styles.chatAuthor}>
-          {isUser ? t('chat.userName') : isEvent ? 'Codex event' : t('chat.assistantName')}
-          {message.meta ? ` · ${message.meta}` : ''}
-        </Text>
-        <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
-          {message.content || '...'}
-        </Box>
+      <Stack className={styles.chatBubbleStack} gap={8}>
+        {group.messages.map((message) => (
+          <ChatBubble assistantName={assistantName} isUser={isUser} message={message} key={message.id} />
+        ))}
       </Stack>
       {isUser ? (
         <ThemeIcon className={styles.chatAvatarUser} variant="light">
@@ -47,13 +82,19 @@ export default function ChatView({ token, spaces = [] }) {
     responding,
     selectSession,
     selectSpace,
-    sendMessage: sendCodexMessage,
+    sendMessage: sendHarnessMessage,
     sessions,
     spaceId,
-  } = useCodexChat({
+  } = useHarnessChat({
     token,
-    initialSpaceId: spaces[0]?.id || DEFAULT_CODEX_SPACE_ID,
+    initialSpaceId: spaces[0]?.id || DEFAULT_HARNESS_SPACE_ID,
   })
+  const messageGroups = useMemo(() => buildMessageGroups(messages), [messages])
+  const assistantName = useMemo(
+    () => assistantLabelForSpace(spaces, spaceId, t('chat.assistantName')),
+    [spaceId, spaces, t],
+  )
+  const showTyping = responding && (!messages.length || messages[messages.length - 1]?.role === 'user')
 
   const spaceOptions = useMemo(() => {
     const options = spaces.map((space) => ({ value: space.id, label: space.name || space.id }))
@@ -73,7 +114,7 @@ export default function ChatView({ token, spaces = [] }) {
   }, [messages, responding])
 
   useEffect(() => {
-    if (!spaces.length || spaceId !== DEFAULT_CODEX_SPACE_ID) return
+    if (!spaces.length || spaceId !== DEFAULT_HARNESS_SPACE_ID) return
     selectSpace(spaces[0].id)
   }, [selectSpace, spaceId, spaces])
 
@@ -82,7 +123,7 @@ export default function ChatView({ token, spaces = [] }) {
     if (!content || responding) return
 
     setDraft('')
-    await sendCodexMessage(content, { mode: 'stream' })
+    await sendHarnessMessage(content, { mode: 'stream' })
   }
 
   function handleKeyDown(event) {
@@ -106,16 +147,16 @@ export default function ChatView({ token, spaces = [] }) {
             </Stack>
           ) : (
             <Stack className={styles.chatMessages} gap={18}>
-              {messages.map((message) => (
-                <ChatMessage message={message} key={message.id} />
+              {messageGroups.map((group) => (
+                <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} />
               ))}
-              {responding ? (
+              {showTyping ? (
                 <Group className={styles.chatMessage} align="flex-start">
                   <ThemeIcon className={styles.chatAvatar} variant="light">
                     <IconSparkles size={18} stroke={1.8} />
                   </ThemeIcon>
                   <Stack className={styles.chatBubbleStack} gap={5}>
-                    <Text className={styles.chatAuthor}>{t('chat.assistantName')}</Text>
+                    <Text className={styles.chatAuthor}>{assistantName}</Text>
                     <Box className={`${styles.chatBubble} ${styles.chatBubbleAssistant}`}>
                       <span className={styles.chatTypingDot} />
                       <span className={styles.chatTypingDot} />
@@ -136,11 +177,11 @@ export default function ChatView({ token, spaces = [] }) {
               disabled={responding}
               value={spaceId}
               onChange={(value) => {
-                selectSpace(value || DEFAULT_CODEX_SPACE_ID)
+                selectSpace(value || DEFAULT_HARNESS_SPACE_ID)
               }}
             />
             <Select
-              aria-label="Codex session"
+              aria-label="Harness session"
               clearable
               data={sessionOptions}
               disabled={responding}

@@ -1,6 +1,6 @@
 import psycopg
 
-from app.config import (
+from core.config import (
     POSTGRES_DB,
     POSTGRES_HOST,
     POSTGRES_PASSWORD,

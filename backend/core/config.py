@@ -1,4 +1,4 @@
-from app.settings import settings
+from core.settings import settings
 
 # 保留常量导出，兼容已经按旧方式读取配置的模块。
 SECRET_KEY = settings.auth.secret_key
