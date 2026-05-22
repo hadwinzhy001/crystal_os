@@ -20,6 +20,9 @@ import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../entities/harness/useHarnessChat'
+import { buildMessageGroups, ChatMessageGroup, ChatTypingIndicator } from '../widgets/dashboard/ChatView'
+import MarkdownContent from '../shared/ui/MarkdownContent'
+import ThemeToggle from '../shared/ui/ThemeToggle'
 import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
@@ -343,6 +346,24 @@ const HARNESS_SKILL_OPTIONS = [
   { value: 'space-context', label: 'space-context' },
 ]
 
+const MARKDOWN_PREVIEW = `# Markdown / Code Preview
+
+普通段落支持 **bold text**、\`inline code\` 和 [link](https://example.com)。
+
+- 流式回答可以包含列表
+- 大模型经常输出代码块
+
+> 这里是一段引用内容，用来检查 blockquote 样式。
+
+![示例生成图](https://placehold.co/720x360/png?text=Generated+Image)
+
+\`\`\`js
+function greet(name) {
+  return \`hello \${name}\`
+}
+\`\`\`
+`
+
 function HarnessTab() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -383,6 +404,9 @@ function HarnessTab() {
     value: session.id,
     label: `${session.title || session.id.slice(0, 8)} · ${session.updated_at ? new Date(session.updated_at).toLocaleTimeString() : session.id.slice(0, 8)}`,
   })), [sessions])
+  const messageGroups = useMemo(() => buildMessageGroups(messages), [messages])
+  const assistantName = `${spaceId || DEFAULT_HARNESS_SPACE_ID} 助手`
+  const showTyping = responding && messages[messages.length - 1]?.role !== 'event'
 
   async function handleChat(mode = 'stream') {
     const content = message.trim()
@@ -457,6 +481,18 @@ function HarnessTab() {
         </Group>
       </Paper>
 
+      <Paper className={styles.dbPanel}>
+        <Stack gap={10}>
+          <Stack gap={2}>
+            <Text className={styles.panelTitle}>Markdown Preview</Text>
+            <Text className={styles.panelSubtitle}>Static renderer check for chat markdown and code output.</Text>
+          </Stack>
+          <Paper className={styles.chatBubble}>
+            <MarkdownContent content={MARKDOWN_PREVIEW} />
+          </Paper>
+        </Stack>
+      </Paper>
+
       <Paper className={styles.chatPanel}>
         <Stack className={styles.chatShell} gap={0}>
           <Group className={styles.chatHeader}>
@@ -470,16 +506,15 @@ function HarnessTab() {
           </Group>
 
           <ScrollArea className={styles.chatMessages}>
-            <Stack gap={12}>
-              {messages.length ? messages.map((item, index) => (
-                <Paper key={item.id || index} className={`${styles.chatBubble} ${item.role === 'user' ? styles.userBubble : ''} ${item.role === 'error' ? styles.errorBubble : ''}`}>
-                  <Group className={styles.messageHeader}>
-                    <Text className={styles.messageRole}>{item.role}</Text>
-                    {item.meta ? <Text className={styles.messageMeta}>{item.meta}</Text> : null}
-                  </Group>
-                  <Text className={styles.chatText}>{item.content}</Text>
-                </Paper>
-              )) : (
+            <Stack className="min-h-full justify-end px-1 py-1" gap={18}>
+              {messages.length ? (
+                <>
+                  {messageGroups.map((group) => (
+                    <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} />
+                  ))}
+                  {showTyping ? <ChatTypingIndicator assistantName={assistantName} /> : null}
+                </>
+              ) : (
                 <Paper className={styles.emptyChat}>
                   <Text className={styles.panelSubtitle}>Start a session, then send a normal or streaming message.</Text>
                 </Paper>
@@ -517,10 +552,13 @@ export default function TestPage() {
   return (
     <main className={styles.page}>
       <Stack className={styles.content} gap={24}>
-        <Stack gap={6}>
-          <Title className={styles.title}>{t('test.title')}</Title>
-          <Text className={styles.subtitle}>{t('test.subtitle')}</Text>
-        </Stack>
+        <Group className="items-start justify-between gap-4">
+          <Stack gap={6}>
+            <Title className={styles.title}>{t('test.title')}</Title>
+            <Text className={styles.subtitle}>{t('test.subtitle')}</Text>
+          </Stack>
+          <ThemeToggle />
+        </Group>
 
         <Tabs defaultValue="notifications" classNames={{ tab: styles.tab, panel: styles.tabPanel }}>
           <Tabs.List>

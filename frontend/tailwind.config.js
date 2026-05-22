@@ -24,7 +24,7 @@ export default {
         dashboard: 'var(--dashboard-shadow-card)',
       },
       fontFamily: {
-        sans: ['SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        sans: ['var(--font-family-sans)'],
       },
       gridTemplateColumns: {
         workspace: 'minmax(0, 1fr) var(--dashboard-right-panel-width)',

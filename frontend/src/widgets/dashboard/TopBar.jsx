@@ -28,7 +28,7 @@ export default function TopBar({ showGreetingIcon = true, subtitle, title }) {
             section: 'text-[var(--dashboard-search-icon)]',
           }}
           leftSection={<IconSearch size={18} stroke={1.8} />}
-          rightSection={<Kbd className="h-[22px] min-w-8 rounded-md bg-dashboard-icon text-[12px] font-medium text-dashboard-iconMuted">⌘ K</Kbd>}
+          rightSection={<Kbd className="h-[22px] min-w-8 rounded-md bg-dashboard-icon text-[12px] font-normal text-dashboard-iconMuted">⌘ K</Kbd>}
           rightSectionWidth={54}
           placeholder={t('topBar.searchPlaceholder')}
           aria-label={t('topBar.searchLabel')}

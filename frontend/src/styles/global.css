@@ -12,6 +12,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-family: var(--font-family-sans);
   background: var(--color-surface-page);
   color: var(--color-text-primary);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { HarnessRequestError, chatHarness, createHarnessSession, listHarnessSessions, streamHarnessChat } from './harnessApi'
 
@@ -59,6 +59,30 @@ function formatHarnessReply(data) {
   return data?.final_response || JSON.stringify(data ?? null, null, 2)
 }
 
+function imageDataUrlFromResult(result) {
+  const value = String(result || '').trim()
+  if (!value) return ''
+  if (/^data:image\//i.test(value)) return value
+  if (value.startsWith('iVBOR')) return `data:image/png;base64,${value}`
+  if (value.startsWith('/9j/')) return `data:image/jpeg;base64,${value}`
+  if (value.startsWith('UklGR')) return `data:image/webp;base64,${value}`
+  return ''
+}
+
+function formatImageGenerationContent(item, state = 'started') {
+  const dataUrl = imageDataUrlFromResult(item?.result)
+  if (dataUrl) {
+    return `图片已生成\n\n![Generated image](${dataUrl})`
+  }
+
+  const status = item?.status || (state === 'completed' ? 'completed' : 'in_progress')
+  if (state === 'completed' && !dataUrl) {
+    return `图片生成已结束，但没有收到可预览的图片数据。\n\n状态：${status}`
+  }
+
+  return `图片生成中\n\n已收到 imageGeneration 事件，生成过程可能需要 1-4 分钟。`
+}
+
 export function useHarnessChat({
   token,
   initialSpaceId = DEFAULT_HARNESS_SPACE_ID,
@@ -76,6 +100,11 @@ export function useHarnessChat({
   const [skillNames, setSkillNames] = useState(initialSkillNames)
   const [responding, setResponding] = useState(false)
   const [status, setStatus] = useState(null)
+  const onAuthErrorRef = useRef(onAuthError)
+
+  useEffect(() => {
+    onAuthErrorRef.current = onAuthError
+  }, [onAuthError])
 
   const activeSession = useMemo(
     () => sessions.find((session) => session.id === activeSessionId) || null,
@@ -93,11 +122,11 @@ export function useHarnessChat({
   const handleError = useCallback((error, title) => {
     const message = getHarnessErrorMessage(error)
     if (error?.status === 401 || error?.message === 'TOKEN_MISSING') {
-      onAuthError?.(error)
+      onAuthErrorRef.current?.(error)
     }
     notifications.show({ color: 'red', title, message })
     return message
-  }, [onAuthError])
+  }, [])
 
   const refreshSessions = useCallback(async () => {
     if (!token) return []
@@ -183,8 +212,43 @@ export function useHarnessChat({
     const streamItems = new Map()
     let turnId = ''
     let streamError = ''
+    let imageProgressEntry = null
+    let imageProgressTimer = null
 
     const updateMeta = (elapsedMs) => (elapsedMs === null || elapsedMs === undefined ? '' : formatHarnessDuration(elapsedMs))
+    const updateRunningMeta = (entry) => {
+      if (!entry?.startedAtMs) return
+      updateMessage(entry.id, { meta: formatHarnessDuration(Date.now() - entry.startedAtMs) })
+    }
+
+    const startImageProgress = (itemId) => {
+      if (imageProgressEntry) {
+        if (itemId) {
+          streamItems.set(itemId, imageProgressEntry)
+        }
+        return imageProgressEntry
+      }
+
+      const entry = {
+        id: createHarnessMessageId('harness-imagegen'),
+        phase: 'imageGeneration',
+        content: formatImageGenerationContent(null, 'started'),
+        elapsedMs: null,
+        startedAtMs: Date.now(),
+        turnId,
+      }
+      imageProgressEntry = entry
+      if (itemId) streamItems.set(itemId, entry)
+      setMessages((current) => [...current, {
+        id: entry.id,
+        role: 'event',
+        content: entry.content,
+        meta: 'streaming',
+        turnId: entry.turnId,
+      }])
+      imageProgressTimer = window.setInterval(() => updateRunningMeta(entry), 1000)
+      return entry
+    }
 
     const ensureStreamItem = (itemId, phase, role = 'assistant') => {
       const key = itemId || 'fallback'
@@ -225,66 +289,100 @@ export function useHarnessChat({
       })
     }
 
-    await streamHarnessChat(token, sessionId, {
-      message: content,
-      skill_names: skillNames,
-      approval_mode: approvalMode,
-    }, {
-      onNotification: (notification) => {
-        const method = notification?.method
-        const payload = notification?.payload || {}
+    try {
+      await streamHarnessChat(token, sessionId, {
+        message: content,
+        skill_names: skillNames,
+        approval_mode: approvalMode,
+      }, {
+        onNotification: (notification) => {
+          const method = notification?.method
+          const payload = notification?.payload || {}
 
-        if (method === 'turn/started') {
-          turnId = payload.turn?.id || turnId
-          return
-        }
+          if (method === 'turn/started') {
+            turnId = payload.turn?.id || turnId
+            return
+          }
 
-        if (payload.turn_id) {
-          turnId = payload.turn_id
-        }
+          if (payload.turn_id) {
+            turnId = payload.turn_id
+          }
 
-        // Agent messages are the visible answer; tool/reasoning items become compact progress rows.
-        if (method === 'item/started' && payload.item?.type === 'agentMessage') {
-          const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
-          entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
-          updateMessage(entry.id, { meta: updateMeta(entry.elapsedMs), turnId: entry.turnId || turnId })
-          return
-        }
+          // Agent messages are the visible answer; tool/reasoning items become compact progress rows.
+          if (method === 'item/started' && payload.item?.type === 'agentMessage') {
+            const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
+            entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
+            updateMessage(entry.id, { meta: updateMeta(entry.elapsedMs), turnId: entry.turnId || turnId })
+            return
+          }
 
-        if (method.startsWith('item/') && payload.item?.type === 'userMessage') {
-          return
-        }
+          if (method.startsWith('item/') && payload.item?.type === 'userMessage') {
+            return
+          }
 
-        if (method === 'item/started' && payload.item) {
-          const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
-          entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
-          updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'started'))
-          return
-        }
+          if (method === 'item/started' && payload.item?.type === 'imageGeneration') {
+            const entry = startImageProgress(payload.item.id)
+            entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
+            entry.turnId = entry.turnId || turnId
+            updateMessage(entry.id, {
+              content: formatImageGenerationContent(payload.item, 'started'),
+              meta: updateMeta(entry.startedAtMs ? Date.now() - entry.startedAtMs : null) || 'streaming',
+              turnId: entry.turnId,
+            })
+            return
+          }
 
-        if (method === 'item/agentMessage/delta') {
-          const entry = ensureStreamItem(payload.item_id)
-          entry.content += payload.delta || ''
-          updateStreamItem(entry, entry.content)
-          return
-        }
+          if (method === 'item/completed' && payload.item?.type === 'imageGeneration') {
+            const entry = startImageProgress(payload.item.id)
+            entry.elapsedMs = entry.startedAtMs && payload.completed_at_ms ? Math.max(0, payload.completed_at_ms - entry.startedAtMs) : entry.elapsedMs
+            entry.turnId = entry.turnId || turnId
+            if (imageProgressTimer) {
+              window.clearInterval(imageProgressTimer)
+              imageProgressTimer = null
+            }
+            updateMessage(entry.id, {
+              content: formatImageGenerationContent(payload.item, 'completed'),
+              meta: updateMeta(entry.elapsedMs),
+              turnId: entry.turnId,
+            })
+            return
+          }
 
-        if (method === 'item/completed' && payload.item?.type === 'agentMessage') {
-          const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
-          updateStreamItem(entry, payload.item.text || entry.content, payload.completed_at_ms)
-          return
-        }
+          if (method === 'item/started' && payload.item) {
+            const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
+            entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
+            updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'started'))
+            return
+          }
 
-        if (method === 'item/completed' && payload.item) {
-          const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
-          updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'completed'), payload.completed_at_ms)
-        }
-      },
-      onError: (data) => {
-        streamError = data?.message || 'Harness stream failed'
-      },
-    })
+          if (method === 'item/agentMessage/delta') {
+            const entry = ensureStreamItem(payload.item_id)
+            entry.content += payload.delta || ''
+            updateStreamItem(entry, entry.content)
+            return
+          }
 
+          if (method === 'item/completed' && payload.item?.type === 'agentMessage') {
+            const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
+            updateStreamItem(entry, payload.item.text || entry.content, payload.completed_at_ms)
+            return
+          }
+
+          if (method === 'item/completed' && payload.item) {
+            const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
+            updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'completed'), payload.completed_at_ms)
+          }
+        },
+        onError: (data) => {
+          streamError = data?.message || 'Harness stream failed'
+        },
+      })
+    } finally {
+      if (imageProgressTimer) {
+        window.clearInterval(imageProgressTimer)
+        imageProgressTimer = null
+      }
+    }
     if (streamError) throw new HarnessRequestError(streamError)
   }, [approvalMode, skillNames, token, updateMessage])
 
