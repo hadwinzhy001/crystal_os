@@ -19,32 +19,10 @@ import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconSend, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { chatCodex, createCodexSession, endCodexSession, listCodexSessions, runCodexCommand, streamChatCodex } from '../entities/codex/codexApi'
+import { DEFAULT_CODEX_AGENT_ID, DEFAULT_CODEX_APPROVAL_MODE, DEFAULT_CODEX_SPACE_ID, useCodexChat } from '../entities/codex/useCodexChat'
 import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
-
-function isCodexAuthError(error) {
-  if (error?.status === 401 || error?.message === 'Could not validate credentials' || error?.message === 'TOKEN_MISSING') {
-    return true
-  }
-
-  return false
-}
-
-function codexErrorMessage(error) {
-  if (isCodexAuthError(error)) return 'Login expired. Please sign in again.'
-
-  return error?.message || 'Request failed'
-}
-
-function createHistoryId(prefix) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`
-}
-
-function formatCodexReply(data) {
-  return data?.final_response || JSON.stringify(data ?? null, null, 2)
-}
 
 async function requestJson(path, options) {
   const response = await fetch(`${API_BASE}/api${path}`, options)
@@ -365,332 +343,53 @@ const CODEX_SKILL_OPTIONS = [
   { value: 'space-context', label: 'space-context' },
 ]
 
-const CODEX_QUICK_COMMANDS = ['/status', '/help', '/skills', '/model', '/sessions']
-
 function CodexTab() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [spaceId, setSpaceId] = useState('demo-space')
-  const [agentId, setAgentId] = useState('codex')
-  const [sessions, setSessions] = useState([])
-  const [activeSessionId, setActiveSessionId] = useState('')
-  const [approvalMode, setApprovalMode] = useState('deny_all')
-  const [skillNames, setSkillNames] = useState([])
   const [message, setMessage] = useState('你好，介绍一下你当前的 workspace 和你能做什么。')
-  const [status, setStatus] = useState(null)
-  const [history, setHistory] = useState([])
-  const [loading, setLoading] = useState(false)
   const token = localStorage.getItem('token') || ''
-
-  const activeSession = useMemo(
-    () => sessions.find((session) => session.id === activeSessionId) || null,
-    [sessions, activeSessionId],
-  )
+  const {
+    activeSession,
+    activeSessionId,
+    agentId,
+    approvalMode,
+    messages,
+    refreshSessions,
+    resetChat,
+    responding,
+    selectSession,
+    selectSpace,
+    sendMessage,
+    sessions,
+    setAgentId,
+    setApprovalMode,
+    setMessages,
+    setSkillNames,
+    skillNames,
+    spaceId,
+    status,
+  } = useCodexChat({
+    token,
+    initialAgentId: DEFAULT_CODEX_AGENT_ID,
+    initialApprovalMode: DEFAULT_CODEX_APPROVAL_MODE,
+    initialSpaceId: DEFAULT_CODEX_SPACE_ID,
+    onAuthError: () => {
+      localStorage.removeItem('token')
+      navigate('/login', { replace: true, state: { from: location } })
+    },
+  })
 
   const sessionOptions = useMemo(() => sessions.map((session) => ({
     value: session.id,
-    label: `${session.title || session.id.slice(0, 8)} · ${new Date(session.updated_at).toLocaleTimeString()}`,
+    label: `${session.title || session.id.slice(0, 8)} · ${session.updated_at ? new Date(session.updated_at).toLocaleTimeString() : session.id.slice(0, 8)}`,
   })), [sessions])
 
-  function redirectToLoginOnAuthError(error) {
-    if (!isCodexAuthError(error)) return false
-
-    localStorage.removeItem('token')
-    notifications.show({
-      color: 'red',
-      title: 'Session expired',
-      message: codexErrorMessage(error),
-    })
-    navigate('/login', { replace: true, state: { from: location } })
-    return true
-  }
-
-  async function refreshStatus() {
-    if (!token) {
-      notifications.show({ color: 'red', title: 'Codex token missing', message: 'Please login before using /test Codex.' })
-      return
-    }
-    setLoading(true)
-    try {
-      const data = await listCodexSessions(token, { space_id: spaceId, agent_id: agentId })
-      setStatus(data)
-      setSessions(data.sessions || [])
-      setActiveSessionId((current) => {
-        if (current && (data.sessions || []).some((session) => session.id === current)) return current
-        return data.sessions?.[0]?.id || ''
-      })
-    } catch (error) {
-      if (redirectToLoginOnAuthError(error)) return
-      notifications.show({ color: 'red', title: 'Codex status failed', message: codexErrorMessage(error) })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleCreateSession() {
-    if (!spaceId.trim() || !agentId.trim()) return
-    setLoading(true)
-    try {
-      const data = await createCodexSession(token, {
-        space_id: spaceId.trim(),
-        agent_id: agentId.trim(),
-        title: message.trim() ? message.trim().slice(0, 80) : null,
-      })
-      setActiveSessionId(data.id)
-      setHistory([])
-      await refreshStatus()
-      notifications.show({ color: 'green', title: 'Codex session created', message: data.id })
-    } catch (error) {
-      if (redirectToLoginOnAuthError(error)) return
-      notifications.show({ color: 'red', title: 'Codex session create failed', message: codexErrorMessage(error) })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleEndSession() {
-    if (!activeSessionId) return
-    setLoading(true)
-    try {
-      await endCodexSession(token, activeSessionId)
-      setActiveSessionId('')
-      setHistory([])
-      await refreshStatus()
-      notifications.show({ color: 'green', title: 'Codex session ended', message: activeSessionId })
-    } catch (error) {
-      if (redirectToLoginOnAuthError(error)) return
-      notifications.show({ color: 'red', title: 'Codex session end failed', message: codexErrorMessage(error) })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  function updateHistoryItem(id, updater) {
-    setHistory((items) => items.map((item) => {
-      if (item.id !== id) return item
-      const patch = typeof updater === 'function' ? updater(item) : updater
-      return { ...item, ...patch }
-    }))
-  }
-
-  async function sendStreamingChat(sessionId, userMessage) {
-    const streamItems = new Map()
-    let turnId = ''
-    let durationMs = null
-    let streamError = ''
-    let fallbackId = ''
-    let errorRendered = false
-
-    const updateMeta = (phase = 'agentMessage') => {
-      const durationText = durationMs === null ? 'streaming' : `${durationMs}ms`
-      return `${spaceId}/${agentId} · ${phase} · ${durationText}${turnId ? ` · turn ${turnId}` : ''}`
-    }
-
-    const ensureStreamItem = (itemId, phase) => {
-      const key = itemId || 'fallback'
-      const current = streamItems.get(key)
-      if (current) {
-        if (phase) current.phase = phase
-        return current
-      }
-
-      const historyId = createHistoryId(`codex-${key}`)
-      const entry = { id: historyId, text: '', phase: phase || 'agentMessage' }
-      streamItems.set(key, entry)
-      setHistory((items) => [...items, {
-        id: historyId,
-        role: 'codex',
-        text: '',
-        meta: updateMeta(entry.phase),
-      }])
-      return entry
-    }
-
-    const updateStreamMeta = () => {
-      streamItems.forEach((entry) => {
-        updateHistoryItem(entry.id, { meta: updateMeta(entry.phase) })
-      })
-    }
-
-    await streamChatCodex(token, sessionId, {
-      message: userMessage,
-      skill_names: skillNames,
-      approval_mode: approvalMode,
-    }, {
-      onNotification: (notification) => {
-        const method = notification?.method
-        const payload = notification?.payload || {}
-
-        if (method === 'item/started' && payload.item?.type === 'agentMessage') {
-          ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
-          return
-        }
-
-        if (method === 'item/agentMessage/delta') {
-          const entry = ensureStreamItem(payload.item_id)
-          entry.text += payload.delta || ''
-          updateHistoryItem(entry.id, {
-            text: entry.text || '...',
-            meta: updateMeta(entry.phase),
-          })
-          return
-        }
-
-        if (method === 'item/completed' && payload.item?.type === 'agentMessage') {
-          const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
-          entry.text = payload.item.text || entry.text
-          updateHistoryItem(entry.id, {
-            text: entry.text || '...',
-            meta: updateMeta(entry.phase),
-          })
-          return
-        }
-
-        if (method === 'turn/completed') {
-          turnId = payload.turn?.id || turnId
-          durationMs = payload.turn?.duration_ms ?? durationMs
-          updateStreamMeta()
-        }
-      },
-      onDuration: (data) => {
-        durationMs = data?.duration_ms ?? durationMs
-        if (!streamItems.size) {
-          const entry = ensureStreamItem('empty')
-          entry.text = '(empty response)'
-          updateHistoryItem(entry.id, { text: entry.text })
-        }
-        updateStreamMeta()
-      },
-      onError: (data) => {
-        streamError = data?.message || 'Codex stream failed'
-        fallbackId = fallbackId || createHistoryId('error')
-        if (errorRendered) {
-          updateHistoryItem(fallbackId, { text: streamError, meta: updateMeta('error') })
-        } else {
-          errorRendered = true
-          setHistory((items) => [...items, {
-            id: fallbackId,
-            role: 'error',
-            text: streamError,
-            meta: updateMeta('error'),
-          }])
-        }
-      },
-    })
-
-    if (streamError) {
-      throw Object.assign(new Error(streamError), { alreadyRendered: true })
-    }
-  }
-
-  async function sendPlainChat(sessionId, userMessage) {
-    const data = await chatCodex(token, sessionId, {
-      message: userMessage,
-      skill_names: skillNames,
-      approval_mode: approvalMode,
-    })
-    setHistory((items) => [...items, {
-      id: createHistoryId('codex'),
-      role: 'codex',
-      text: formatCodexReply(data),
-      meta: `${spaceId}/${agentId} · ${data.duration_ms || 0}ms · turn ${data.id}`,
-    }])
-  }
-
   async function handleChat(mode = 'stream') {
-    if (!message.trim()) return
-    setLoading(true)
-    const userMessage = message.trim()
+    const content = message.trim()
+    if (!content || responding) return
+
     setMessage('')
-    setHistory((items) => [...items, { id: createHistoryId('user'), role: 'user', text: userMessage }])
-    try {
-      let sessionId = activeSessionId
-      if (!sessionId) {
-        const session = await createCodexSession(token, {
-          space_id: spaceId.trim(),
-          agent_id: agentId.trim(),
-          title: userMessage.slice(0, 80),
-        })
-        sessionId = session.id
-        setActiveSessionId(session.id)
-      }
-
-      if (CODEX_QUICK_COMMANDS.includes(userMessage)) {
-        if (userMessage === '/status') {
-          await refreshStatus()
-        }
-        const commandData = await runCodexCommand(token, sessionId, {
-          command: userMessage,
-        })
-        setHistory((items) => [...items, {
-          role: 'codex',
-          text: JSON.stringify(commandData ?? null, null, 2),
-          meta: `${spaceId}/${agentId} · ${sessionId}`,
-        }])
-        return
-      }
-
-      if (mode === 'plain') {
-        await sendPlainChat(sessionId, userMessage)
-      } else {
-        await sendStreamingChat(sessionId, userMessage)
-      }
-      await refreshStatus()
-    } catch (error) {
-      if (redirectToLoginOnAuthError(error)) return
-      const messageText = codexErrorMessage(error)
-      if (!error?.alreadyRendered) {
-        setHistory((items) => [...items, { id: createHistoryId('error'), role: 'error', text: messageText }])
-      }
-      notifications.show({ color: 'red', title: 'Codex chat failed', message: messageText })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleQuickCommand(command) {
-    setMessage('')
-    setLoading(true)
-    setHistory((items) => [...items, { id: createHistoryId('user'), role: 'user', text: command }])
-    try {
-      let sessionId = activeSessionId
-      if (!sessionId) {
-        const session = await createCodexSession(token, {
-          space_id: spaceId.trim(),
-          agent_id: agentId.trim(),
-          title: command,
-        })
-        sessionId = session.id
-        setActiveSessionId(session.id)
-      }
-
-      if (CODEX_QUICK_COMMANDS.includes(command)) {
-        if (command === '/status') {
-          await refreshStatus()
-        }
-        const commandData = await runCodexCommand(token, sessionId, {
-          command,
-        })
-        setHistory((items) => [...items, {
-          role: 'codex',
-          text: JSON.stringify(commandData ?? null, null, 2),
-          meta: `${spaceId}/${agentId} · ${sessionId}`,
-        }])
-        return
-      }
-
-      await sendStreamingChat(sessionId, command)
-      await refreshStatus()
-    } catch (error) {
-      if (redirectToLoginOnAuthError(error)) return
-      const messageText = codexErrorMessage(error)
-      if (!error?.alreadyRendered) {
-        setHistory((items) => [...items, { id: createHistoryId('error'), role: 'error', text: messageText }])
-      }
-      notifications.show({ color: 'red', title: 'Codex command failed', message: messageText })
-    } finally {
-      setLoading(false)
-    }
+    await sendMessage(content, { mode })
   }
 
   return (
@@ -699,13 +398,12 @@ function CodexTab() {
         <Group className={styles.panelHeader}>
           <Stack gap={2}>
             <Text className={styles.panelTitle}>Codex Sessions</Text>
-            <Text className={styles.panelSubtitle}>Choose a Space and agent, then create or continue a Codex session.</Text>
+            <Text className={styles.panelSubtitle}>This test tab uses the same shared Codex chat hook as /chat.</Text>
             <Text className={styles.panelSubtitle}>Codex Version: {status?.codex_version || '-'}</Text>
           </Stack>
           <Group gap={8}>
-            <Button variant="light" onClick={refreshStatus} loading={loading}>Refresh</Button>
-            <Button onClick={handleCreateSession} loading={loading}>New Session</Button>
-            <Button color="red" variant="light" onClick={handleEndSession} loading={loading} disabled={!activeSessionId}>End Session</Button>
+            <Button variant="light" onClick={refreshSessions} loading={responding}>Refresh</Button>
+            <Button onClick={resetChat} loading={responding}>New Session</Button>
           </Group>
         </Group>
 
@@ -713,29 +411,21 @@ function CodexTab() {
           <TextInput
             label="Space ID"
             value={spaceId}
-            onChange={(event) => {
-              setSpaceId(event.currentTarget.value)
-              setActiveSessionId('')
-              setHistory([])
-            }}
+            onChange={(event) => selectSpace(event.currentTarget.value)}
           />
           <TextInput
             label="Agent ID"
             value={agentId}
             onChange={(event) => {
-              setAgentId(event.currentTarget.value)
-              setActiveSessionId('')
-              setHistory([])
+              setAgentId(event.currentTarget.value || DEFAULT_CODEX_AGENT_ID)
+              resetChat()
             }}
           />
           <Select
             label="Session"
             data={sessionOptions}
             value={activeSessionId}
-            onChange={(value) => {
-              setActiveSessionId(value || '')
-              setHistory([])
-            }}
+            onChange={(value) => selectSession(value || '')}
             placeholder="New chat will create one"
             clearable
           />
@@ -743,7 +433,7 @@ function CodexTab() {
             label="Approval"
             data={[{ value: 'deny_all', label: 'deny_all' }, { value: 'auto_review', label: 'auto_review' }]}
             value={approvalMode}
-            onChange={(value) => setApprovalMode(value || 'deny_all')}
+            onChange={(value) => setApprovalMode(value || DEFAULT_CODEX_APPROVAL_MODE)}
           />
           <MultiSelect
             label="Skills"
@@ -763,7 +453,7 @@ function CodexTab() {
 
         <Group className={styles.codexStatusBar}>
           <Text className={styles.panelSubtitle}>Client: {status?.client_running ? 'running' : 'idle'}</Text>
-          <Text className={styles.panelSubtitle}>Sessions: {status?.sessions?.length || 0}</Text>
+          <Text className={styles.panelSubtitle}>Sessions: {sessions.length}</Text>
         </Group>
       </Paper>
 
@@ -772,29 +462,22 @@ function CodexTab() {
           <Group className={styles.chatHeader}>
             <Stack gap={2}>
               <Text className={styles.panelTitle}>Codex Chat</Text>
-              <Text className={styles.panelSubtitle}>Normal chat returns one response; streaming chat renders deltas as they arrive.</Text>
+              <Text className={styles.panelSubtitle}>Normal and streaming modes share the same message/session state.</Text>
             </Stack>
-            <Group gap={8}>
-              {CODEX_QUICK_COMMANDS.map((command) => (
-                <Button key={command} variant="light" size="xs" onClick={() => handleQuickCommand(command)} loading={loading}>
-                  {command}
-                </Button>
-              ))}
-              <Button color="gray" variant="light" size="xs" onClick={() => setHistory([])} disabled={!history.length || loading}>
-                Clear
-              </Button>
-            </Group>
+            <Button color="gray" variant="light" size="xs" onClick={() => setMessages([])} disabled={!messages.length || responding}>
+              Clear
+            </Button>
           </Group>
 
           <ScrollArea className={styles.chatMessages}>
             <Stack gap={12}>
-              {history.length ? history.map((item, index) => (
+              {messages.length ? messages.map((item, index) => (
                 <Paper key={item.id || index} className={`${styles.chatBubble} ${item.role === 'user' ? styles.userBubble : ''} ${item.role === 'error' ? styles.errorBubble : ''}`}>
                   <Group className={styles.messageHeader}>
                     <Text className={styles.messageRole}>{item.role}</Text>
                     {item.meta ? <Text className={styles.messageMeta}>{item.meta}</Text> : null}
                   </Group>
-                  <Text className={styles.chatText}>{item.text}</Text>
+                  <Text className={styles.chatText}>{item.content}</Text>
                 </Paper>
               )) : (
                 <Paper className={styles.emptyChat}>
@@ -814,10 +497,10 @@ function CodexTab() {
               placeholder="Say hi to Codex..."
             />
             <Group className={styles.composerActions}>
-              <Button variant="light" leftSection={<IconSend size={16} />} onClick={() => handleChat('plain')} loading={loading}>
+              <Button variant="light" leftSection={<IconSend size={16} />} onClick={() => handleChat('plain')} loading={responding}>
                 Normal Chat
               </Button>
-              <Button leftSection={<IconSend size={16} />} onClick={() => handleChat('stream')} loading={loading}>
+              <Button leftSection={<IconSend size={16} />} onClick={() => handleChat('stream')} loading={responding}>
                 Stream Chat
               </Button>
             </Group>

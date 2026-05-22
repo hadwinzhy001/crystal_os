@@ -22,11 +22,11 @@ function WorkspaceFallback() {
   )
 }
 
-export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, onBackHome, onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onPreviewSource, onUploadSource }) {
+export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, token = '', onBackHome, onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onPreviewSource, onUploadSource }) {
   if (activeView === 'chat') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <ChatView />
+        <ChatView token={token} spaces={spaces} />
       </Suspense>
     )
   }

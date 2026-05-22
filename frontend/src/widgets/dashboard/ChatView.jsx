@@ -1,24 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
-import { ActionIcon, Box, Group, ScrollArea, Stack, Text, Textarea, ThemeIcon } from '@mantine/core'
-import { IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ActionIcon, Box, Button, Group, ScrollArea, Select, Stack, Text, Textarea, ThemeIcon } from '@mantine/core'
+import { IconLoader2, IconRefresh, IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { DEFAULT_CODEX_SPACE_ID, useCodexChat } from '../../entities/codex/useCodexChat'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 function ChatMessage({ message }) {
   const { t } = useTranslation()
   const isUser = message.role === 'user'
+  const isEvent = message.role === 'event'
+  const isError = message.role === 'error'
 
   return (
     <Group className={`${styles.chatMessage} ${isUser ? styles.chatMessageUser : ''}`} align="flex-start">
       {!isUser ? (
         <ThemeIcon className={styles.chatAvatar} variant="light">
-          <IconSparkles size={18} stroke={1.8} />
+          {isEvent ? <IconLoader2 size={18} stroke={1.8} /> : <IconSparkles size={18} stroke={1.8} />}
         </ThemeIcon>
       ) : null}
       <Stack className={styles.chatBubbleStack} gap={5}>
-        <Text className={styles.chatAuthor}>{isUser ? t('chat.userName') : t('chat.assistantName')}</Text>
-        <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant}`}>
-          {message.content}
+        <Text className={styles.chatAuthor}>
+          {isUser ? t('chat.userName') : isEvent ? 'Codex event' : t('chat.assistantName')}
+          {message.meta ? ` · ${message.meta}` : ''}
+        </Text>
+        <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
+          {message.content || '...'}
         </Box>
       </Stack>
       {isUser ? (
@@ -30,41 +36,53 @@ function ChatMessage({ message }) {
   )
 }
 
-export default function ChatView() {
+export default function ChatView({ token, spaces = [] }) {
   const { t } = useTranslation()
-  const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [responding, setResponding] = useState(false)
   const viewportRef = useRef(null)
+  const {
+    activeSessionId,
+    messages,
+    resetChat,
+    responding,
+    selectSession,
+    selectSpace,
+    sendMessage: sendCodexMessage,
+    sessions,
+    spaceId,
+  } = useCodexChat({
+    token,
+    initialSpaceId: spaces[0]?.id || DEFAULT_CODEX_SPACE_ID,
+  })
+
+  const spaceOptions = useMemo(() => {
+    const options = spaces.map((space) => ({ value: space.id, label: space.name || space.id }))
+    if (!options.some((option) => option.value === spaceId)) {
+      options.unshift({ value: spaceId, label: spaceId })
+    }
+    return options
+  }, [spaceId, spaces])
+
+  const sessionOptions = useMemo(() => sessions.map((session) => ({
+    value: session.id,
+    label: session.title || session.id,
+  })), [sessions])
 
   useEffect(() => {
     viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, responding])
 
-  function sendMessage() {
+  useEffect(() => {
+    if (!spaces.length || spaceId !== DEFAULT_CODEX_SPACE_ID) return
+    selectSpace(spaces[0].id)
+  }, [selectSpace, spaceId, spaces])
+
+  async function sendMessage() {
     const content = draft.trim()
     if (!content || responding) return
 
-    const userMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      content,
-    }
-    setMessages((current) => [...current, userMessage])
     setDraft('')
-    setResponding(true)
-
-    window.setTimeout(() => {
-      setMessages((current) => [
-        ...current,
-        {
-          id: `assistant-${Date.now()}`,
-          role: 'assistant',
-          content: t('chat.placeholderReply'),
-        },
-      ])
-      setResponding(false)
-    }, 550)
+    await sendCodexMessage(content, { mode: 'stream' })
   }
 
   function handleKeyDown(event) {
@@ -110,13 +128,44 @@ export default function ChatView() {
           )}
         </ScrollArea>
 
-        <Box className={styles.chatComposerWrap}>
+        <Stack className={styles.chatComposerWrap} gap={10}>
+          <Group gap={8} wrap="wrap">
+            <Select
+              aria-label="Chat space"
+              data={spaceOptions}
+              disabled={responding}
+              value={spaceId}
+              onChange={(value) => {
+                selectSpace(value || DEFAULT_CODEX_SPACE_ID)
+              }}
+            />
+            <Select
+              aria-label="Codex session"
+              clearable
+              data={sessionOptions}
+              disabled={responding}
+              placeholder="New session"
+              value={activeSessionId || null}
+              onChange={(value) => {
+                selectSession(value || '')
+              }}
+            />
+            <Button
+              leftSection={<IconRefresh size={16} stroke={1.8} />}
+              variant="light"
+              disabled={responding}
+              onClick={resetChat}
+            >
+              New
+            </Button>
+          </Group>
           <Group className={styles.chatComposer} align="flex-end">
             <Textarea
               aria-label={t('chat.composerLabel')}
               autosize
               className="min-w-0 flex-1"
               classNames={{ input: styles.chatInput }}
+              disabled={responding}
               maxRows={6}
               minRows={1}
               placeholder={t('chat.inputPlaceholder')}
@@ -133,7 +182,7 @@ export default function ChatView() {
               <IconSend2 size={18} stroke={1.9} />
             </ActionIcon>
           </Group>
-        </Box>
+        </Stack>
       </Box>
     </Box>
   )

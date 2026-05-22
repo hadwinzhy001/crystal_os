@@ -25,6 +25,14 @@ function getDashboardRouteState(pathname) {
 }
 
 function getTopBarContent(activeView, selectedSpace, t) {
+  if (activeView === 'chat') {
+    return {
+      showGreetingIcon: false,
+      subtitle: t('chat.pageSubtitle'),
+      title: t('chat.pageTitle'),
+    }
+  }
+
   if (activeView === 'sources') {
     return {
       showGreetingIcon: false,
@@ -315,6 +323,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           loading={loading}
           spaces={spaces}
           selectedSpace={selectedSpace}
+          token={token}
           onBackHome={() => navigate('/')}
           onListSources={handleListSources}
           onDownloadSource={handleDownloadSource}

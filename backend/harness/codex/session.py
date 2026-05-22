@@ -188,10 +188,10 @@ class CodexSessionManager:
         if self._codex is not None:
             return
 
-        config = AppServerConfig(
-            codex_bin=CODEX_BIN.strip() or None,
-            cwd=str(self.workspace_root()),
-        )
+        config_kwargs: dict[str, Any] = {"cwd": str(self.workspace_root())}
+        if CODEX_BIN.strip():
+            config_kwargs["codex_bin"] = CODEX_BIN.strip()
+        config = AppServerConfig(**config_kwargs)
         self._codex = Codex(config=config)
 
         # 本地开发优先使用挂载的 auth.json；如果注入 OPENAI_API_KEY，则显式登录一次。

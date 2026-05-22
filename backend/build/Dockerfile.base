@@ -3,28 +3,24 @@ FROM python:3.12-slim
 WORKDIR /app
 
 ARG CODEX_BUILD_PROXY_URL=
-ARG CODEX_CLI_VERSION=0.132.0
-ARG CODEX_SDK_REF=refs/heads/main
+ARG CODEX_CLI_VERSION=0.133.0
+ARG CODEX_SDK_REF=refs/tags/rust-v0.133.0
 
 ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ENV PIP_DEFAULT_TIMEOUT=120
-ENV CODEX_BIN=/usr/local/bin/codex
-ENV NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
+ENV CODEX_RUNTIME_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
 
 RUN sed -i \
       -e 's|http://deb.debian.org/debian|https://mirrors.tuna.tsinghua.edu.cn/debian|g' \
       -e 's|http://deb.debian.org/debian-security|https://mirrors.tuna.tsinghua.edu.cn/debian-security|g' \
       /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates nodejs npm \
+    && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip
 
 RUN pip install --no-cache-dir PySocks==1.7.1
-
-RUN npm config set registry "$NPM_CONFIG_REGISTRY" \
-    && npm install -g "@openai/codex@${CODEX_CLI_VERSION}"
 
 RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
       export ALL_PROXY="$CODEX_BUILD_PROXY_URL" \
@@ -34,4 +30,5 @@ RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
              https_proxy="$CODEX_BUILD_PROXY_URL" \
              http_proxy="$CODEX_BUILD_PROXY_URL"; \
     fi \
+    && pip install --no-cache-dir --index-url "$CODEX_RUNTIME_INDEX_URL" "openai-codex-cli-bin==${CODEX_CLI_VERSION}" \
     && pip install --no-cache-dir --no-deps "openai-codex @ https://github.com/openai/codex/archive/${CODEX_SDK_REF}.tar.gz#subdirectory=sdk/python"

@@ -1,4 +1,4 @@
-ARG BACKEND_BASE_IMAGE=crystal-os-codex-base:codex-0.132.0
+ARG BACKEND_BASE_IMAGE=crystal-os-codex-base:codex-0.133.0
 FROM ${BACKEND_BASE_IMAGE}
 
 WORKDIR /app
