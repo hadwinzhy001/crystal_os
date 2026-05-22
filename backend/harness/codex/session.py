@@ -117,6 +117,11 @@ class CodexSessionManager:
                 raise CodexServiceError(f"Codex session not found: {session_id}")
             return session
 
+    def preload_client(self) -> None:
+        """在后端启动阶段加载 Codex SDK client，避免首条消息承担 client 冷启动耗时。"""
+        with self._lock:
+            self._ensure_client()
+
     def run_thread(
         self,
         *,
