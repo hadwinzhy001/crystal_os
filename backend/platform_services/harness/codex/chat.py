@@ -1,6 +1,8 @@
 from dataclasses import asdict, dataclass, is_dataclass
 from enum import Enum
 import json
+import queue
+import threading
 from typing import Any
 
 from openai_codex import SkillInput, TextInput
@@ -69,11 +71,15 @@ def _stream_chat_events(
     approval_mode: CodexApprovalMode,
 ):
     try:
-        for event in session_manager.stream_thread(
+        stream = session_manager.stream_thread(
             session_id=session_id,
             inputs=inputs,
             approval_mode=approval_mode,
-        ):
+        )
+        for event in _iter_with_heartbeat(stream):
+            if event is _HEARTBEAT:
+                yield _sse_comment("keep-alive")
+                continue
             if isinstance(event, dict) and "duration_ms" in event:
                 yield _sse("duration", event)
             else:
@@ -82,6 +88,41 @@ def _stream_chat_events(
         yield _sse("error", {"message": str(error)})
     except Exception as error:
         yield _sse("error", {"message": str(error)})
+
+
+_HEARTBEAT = object()
+_DONE = object()
+
+
+def _iter_with_heartbeat(events, *, interval_seconds: int = 15):
+    """Keep SSE connections active while the SDK blocks inside long tool calls."""
+    event_queue: queue.Queue[tuple[str, Any]] = queue.Queue()
+
+    def produce() -> None:
+        try:
+            for event in events:
+                event_queue.put(("event", event))
+        except Exception as error:
+            event_queue.put(("error", error))
+        finally:
+            event_queue.put(("done", _DONE))
+
+    threading.Thread(target=produce, daemon=True).start()
+
+    while True:
+        try:
+            kind, value = event_queue.get(timeout=interval_seconds)
+        except queue.Empty:
+            yield _HEARTBEAT
+            continue
+
+        if kind == "event":
+            yield value
+            continue
+        if kind == "error":
+            raise value
+        if kind == "done":
+            break
 
 
 def _build_inputs(
@@ -129,3 +170,7 @@ def _to_serializable(value: Any) -> Any:
 
 def _sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _sse_comment(text: str) -> str:
+    return f": {text}\n\n"

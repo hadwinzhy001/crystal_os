@@ -48,7 +48,14 @@ def create_adapter_router(auth_dependency) -> APIRouter:
         current_user: dict = Depends(auth_dependency),
     ):
         stream = _call_service(lambda: service.stream_message(session_id, request))
-        return StreamingResponse(stream, media_type="text/event-stream")
+        return StreamingResponse(
+            stream,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     @adapter_router.post("/sessions/{session_id}/commands", response_model=CodexCommandResponse)
     def run_codex_session_command(
