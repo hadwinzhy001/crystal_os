@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, useComputedColorScheme } from '@mantine/core'
+import { useComputedColorScheme } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -10,6 +10,7 @@ import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
 import { SourceRequestError, deleteSource, getSourceDownloadUrl, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
+import ProductAppShell from '../../shared/shell/ProductAppShell'
 
 function getDashboardRouteState(pathname) {
   const path = pathname.replace(/^\//, '')
@@ -296,27 +297,30 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   }
 
   return (
-    <Box className="grid h-screen w-screen grid-cols-[var(--dashboard-sidebar-width)_minmax(0,1fr)] overflow-hidden bg-dashboard-pageBg bg-cover bg-center bg-no-repeat text-dashboard-text [background-blend-mode:var(--app-background-blend-mode)] max-[1280px]:grid-cols-[80px_minmax(0,1fr)] max-[1024px]:grid-cols-[68px_minmax(0,1fr)]" style={{ backgroundImage: `url(${bgImage})` }}>
-      <Sidebar
-        activeView={activeView}
-        spaces={spaces}
-        spacesError={spacesError}
-        spacesLoading={spacesLoading}
-        selectedSpaceId={selectedSpaceId}
-        onCreateSpace={handleCreateSpace}
-        onDeleteSpace={handleDeleteSpace}
-        onLogout={onLogout}
-        onRenameSpace={handleRenameSpace}
-        onSelectSources={() => navigate('/sources')}
-        onSelectSystem={(viewId) => {
-          navigate(`/${viewId}`)
-        }}
-        onSelectHome={(viewId = 'home') => navigate(viewId === 'home' ? '/' : `/${viewId}`)}
-        onSelectSpace={(spaceId) => {
-          navigate(`/spaces/${encodeURIComponent(spaceId)}`)
-        }}
-      />
-      <main className="grid h-screen min-w-0 grid-rows-[var(--dashboard-topbar-height)_minmax(0,1fr)]">
+    <ProductAppShell
+      backgroundImage={bgImage}
+      sidebar={(
+        <Sidebar
+          activeView={activeView}
+          spaces={spaces}
+          spacesError={spacesError}
+          spacesLoading={spacesLoading}
+          selectedSpaceId={selectedSpaceId}
+          onCreateSpace={handleCreateSpace}
+          onDeleteSpace={handleDeleteSpace}
+          onLogout={onLogout}
+          onRenameSpace={handleRenameSpace}
+          onSelectSources={() => navigate('/sources')}
+          onSelectSystem={(viewId) => {
+            navigate(`/${viewId}`)
+          }}
+          onSelectHome={(viewId = 'home') => navigate(viewId === 'home' ? '/' : `/${viewId}`)}
+          onSelectSpace={(spaceId) => {
+            navigate(`/spaces/${encodeURIComponent(spaceId)}`)
+          }}
+        />
+      )}
+    >
         <TopBar {...topBarContent} />
         <Workspace
           activeView={activeView}
@@ -333,7 +337,6 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           onDeleteSources={handleDeleteSources}
           onUploadSource={handleUploadSource}
         />
-      </main>
-    </Box>
+    </ProductAppShell>
   )
 }

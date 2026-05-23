@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ActionIcon,
-  Badge,
   Box,
   Button,
   Group,
@@ -35,38 +34,46 @@ import {
 import { useTranslation } from 'react-i18next'
 import logoImage from '../../assets/login-logo.webp'
 import { sortSpacesByCreatedAt } from '../../entities/space/spaceSelectOptions'
+import { ProductNavItem, ProductNavSection } from '../../shared/shell/ProductNavigation'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
 import { DashboardIcon } from './iconMap'
-import { sidebarStyles as styles } from './sidebarStyles'
+import { productSidebarStyles as styles } from '../../shared/shell/productShellStyles'
 
 const VISIBLE_SPACE_LIMIT = 6
 
-function NavItem({ item, onClick }) {
+function renderDashboardIcon(item) {
+  return <DashboardIcon name={item.icon} />
+}
+
+function DashboardNavItem({ item, onClick }) {
   const { t } = useTranslation()
 
   return (
-    <UnstyledButton
-      className={`${styles.navItem} ${item.active ? styles.active : ''}`}
-      type="button"
+    <ProductNavItem
+      active={item.active}
+      badge={item.badge}
+      colorClass={item.color ? styles[item.color] : ''}
+      icon={renderDashboardIcon(item)}
+      label={item.labelKey ? t(item.labelKey) : item.label}
       onClick={onClick}
-    >
-      <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
-        <DashboardIcon name={item.icon} />
-      </ThemeIcon>
-      <Text className={styles.navLabel}>{item.labelKey ? t(item.labelKey) : item.label}</Text>
-      {item.badge ? <Badge className={styles.badge}>{item.badge}</Badge> : null}
-    </UnstyledButton>
+      styles={styles}
+    />
   )
 }
 
 function NavSection({ items, label, onSelect }) {
+  const { t } = useTranslation()
+
   return (
-    <Box component="nav" className={styles.navSection} aria-label={label}>
-      {items.map((item) => (
-        <NavItem item={item} key={item.id} onClick={() => onSelect?.(item)} />
-      ))}
-    </Box>
+    <ProductNavSection
+      ariaLabel={label}
+      items={items}
+      onSelect={onSelect}
+      renderIcon={renderDashboardIcon}
+      resolveLabel={(item) => item.labelKey ? t(item.labelKey) : item.label}
+      styles={styles}
+    />
   )
 }
 
@@ -129,7 +136,7 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
 
   return (
     <Box className={styles.spaceItem}>
-      <NavItem item={item} onClick={() => onSelect(item)} />
+      <DashboardNavItem item={item} onClick={() => onSelect(item)} />
       <Menu
         opened={menuOpened}
         position="right-start"

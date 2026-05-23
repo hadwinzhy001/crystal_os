@@ -1,6 +1,7 @@
 import { globalInteraction, dashboardText } from '../../shared/ui/uiTokens'
+import { productPageFrame } from '../../shared/shell/ProductWorkspace'
 
-const pageFrame = 'px-[18px] pb-[18px] pl-6 max-[1280px]:pl-5 max-[1024px]:px-4 max-[1024px]:pb-[18px]'
+const pageFrame = productPageFrame
 
 export const workspaceStyles = {
   pageFrame,

@@ -1,7 +1,8 @@
 import { Suspense, lazy } from 'react'
-import { Box, Stack } from '@mantine/core'
+import { Box } from '@mantine/core'
 import DashboardSectionPlaceholder from './DashboardSectionPlaceholder'
 import RightTaskPanel from './RightTaskPanel'
+import { ProductWorkspaceLayout, productPageFrame } from '../../shared/shell/ProductWorkspace'
 import { AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { dashboardSections, skillSection } from './dashboardMockData'
 import { workspaceStyles as styles } from './workspaceStyles'
@@ -16,7 +17,7 @@ const TeamView = lazy(() => import('./TeamView'))
 
 function WorkspaceFallback() {
   return (
-    <Box className={`min-h-0 overflow-hidden ${styles.pageFrame}`}>
+    <Box className={`min-h-0 overflow-hidden ${productPageFrame}`}>
       <AppSkeletonBlock className="rounded-[var(--dashboard-radius-lg)] border border-dashboard-border bg-dashboard-card p-4" rows={4} />
     </Box>
   )
@@ -98,14 +99,11 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   }
 
   return (
-    <Box component="section" className={styles.workspace} aria-busy={loading} aria-label="Dashboard workspace">
-      <Stack className={styles.contentColumn}>
-        {/* TODO: 对应 tmp/prd/dashboard/04-workspace.md，业务 API 接入后用真实 Dashboard widget 替换占位区。 */}
-        {dashboardSections.map((section) => (
-          <DashboardSectionPlaceholder section={section} key={section.id} />
-        ))}
-      </Stack>
-      <RightTaskPanel loading={loading} />
-    </Box>
+    <ProductWorkspaceLayout loading={loading} rightPanel={<RightTaskPanel loading={loading} />}>
+      {/* TODO: 对应 tmp/prd/dashboard/04-workspace.md，业务 API 接入后用真实 Dashboard widget 替换占位区。 */}
+      {dashboardSections.map((section) => (
+        <DashboardSectionPlaceholder section={section} key={section.id} />
+      ))}
+    </ProductWorkspaceLayout>
   )
 }
