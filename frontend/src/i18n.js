@@ -350,8 +350,6 @@ const resources = {
           dropHint: 'Drag files here, or click to choose',
           requirementLabel: 'Analysis requirements (optional)',
           requirementPlaceholder: 'Example: Only analyze the AI sections and ignore the business plan pages',
-          previewPastedImage: 'Preview pasted image',
-          removePastedImage: 'Remove pasted image',
           spaceHint: 'The AI will recognize content type automatically after upload.',
           spaceLabel: 'Target Space',
           startAdd: 'Start adding',
@@ -361,7 +359,7 @@ const resources = {
           urlPlaceholder: 'Paste webpage, article, or report URL',
           modes: {
             file: {
-              title: 'Upload file/audio',
+              title: 'Upload File',
               subtitle: 'Docs, images, audio, etc.',
             },
             url: {
@@ -369,7 +367,7 @@ const resources = {
               subtitle: 'Webpages, articles, reports, etc.',
             },
             text: {
-              title: 'Paste text/image',
+              title: 'Paste text',
               subtitle: 'Paste or type content',
             },
           },
@@ -842,8 +840,6 @@ const resources = {
           dropHint: '拖拽文件到这里，或点击选择',
           requirementLabel: '分析要求（可选）',
           requirementPlaceholder: '例如：只分析 AI 的部分，忽略商业计划页',
-          previewPastedImage: '预览粘贴的图片',
-          removePastedImage: '移除粘贴的图片',
           spaceHint: '上传后 AI 会识别内容类型。',
           spaceLabel: '指定空间',
           startAdd: '开始添加',
@@ -853,7 +849,7 @@ const resources = {
           urlPlaceholder: '粘贴网页、文章或报告链接',
           modes: {
             file: {
-              title: '上传文件/录音',
+              title: '上传文件',
               subtitle: '文档、图片、音频等',
             },
             url: {
@@ -861,7 +857,7 @@ const resources = {
               subtitle: '网页、文章、报告等',
             },
             text: {
-              title: '粘贴文本/图片',
+              title: '粘贴文本',
               subtitle: '粘贴或输入内容',
             },
           },

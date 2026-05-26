@@ -51,24 +51,51 @@ import { workspaceStyles as styles } from './workspaceStyles'
 const PAGE_SIZE_OPTIONS = ['15', '20', '30']
 const INPUT_MODES = ['file', 'url', 'text']
 const SUPPORTED_FILE_TYPES = [
-  { key: 'ppt', icon: <IconPresentation size={14} stroke={2} />, label: 'PPT', className: 'text-[#f97316]' },
-  { key: 'pdf', icon: <IconPdf size={14} stroke={2} />, label: 'PDF', className: 'text-[#f04444]' },
-  { key: 'doc', icon: <IconFileText size={14} stroke={2} />, label: 'DOC', className: 'text-[#2563eb]' },
-  { key: 'image', icon: <IconFile size={14} stroke={2} />, label: '图片', className: 'text-[#16a34a]' },
-  { key: 'mp3', icon: <IconMicrophone size={14} stroke={2} />, label: 'MP3', className: 'text-[#7c5cff]' },
-  { key: 'wav', icon: <IconMicrophone size={14} stroke={2} />, label: 'WAV', className: 'text-[#0891b2]' },
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.ppt',
+  '.pptx',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.mp3',
+  '.wav',
 ]
-
-function imageExtensionFromType(type) {
-  if (type === 'image/jpeg') return 'jpg'
-  if (type === 'image/webp') return 'webp'
-  if (type === 'image/gif') return 'gif'
-  return 'png'
-}
 
 function makeTimestampedFilename(prefix, extension) {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
   return `${prefix}-${timestamp}.${extension}`
+}
+
+function fileKey(file, index) {
+  return `${file.name}-${file.size}-${file.lastModified}-${index}`
+}
+
+function isImageFile(file) {
+  return file.type.startsWith('image/')
+}
+
+function filePreviewIcon(file) {
+  const filename = file.name.toLowerCase()
+  const iconProps = { size: 20, stroke: 1.8 }
+
+  if (filename.endsWith('.pdf')) return <IconPdf {...iconProps} />
+  if (['.ppt', '.pptx', '.pps', '.ppsx', '.pot', '.potx'].some((suffix) => filename.endsWith(suffix))) return <IconPresentation {...iconProps} />
+  if (['.doc', '.docx', '.txt', '.md'].some((suffix) => filename.endsWith(suffix))) return <IconFileText {...iconProps} />
+  if (['.mp3', '.wav', '.m4a'].some((suffix) => filename.endsWith(suffix))) return <IconMicrophone {...iconProps} />
+  return <IconFile {...iconProps} />
+}
+
+function filePreviewIconClass(file) {
+  const filename = file.name.toLowerCase()
+
+  if (filename.endsWith('.pdf')) return 'bg-[#fff1f1] text-[#f04444]'
+  if (['.ppt', '.pptx', '.pps', '.ppsx', '.pot', '.potx'].some((suffix) => filename.endsWith(suffix))) return 'bg-[#fff4e8] text-[#f97316]'
+  if (['.doc', '.docx', '.txt', '.md'].some((suffix) => filename.endsWith(suffix))) return 'bg-[#eef4ff] text-[#2563eb]'
+  if (['.mp3', '.wav', '.m4a'].some((suffix) => filename.endsWith(suffix))) return 'bg-[#f1edff] text-[#7c5cff]'
+  return 'bg-[#eef4ff] text-[#60708c]'
 }
 
 function formatSize(size) {
@@ -166,11 +193,10 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   const fileInputRef = useRef(null)
   const [activeMode, setActiveMode] = useState('file')
   const [analysisRequirement, setAnalysisRequirement] = useState('')
-  const [selectedFile, setSelectedFile] = useState(null)
+  const [selectedFiles, setSelectedFiles] = useState([])
+  const [filePreviews, setFilePreviews] = useState([])
   const [selectedSpace, setSelectedSpace] = useState('auto')
   const [submitting, setSubmitting] = useState(false)
-  const [pastedImages, setPastedImages] = useState([])
-  const [previewImage, setPreviewImage] = useState(null)
   const [urlValue, setUrlValue] = useState('')
   const [textValue, setTextValue] = useState('')
   const { t } = useTranslation()
@@ -182,41 +208,57 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
     if (!opened) {
       setActiveMode('file')
       setAnalysisRequirement('')
-      setSelectedFile(null)
+      setSelectedFiles([])
       setSelectedSpace('auto')
       setSubmitting(false)
-      setPastedImages((current) => {
-        current.forEach((image) => URL.revokeObjectURL(image.previewUrl))
-        return []
-      })
-      setPreviewImage(null)
       setUrlValue('')
       setTextValue('')
     }
   }, [opened])
 
-  function handleFileSelect(file) {
-    if (file) setSelectedFile(file)
+  useEffect(() => {
+    const previews = selectedFiles.map((file, index) => ({
+      file,
+      key: fileKey(file, index),
+      previewUrl: isImageFile(file) ? URL.createObjectURL(file) : '',
+    }))
+    setFilePreviews(previews)
+
+    return () => {
+      previews.forEach((preview) => {
+        if (preview.previewUrl) URL.revokeObjectURL(preview.previewUrl)
+      })
+    }
+  }, [selectedFiles])
+
+  function handleFileSelect(files) {
+    const nextFiles = Array.from(files || [])
+    if (nextFiles.length) setSelectedFiles((current) => [...current, ...nextFiles])
   }
 
   function handleFileInputChange(event) {
-    const [file] = Array.from(event.currentTarget.files || [])
+    handleFileSelect(event.currentTarget.files)
     event.currentTarget.value = ''
-    handleFileSelect(file)
+  }
+
+  function removeSelectedFile(index) {
+    setSelectedFiles((current) => current.filter((_, currentIndex) => currentIndex !== index))
   }
 
   async function handleStartAdd() {
-    if (activeMode === 'file' && !selectedFile) return
+    if (activeMode === 'file' && selectedFiles.length === 0) return
     if (activeMode === 'url' && !urlValue.trim()) return
-    if (activeMode === 'text' && !textValue.trim() && pastedImages.length === 0) return
+    if (activeMode === 'text' && !textValue.trim()) return
 
     setSubmitting(true)
     try {
       if (activeMode === 'file') {
-        await onSubmitFile(selectedFile, {
-          analysisRequirement,
-          spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
-        })
+        for (const file of selectedFiles) {
+          await onSubmitFile(file, {
+            analysisRequirement,
+            spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+          })
+        }
       }
 
       if (activeMode === 'url') {
@@ -228,20 +270,11 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       }
 
       if (activeMode === 'text') {
-        if (textValue.trim()) {
-          const markdownFile = new File([textValue], makeTimestampedFilename('markdown-input', 'md'), { type: 'text/markdown' })
-          await onSubmitFile(markdownFile, {
-            analysisRequirement,
-            spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
-          })
-        }
-
-        for (const image of pastedImages) {
-          await onSubmitFile(image.file, {
-            analysisRequirement,
-            spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
-          })
-        }
+        const markdownFile = new File([textValue], makeTimestampedFilename('markdown-input', 'md'), { type: 'text/markdown' })
+        await onSubmitFile(markdownFile, {
+          analysisRequirement,
+          spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+        })
       }
 
       onClose()
@@ -250,76 +283,60 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
     }
   }
 
-  function handleTextPaste(event) {
-    const items = Array.from(event.clipboardData?.items || [])
-    const imageItems = items.filter((item) => item.type.startsWith('image/'))
-    if (!imageItems.length) return
-
-    const nextImages = imageItems
-      .map((item) => {
-        const imageFile = item.getAsFile()
-        if (!imageFile) return null
-
-        const extension = imageExtensionFromType(imageFile.type)
-        const filename = makeTimestampedFilename('pasted-image', extension)
-        const file = new File([imageFile], filename, { type: imageFile.type || 'image/png' })
-        return {
-          file,
-          id: `${filename}-${globalThis.crypto?.randomUUID?.() || Math.random().toString(16).slice(2)}`,
-          name: filename,
-          previewUrl: URL.createObjectURL(file),
-        }
-      })
-      .filter(Boolean)
-
-    if (!nextImages.length) return
-
-    setPastedImages((current) => [...current, ...nextImages])
-    setTextValue((current) => {
-      const imageMarkdown = nextImages.map((image) => `![${image.name}](${image.name})`).join('\n')
-      return current ? `${current}\n${imageMarkdown}` : imageMarkdown
-    })
-  }
-
-  function removePastedImage(id) {
-    setPastedImages((current) => {
-      const image = current.find((item) => item.id === id)
-      if (image) URL.revokeObjectURL(image.previewUrl)
-      if (previewImage?.id === id) setPreviewImage(null)
-      return current.filter((item) => item.id !== id)
-    })
-  }
-
   const modeContent = {
     file: (
-      <Stack gap={12}>
+      <Stack className="h-full" gap={12}>
         <Box
-          className="rounded-[8px] border border-dashed border-[#9ec2ff] bg-[#fbfdff] px-6 py-6 text-center"
+          className="flex h-full flex-col rounded-[8px] border border-dashed border-[#9ec2ff] bg-[#fbfdff] px-6 pb-5 pt-6 text-center"
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault()
-            handleFileSelect(event.dataTransfer.files?.[0])
+            handleFileSelect(event.dataTransfer.files)
           }}
         >
-          <input ref={fileInputRef} className="hidden" type="file" onChange={handleFileInputChange} />
-          <Text className="text-[15px] font-normal text-[#34435c]">
-            {selectedFile ? selectedFile.name : t('sources.addModal.dropHint')}
-          </Text>
-          <Button
-            className="mt-5 rounded-[8px] bg-[#1167ff] px-6 text-[15px] font-normal text-white shadow-[0_10px_20px_rgba(17,103,255,0.18)]"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {t('sources.addModal.chooseFile')}
-          </Button>
-          <Text className="mt-5 text-[12px] font-normal text-[#8a98b3]">{t('sources.addModal.supportedTypes')}</Text>
-          <Group className="mt-4 justify-center gap-2" wrap="wrap">
-            {SUPPORTED_FILE_TYPES.map((type) => (
-              <Group key={type.key} className="h-9 rounded-[7px] border border-[#dbe4f2] bg-white px-3 text-[13px] font-normal text-[#34435c] shadow-[0_6px_14px_rgba(30,44,80,0.04)]" gap={6} wrap="nowrap">
-                <Box className={type.className}>{type.icon}</Box>
-                <span>{type.label}</span>
-              </Group>
-            ))}
-          </Group>
+          <input ref={fileInputRef} className="hidden" type="file" multiple onChange={handleFileInputChange} />
+          <Box className="min-h-0 flex-1">
+            {filePreviews.length ? (
+              <Box className="ui-scrollbar mx-auto grid max-h-[118px] max-w-[640px] grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-2 overflow-y-auto text-left">
+                {filePreviews.map((preview, index) => (
+                  <Box key={preview.key} className="relative grid min-w-0 grid-cols-[42px_minmax(0,1fr)] items-center gap-2 rounded-[8px] border border-[#dbe4f2] bg-white p-2 shadow-[0_6px_14px_rgba(30,44,80,0.04)]">
+                    <Box className={`grid h-[42px] w-[42px] place-items-center overflow-hidden rounded-[7px] ${preview.previewUrl ? 'bg-[#f8fafc]' : filePreviewIconClass(preview.file)}`}>
+                      {preview.previewUrl ? (
+                        <img alt={preview.file.name} className="h-full w-full object-contain" src={preview.previewUrl} />
+                      ) : (
+                        filePreviewIcon(preview.file)
+                      )}
+                    </Box>
+                    <Box className="min-w-0 pr-6">
+                      <Text className="truncate text-[13px] font-normal text-[#26344d]">{preview.file.name}</Text>
+                      <Text className="mt-0.5 text-[12px] font-normal text-[#8a98b3]">{formatSize(preview.file.size)}</Text>
+                    </Box>
+                    <ActionIcon
+                      aria-label={t('common.delete')}
+                      className="absolute right-1.5 top-1.5 h-5 w-5 rounded-full text-[#d94848]"
+                      variant="subtle"
+                      onClick={() => removeSelectedFile(index)}
+                    >
+                      <IconX size={13} stroke={2} />
+                    </ActionIcon>
+                  </Box>
+                ))}
+              </Box>
+            ) : (
+              <Text className="pt-2 text-[15px] font-normal text-[#34435c]">{t('sources.addModal.dropHint')}</Text>
+            )}
+          </Box>
+          <Box className="mt-3 flex flex-col items-center">
+            <Button
+              className="rounded-[8px] bg-[#1167ff] px-6 text-[15px] font-normal text-white shadow-[0_10px_20px_rgba(17,103,255,0.18)]"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {t('sources.addModal.chooseFile')}
+            </Button>
+            <Text className="mt-3 text-[12px] font-normal text-[#8a98b3]">
+              {t('sources.addModal.supportedTypes')}: {SUPPORTED_FILE_TYPES.join(', ')}
+            </Text>
+          </Box>
         </Box>
       </Stack>
     ),
@@ -338,43 +355,16 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       </Box>
     ),
     text: (
-      <Stack className="h-full" gap={8}>
-        <Textarea
-          className={pastedImages.length ? 'h-[132px]' : 'h-full'}
-          classNames={{
-            input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
-            wrapper: 'h-full',
-          }}
-          placeholder={t('sources.addModal.textPlaceholder')}
-          value={textValue}
-          onChange={(event) => setTextValue(event.currentTarget.value)}
-          onPaste={handleTextPaste}
-        />
-        {pastedImages.length ? (
-          <Group className="ui-scrollbar h-[76px] overflow-x-auto overflow-y-hidden rounded-[8px] border border-[#e4ebf6] bg-[#fbfdff] p-2" gap={8} wrap="nowrap">
-            {pastedImages.map((image) => (
-              <Box key={image.id} className="relative h-[58px] w-[78px] flex-none overflow-hidden rounded-[7px] border border-[#dbe4f2] bg-white">
-                <button
-                  aria-label={t('sources.addModal.previewPastedImage')}
-                  className="block h-full w-full"
-                  type="button"
-                  onClick={() => setPreviewImage(image)}
-                >
-                  <img alt={image.name} className="h-full w-full object-cover" src={image.previewUrl} />
-                </button>
-                <button
-                  aria-label={t('sources.addModal.removePastedImage')}
-                  className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-white/90 text-[#d94848] shadow-sm"
-                  type="button"
-                  onClick={() => removePastedImage(image.id)}
-                >
-                  <IconX size={13} stroke={2} />
-                </button>
-              </Box>
-            ))}
-          </Group>
-        ) : null}
-      </Stack>
+      <Textarea
+        className="h-full"
+        classNames={{
+          input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
+          wrapper: 'h-full',
+        }}
+        placeholder={t('sources.addModal.textPlaceholder')}
+        value={textValue}
+        onChange={(event) => setTextValue(event.currentTarget.value)}
+      />
     ),
   }
 
@@ -398,20 +388,6 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
       }}
     >
       <Stack gap={16}>
-        <Modal
-          centered
-          opened={Boolean(previewImage)}
-          onClose={() => setPreviewImage(null)}
-          size={520}
-          title={previewImage?.name}
-          classNames={{ content: 'rounded-[10px]' }}
-        >
-          {previewImage ? (
-            <Box className="overflow-hidden rounded-[8px] border border-[#e2e8f3] bg-[#f8fafc]">
-              <img alt={previewImage.name} className="max-h-[520px] w-full object-contain" src={previewImage.previewUrl} />
-            </Box>
-          ) : null}
-        </Modal>
         <Tabs
           value={activeMode}
           onChange={(value) => setActiveMode(value || 'file')}
@@ -445,7 +421,7 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
           </Tabs.List>
         </Tabs>
 
-        <Box className="h-[216px]">
+        <Box className={activeMode === 'file' && filePreviews.length ? 'h-[260px]' : 'h-[216px]'}>
           {modeContent[activeMode]}
         </Box>
 
@@ -482,7 +458,7 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
         <Group className="justify-end gap-4">
           <Button
             className="h-12 rounded-[8px] bg-[#1167ff] px-8 text-[15px] font-normal text-white shadow-[0_10px_20px_rgba(17,103,255,0.2)]"
-            disabled={(activeMode === 'file' && !selectedFile) || (activeMode === 'url' && !urlValue.trim()) || (activeMode === 'text' && !textValue.trim() && pastedImages.length === 0)}
+            disabled={(activeMode === 'file' && selectedFiles.length === 0) || (activeMode === 'url' && !urlValue.trim()) || (activeMode === 'text' && !textValue.trim())}
             loading={submitting}
             onClick={handleStartAdd}
           >
