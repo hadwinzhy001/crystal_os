@@ -4,18 +4,26 @@ WORKDIR /app
 
 ARG CODEX_BUILD_PROXY_URL=
 ARG CODEX_CLI_VERSION=0.133.0
-ARG CODEX_SDK_REF=refs/tags/rust-v0.133.0
 
 ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ENV PIP_DEFAULT_TIMEOUT=120
 ENV CODEX_RUNTIME_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ENV PADDLE_PDX_CACHE_HOME=/app/model/ocr/paddleocr
+ENV PADDLE_PDX_MODEL_SOURCE=bos
+ENV PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
 
 RUN sed -i \
       -e 's|http://deb.debian.org/debian|https://mirrors.tuna.tsinghua.edu.cn/debian|g' \
       -e 's|http://deb.debian.org/debian-security|https://mirrors.tuna.tsinghua.edu.cn/debian-security|g' \
       /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      fonts-noto-cjk \
+      libgl1 \
+      libgomp1 \
+      libreoffice-impress \
+      poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip
@@ -30,5 +38,13 @@ RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
              https_proxy="$CODEX_BUILD_PROXY_URL" \
              http_proxy="$CODEX_BUILD_PROXY_URL"; \
     fi \
-    && pip install --no-cache-dir --index-url "$CODEX_RUNTIME_INDEX_URL" "openai-codex-cli-bin==${CODEX_CLI_VERSION}" \
-    && pip install --no-cache-dir --no-deps "openai-codex @ https://github.com/openai/codex/archive/${CODEX_SDK_REF}.tar.gz#subdirectory=sdk/python"
+    && pip install --no-cache-dir --index-url "$CODEX_RUNTIME_INDEX_URL" "openai-codex-cli-bin==${CODEX_CLI_VERSION}"
+
+COPY codex/sdk/python /tmp/codex-sdk-python
+
+RUN pip install --no-cache-dir --no-deps /tmp/codex-sdk-python \
+    && rm -rf /tmp/codex-sdk-python
+
+COPY Crystal_OS/backend/requirements-model.txt ./requirements-model.txt
+
+RUN pip install --no-cache-dir --retries 5 -r requirements-model.txt
