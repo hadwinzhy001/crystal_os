@@ -12,15 +12,13 @@ from platform_services.ocr import service as ocr_service
 from platform_services.ocr.PaddleOCR import provider as paddleocr_provider
 
 
-def setup_function():
-    """每个 OCR 测试前清空 provider 运行态，避免状态泄漏。"""
+@pytest.fixture(autouse=True)
+def reset_ocr_state():
+    """每个 OCR 测试前后清空 provider 运行态，避免状态泄漏。"""
     ocr_service._RUNNING_PROVIDERS.clear()
     paddleocr_provider._ENGINE = None
     paddleocr_provider._ENGINES.clear()
-
-
-def teardown_function():
-    """每个 OCR 测试后清空 provider 运行态，避免影响后续测试。"""
+    yield
     ocr_service._RUNNING_PROVIDERS.clear()
     paddleocr_provider._ENGINE = None
     paddleocr_provider._ENGINES.clear()
