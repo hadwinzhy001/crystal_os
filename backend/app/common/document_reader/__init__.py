@@ -7,6 +7,7 @@ from .core import (
     load_reading,
     reader_capabilities,
     read_document,
+    reading_relpath,
     reading_path,
     reading_root,
     source_metadata,
@@ -24,7 +25,6 @@ from .ppt import read_pptx as _read_pptx
 from .excel import read_excel as _read_excel
 from .text import read_text_like as _read_text_like
 from .types import DocumentSection
-from .utils import atomic_write_json as _atomic_write_json
 from .utils import has_non_placeholder_text as _has_non_placeholder_text
 from .utils import module_available as _module_available
 from .utils import normalize_text as _normalize_text
@@ -40,6 +40,7 @@ __all__ = [
     "load_reading",
     "reader_capabilities",
     "read_document",
+    "reading_relpath",
     "reading_path",
     "reading_root",
     "source_metadata",

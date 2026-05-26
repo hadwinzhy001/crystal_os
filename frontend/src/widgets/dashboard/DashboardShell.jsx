@@ -8,7 +8,7 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { SourceRequestError, deleteSource, getSourceDownloadUrl, getSourceReading, listSources, uploadSource } from '../../entities/source/sourcesApi'
+import { SourceRequestError, deleteSource, getSourceDownloadUrl, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 import ProductAppShell from '../../shared/shell/ProductAppShell'
 
@@ -275,10 +275,6 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     window.open(payload.url, '_blank', 'noopener,noreferrer')
   }
 
-  async function handlePreviewSource(source) {
-    return getSourceReading(token, source.id)
-  }
-
   async function handleDownloadSources(selectedSources) {
     for (const source of selectedSources) {
       await handleDownloadSource(source)
@@ -331,7 +327,6 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           onListSources={handleListSources}
           onDownloadSource={handleDownloadSource}
           onDownloadSources={handleDownloadSources}
-          onPreviewSource={handlePreviewSource}
           onDeleteSource={handleDeleteSource}
           onDeleteSources={handleDeleteSources}
           onUploadSource={handleUploadSource}

@@ -58,8 +58,12 @@ def reading_root() -> Path:
 
 
 def reading_path(source_id: str) -> Path:
+    return reading_root() / reading_relpath(source_id).name
+
+
+def reading_relpath(source_id: str) -> Path:
     artifact_id = re.sub(r"[^A-Za-z0-9._-]+", "_", source_id)[:128] or "source"
-    return reading_root() / f"{artifact_id}.json"
+    return Path("sources") / "readings" / f"{artifact_id}.json"
 
 
 def load_reading(source_id: str) -> dict | None:
@@ -203,8 +207,7 @@ def read_document(source: dict, local_path: Path) -> dict:
 
 def source_metadata(source: dict) -> dict:
     return {
-        "biz_type": source.get("biz_type"),
-        "biz_id": source.get("biz_id"),
+        "space_id": source.get("space_id"),
         "uploaded_by": source.get("uploaded_by"),
         "object_key": source.get("object_key"),
         "mime_type": source.get("mime_type"),

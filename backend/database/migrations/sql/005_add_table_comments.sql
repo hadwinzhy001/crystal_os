@@ -1,0 +1,45 @@
+COMMENT ON TABLE users IS '系统用户表，保存登录账号和基础状态';
+COMMENT ON COLUMN users.id IS '用户唯一标识';
+COMMENT ON COLUMN users.username IS '登录用户名';
+COMMENT ON COLUMN users.password_hash IS '密码哈希';
+COMMENT ON COLUMN users.is_active IS '账号是否启用';
+COMMENT ON COLUMN users.created_at IS '用户创建时间';
+
+COMMENT ON TABLE spaces IS '业务空间表，保存用户创建的工作空间';
+COMMENT ON COLUMN spaces.id IS '空间唯一标识';
+COMMENT ON COLUMN spaces.owner_id IS '空间所属用户 ID';
+COMMENT ON COLUMN spaces.name IS '空间名称';
+COMMENT ON COLUMN spaces.slug IS '空间路径标识';
+COMMENT ON COLUMN spaces.description IS '空间描述';
+COMMENT ON COLUMN spaces.status IS '空间状态';
+COMMENT ON COLUMN spaces.created_at IS '空间创建时间';
+COMMENT ON COLUMN spaces.updated_at IS '空间更新时间';
+COMMENT ON COLUMN spaces.icon IS '空间图标标识';
+
+COMMENT ON TABLE files IS '文件管理表，保存上传文件的元数据和读取状态，不保存原始文件内容';
+COMMENT ON COLUMN files.id IS '文件唯一标识';
+COMMENT ON COLUMN files.filename IS '用户可见文件名';
+COMMENT ON COLUMN files.size IS '文件大小，单位字节';
+COMMENT ON COLUMN files.mime_type IS '文件 MIME 类型';
+COMMENT ON COLUMN files.storage_provider IS '底层存储提供方';
+COMMENT ON COLUMN files.bucket IS '对象存储 Bucket';
+COMMENT ON COLUMN files.object_key IS '对象存储 Key';
+COMMENT ON COLUMN files.url IS '文件存储地址，例如 oss://bucket/object_key';
+COMMENT ON COLUMN files.etag IS '对象存储返回的 ETag';
+COMMENT ON COLUMN files.uploaded_by IS '上传用户 ID';
+COMMENT ON COLUMN files.status IS '文件管理状态';
+COMMENT ON COLUMN files.deleted IS '是否已软删除';
+COMMENT ON COLUMN files.deleted_at IS '软删除时间';
+COMMENT ON COLUMN files.reader_supported IS '当前文件是否支持文档读取';
+COMMENT ON COLUMN files.reader_status IS '文档读取状态';
+COMMENT ON COLUMN files.reader_artifact_path IS '文档读取结果 artifact 相对路径';
+COMMENT ON COLUMN files.reader_section_count IS '文档读取后的分段数量';
+COMMENT ON COLUMN files.reader_text_chars IS '文档读取后的有效文本字符数';
+COMMENT ON COLUMN files.reader_image_count IS '文档读取出的图片数量';
+COMMENT ON COLUMN files.reader_error IS '最近一次文档读取错误';
+COMMENT ON COLUMN files.created_at IS '文件记录创建时间';
+COMMENT ON COLUMN files.updated_at IS '文件记录更新时间';
+
+COMMENT ON TABLE schema_migrations IS '数据库迁移记录表，保存已执行的迁移版本';
+COMMENT ON COLUMN schema_migrations.version IS '迁移版本号，对应迁移 SQL 文件名';
+COMMENT ON COLUMN schema_migrations.applied_at IS '迁移执行时间';

@@ -5,6 +5,7 @@ import tempfile
 import types
 import zipfile
 import zlib
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -42,11 +43,15 @@ common_pkg = types.ModuleType("app.common")
 common_pkg.__path__ = [str(BACKEND_ROOT / "app" / "common")]
 sys.modules["app.common"] = common_pkg
 sys.modules.setdefault("pymupdf", types.ModuleType("pymupdf"))
+if "psycopg" not in sys.modules:
+    psycopg = types.ModuleType("psycopg")
+    psycopg.connect = lambda **kwargs: None
+    sys.modules["psycopg"] = psycopg
 document_reader = importlib.import_module("app.common.document_reader")
 sys.modules["app.common.document_reader"] = document_reader
-service_spec = importlib.util.spec_from_file_location("common_service", BACKEND_ROOT / "app" / "common" / "service.py")
-common_service = importlib.util.module_from_spec(service_spec)
-service_spec.loader.exec_module(common_service)
+file_manager_service_spec = importlib.util.spec_from_file_location("file_manager_service", BACKEND_ROOT / "app" / "common" / "file_manager" / "service.py")
+file_manager_service = importlib.util.module_from_spec(file_manager_service_spec)
+file_manager_service_spec.loader.exec_module(file_manager_service)
 
 
 class TestDocumentReader:
@@ -59,7 +64,7 @@ class TestDocumentReader:
                 {
                     "id": "source-1",
                     "filename": "deck.pptx",
-                    "biz_id": "space-1",
+                    "space_id": "space-1",
                     "analysis_requirement": "Focus on product requirements.",
                     "mime_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 },
@@ -69,7 +74,7 @@ class TestDocumentReader:
         assert payload["document_type"] == "pptx"
         assert payload["section_count"] == 1
         assert payload["image_count"] == 1
-        assert payload["source_metadata"]["biz_id"] == "space-1"
+        assert payload["source_metadata"]["space_id"] == "space-1"
         assert "analysis_requirement" not in payload["source_metadata"]
         assert payload["sections"][0]["images"][0]["target"] == "../media/image1.png"
         assert payload["sections"][0]["images"][0]["content_type"] == "image/png"
@@ -438,157 +443,34 @@ class TestDocumentReader:
         assert payload["document_type"] == "ppt"
         assert "First slide title" in payload["sections"][0]["text"]
 
-    def test_service_reads_local_source(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            workspace = Path(temp_dir)
-            source_dir = workspace / "sources"
-            source_dir.mkdir(parents=True)
-            source_path = source_dir / "notes.txt"
-            source_path.write_text("Document line one\nDocument line two", encoding="utf-8")
-            registry = [
-                {
-                    "id": "local-source",
-                    "filename": "notes.txt",
-                    "relative_path": "sources/notes.txt",
-                    "size": source_path.stat().st_size,
-                    "mime_type": "text/plain",
-                    "biz_type": "source",
-                    "biz_id": "space-local",
-                    "analysis_requirement": "Keep all lines.",
-                    "uploaded_by": "tester",
-                    "deleted": False,
-                    "reader": {"supported": True, "status": "pending"},
-                }
-            ]
-            (source_dir / "registry.json").write_text(__import__("json").dumps(registry), encoding="utf-8")
-
-            original_service_root = common_service.settings.workspace_root
-            original_reader_root = document_reader.settings.workspace_root
-            common_service.settings.__dict__["workspace_root"] = temp_dir
-            document_reader.settings.__dict__["workspace_root"] = temp_dir
-            try:
-                reading = common_service.read_source_document("local-source", refresh=True)
-                registry_after = __import__("json").loads((source_dir / "registry.json").read_text(encoding="utf-8"))
-            finally:
-                common_service.settings.__dict__["workspace_root"] = original_service_root
-                document_reader.settings.__dict__["workspace_root"] = original_reader_root
-
-        assert reading["section_count"] == 1
-        assert "Document line one" in reading["sections"][0]["text"]
-        assert registry_after[0]["reader"]["status"] == "ready"
-
-    def test_service_reads_local_pptx_with_images_notes(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            workspace = Path(temp_dir)
-            source_dir = workspace / "sources"
-            source_dir.mkdir(parents=True)
-            source_path = source_dir / "产品评审.pptx"
-            self._write_minimal_pptx(source_path, notes_text="Speaker note for roadmap risks")
-            registry = [
-                {
-                    "id": "pptx-local-source",
-                    "filename": "产品评审.pptx",
-                    "relative_path": "sources/产品评审.pptx",
-                    "size": source_path.stat().st_size,
-                    "mime_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    "biz_type": "source",
-                    "biz_id": "space-pptx",
-                    "analysis_requirement": "Extract slide and speaker note facts.",
-                    "uploaded_by": "tester",
-                    "deleted": False,
-                    "reader": {"supported": True, "status": "pending"},
-                }
-            ]
-            (source_dir / "registry.json").write_text(__import__("json").dumps(registry, ensure_ascii=False), encoding="utf-8")
-
-            original_service_root = common_service.settings.workspace_root
-            original_reader_root = document_reader.settings.workspace_root
-            common_service.settings.__dict__["workspace_root"] = temp_dir
-            document_reader.settings.__dict__["workspace_root"] = temp_dir
-            try:
-                reading = common_service.read_source_document("pptx-local-source", refresh=True)
-                registry_after = __import__("json").loads((source_dir / "registry.json").read_text(encoding="utf-8"))
-            finally:
-                common_service.settings.__dict__["workspace_root"] = original_service_root
-                document_reader.settings.__dict__["workspace_root"] = original_reader_root
-
-        assert reading["document_type"] == "pptx"
-        assert reading["filename"] == "产品评审.pptx"
-        assert reading["image_count"] == 1
-        assert reading["sections"][0]["image_count"] == 1
-        assert "Speaker note for roadmap risks" in reading["sections"][0]["text"]
-        assert registry_after[0]["reader"]["status"] == "ready"
-
     def test_complete_upload_preserves_readable_unicode_filename(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            original_service_root = common_service.settings.workspace_root
-            common_service.settings.__dict__["workspace_root"] = temp_dir
-            try:
-                source = common_service.complete_oss_upload(
-                    object_key="uploads/source/space-name/file.pdf",
-                    filename="../产品 需求 评审.pdf",
-                    size=12,
-                    mime_type="application/pdf",
-                    biz_type="source",
-                    biz_id="space-name",
-                    analysis_requirement="Keep the original title.",
-                    etag=None,
-                    uploaded_by="tester",
-                )
-            finally:
-                common_service.settings.__dict__["workspace_root"] = original_service_root
+        row = self._file_row(
+            file_id="11111111-1111-1111-1111-111111111111",
+            filename="产品 需求 评审.pdf",
+            size=12,
+            mime_type="application/pdf",
+            object_key="uploads/files/2026/05/26/file.pdf",
+            url="oss://bucket/uploads/files/2026/05/26/file.pdf",
+            uploaded_by="22222222-2222-2222-2222-222222222222",
+        )
+        with mock.patch.object(file_manager_service, "get_conn", return_value=self._fake_conn(row)):
+            source = file_manager_service.complete_file_upload(
+                object_key="uploads/source/space-name/file.pdf",
+                filename="../产品 需求 评审.pdf",
+                size=12,
+                mime_type="application/pdf",
+                etag=None,
+                uploaded_by="tester",
+            )
 
         assert source["filename"] == "产品 需求 评审.pdf"
-        assert source["analysis_requirement"] == "Keep the original title."
-        assert source["reader"]["supported"]
+        assert "analysis_requirement" not in source
+        assert "biz_id" not in source
+        assert "biz_type" not in source
+        assert "reader" not in source
 
     def test_display_filename_removes_control_chars_and_path_prefixes(self):
-        assert common_service._display_filename("folder\\deck\x00 name.pptx") == "deck name.pptx"
-
-    def test_cached_reading_syncs_registry_reader_state(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            workspace = Path(temp_dir)
-            source_dir = workspace / "sources"
-            reading_dir = source_dir / "readings"
-            reading_dir.mkdir(parents=True)
-            registry = [
-                {
-                    "id": "cached-source",
-                    "filename": "cached.txt",
-                    "relative_path": "sources/cached.txt",
-                    "size": 12,
-                    "mime_type": "text/plain",
-                    "biz_type": "source",
-                    "biz_id": "space-cached",
-                    "deleted": False,
-                    "reader": {"supported": True, "status": "pending"},
-                }
-            ]
-            (source_dir / "registry.json").write_text(__import__("json").dumps(registry), encoding="utf-8")
-            reading = {
-                "source_id": "cached-source",
-                "filename": "cached.txt",
-                "status": "ready",
-                "section_count": 1,
-                "text_chars": 12,
-                "image_count": 0,
-            }
-            (reading_dir / "cached-source.json").write_text(__import__("json").dumps(reading), encoding="utf-8")
-
-            original_service_root = common_service.settings.workspace_root
-            original_reader_root = document_reader.settings.workspace_root
-            common_service.settings.__dict__["workspace_root"] = temp_dir
-            document_reader.settings.__dict__["workspace_root"] = temp_dir
-            try:
-                common_service.get_source_reading("cached-source")
-                synced = __import__("json").loads((source_dir / "registry.json").read_text(encoding="utf-8"))[0]["reader"]
-            finally:
-                common_service.settings.__dict__["workspace_root"] = original_service_root
-                document_reader.settings.__dict__["workspace_root"] = original_reader_root
-
-        assert synced["status"] == "ready"
-        assert synced["artifact_path"] == "sources/readings/cached-source.json"
-        assert synced["section_count"] == 1
+        assert file_manager_service._display_filename("folder\\deck\x00 name.pptx") == "deck name.pptx"
 
     def test_reader_capabilities_report_runtime_dependencies(self):
         ocr_capabilities = {
@@ -702,6 +584,65 @@ class TestDocumentReader:
 
         assert getattr(raised.value, "status_code", None) == 422
         assert "encrypted or permission-protected" in getattr(raised.value, "detail", "")
+
+    def _file_row(
+        self,
+        *,
+        file_id: str,
+        filename: str,
+        size: int,
+        mime_type: str,
+        object_key: str,
+        url: str,
+        uploaded_by: str,
+    ):
+        now = datetime.now(UTC)
+        return (
+            file_id,
+            filename,
+            size,
+            mime_type,
+            "oss",
+            "bucket",
+            object_key,
+            url,
+            None,
+            uploaded_by,
+            "completed",
+            False,
+            None,
+            now,
+            now,
+        )
+
+    def _fake_conn(self, row):
+        class FakeCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def execute(self, *args, **kwargs):
+                return None
+
+            def fetchone(self):
+                return row
+
+        class FakeConn:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def cursor(self):
+                return FakeCursor()
+
+            def commit(self):
+                return None
+
+        return FakeConn()
 
     def _fake_pymupdf_module(self, pages, image_extensions: dict[int, str] | None = None, needs_pass: bool = False):
         image_extensions = image_extensions or {}

@@ -20,8 +20,6 @@ export async function uploadSource(token, file, options = {}) {
     filename: file.name,
     size: file.size,
     mime_type: file.type || 'application/octet-stream',
-    biz_type: 'source',
-    biz_id: options.spaceId || undefined,
   }
 
   const initResponse = await fetch(initUrl, {
@@ -65,9 +63,6 @@ export async function uploadSource(token, file, options = {}) {
     filename: file.name,
     size: file.size,
     mime_type: file.type || 'application/octet-stream',
-    biz_type: 'source',
-    biz_id: options.spaceId || undefined,
-    analysis_requirement: options.analysisRequirement || undefined,
     etag: ossResponse.headers.get('etag'),
   }
 
@@ -83,11 +78,35 @@ export async function uploadSource(token, file, options = {}) {
     throw error
   }
 
-  return response.json()
+  const fileRecord = await response.json()
+  const sourceUrl = `${API_BASE}/api/app/sources`
+  const sourceMethod = 'POST'
+  const sourceHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  }
+  const sourceInput = {
+    file_id: fileRecord.id,
+    space_id: options.spaceId || undefined,
+    analysis_requirement: options.analysisRequirement || undefined,
+  }
+  const sourceResponse = await fetch(sourceUrl, {
+    method: sourceMethod,
+    headers: sourceHeaders,
+    body: JSON.stringify(sourceInput),
+  })
+
+  if (!sourceResponse.ok) {
+    const error = new SourceRequestError('SOURCE_CREATE_FAILED', sourceResponse.status)
+    await logApiError({ module: 'source', action: 'createSource', request: { url: sourceUrl, method: sourceMethod, headers: sourceHeaders, input: sourceInput }, response: sourceResponse, error })
+    throw error
+  }
+
+  return sourceResponse.json()
 }
 
 export async function listSources(token) {
-  const url = `${API_BASE}/api/app/common/file-manager/files`
+  const url = `${API_BASE}/api/app/sources`
   const method = 'GET'
   const headers = { Authorization: `Bearer ${token}` }
   const response = await fetch(url, {
@@ -105,7 +124,7 @@ export async function listSources(token) {
 }
 
 export async function getSourceDownloadUrl(token, sourceId) {
-  const url = `${API_BASE}/api/app/common/file-manager/files/${encodeURIComponent(sourceId)}/download-url`
+  const url = `${API_BASE}/api/app/sources/${encodeURIComponent(sourceId)}/download-url`
   const method = 'GET'
   const headers = { Authorization: `Bearer ${token}` }
   const response = await fetch(url, {
@@ -121,25 +140,8 @@ export async function getSourceDownloadUrl(token, sourceId) {
   return response.json()
 }
 
-export async function getSourceReading(token, sourceId, { refresh = false } = {}) {
-  const url = `${API_BASE}/api/app/common/file-manager/files/${encodeURIComponent(sourceId)}/reading${refresh ? '?refresh=true' : ''}`
-  const method = 'GET'
-  const headers = { Authorization: `Bearer ${token}` }
-  const response = await fetch(url, {
-    headers,
-  })
-
-  if (!response.ok) {
-    const error = new SourceRequestError('SOURCE_READING_FAILED', response.status)
-    await logApiError({ module: 'source', action: 'getReading', request: { url, method, headers, input: { sourceId, refresh } }, response, error })
-    throw error
-  }
-
-  return response.json()
-}
-
 export async function deleteSource(token, sourceId) {
-  const url = `${API_BASE}/api/app/common/file-manager/files/${encodeURIComponent(sourceId)}`
+  const url = `${API_BASE}/api/app/sources/${encodeURIComponent(sourceId)}`
   const method = 'DELETE'
   const headers = { Authorization: `Bearer ${token}` }
   const response = await fetch(url, {

@@ -52,11 +52,21 @@ def table_schema(table_name: str):
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT column_name, data_type, is_nullable, column_default
-                FROM information_schema.columns
-                WHERE table_schema = 'public'
-                  AND table_name = %s
-                ORDER BY ordinal_position
+                SELECT
+                  c.column_name,
+                  c.data_type,
+                  c.is_nullable,
+                  c.column_default,
+                  col_description(cls.oid, c.ordinal_position) AS comment
+                FROM information_schema.columns c
+                JOIN pg_namespace ns
+                  ON ns.nspname = c.table_schema
+                JOIN pg_class cls
+                  ON cls.relname = c.table_name
+                 AND cls.relnamespace = ns.oid
+                WHERE c.table_schema = 'public'
+                  AND c.table_name = %s
+                ORDER BY c.ordinal_position
                 """,
                 (table_name,),
             )
@@ -66,6 +76,7 @@ def table_schema(table_name: str):
                     "type": row[1],
                     "nullable": row[2] == "YES",
                     "default": row[3],
+                    "comment": row[4] or "",
                 }
                 for row in cur.fetchall()
             ]
@@ -73,7 +84,60 @@ def table_schema(table_name: str):
             if not columns:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Table not found")
 
-            return {"table": table_name, "columns": columns}
+            cur.execute(
+                """
+                SELECT obj_description(cls.oid, 'pg_class')
+                FROM pg_class cls
+                JOIN pg_namespace ns
+                  ON ns.oid = cls.relnamespace
+                WHERE ns.nspname = 'public'
+                  AND cls.relname = %s
+                """,
+                (table_name,),
+            )
+            table_comment = cur.fetchone()[0] or ""
+
+            return {"table": table_name, "comment": table_comment, "columns": columns}
+
+
+@router.get("/tables/{table_name}/indexes")
+def table_indexes(table_name: str):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = %s
+                """,
+                (table_name,),
+            )
+            if not cur.fetchone():
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Table not found")
+
+            cur.execute(
+                """
+                SELECT
+                  indexname,
+                  indexdef
+                FROM pg_indexes
+                WHERE schemaname = 'public'
+                  AND tablename = %s
+                ORDER BY indexname
+                """,
+                (table_name,),
+            )
+            return {
+                "table": table_name,
+                "indexes": [
+                    {
+                        "name": row[0],
+                        "definition": row[1],
+                    }
+                    for row in cur.fetchall()
+                ],
+            }
 
 
 @router.get("/tables/{table_name}/rows")

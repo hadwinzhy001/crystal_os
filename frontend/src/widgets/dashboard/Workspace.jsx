@@ -23,7 +23,7 @@ function WorkspaceFallback() {
   )
 }
 
-export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, token = '', onBackHome, onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onPreviewSource, onUploadSource }) {
+export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, token = '', onBackHome, onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onUploadSource }) {
   if (activeView === 'chat') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
@@ -39,7 +39,6 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
           onBack={onBackHome}
           onDownloadSource={onDownloadSource}
           onDownloadSources={onDownloadSources}
-          onPreviewSource={onPreviewSource}
           onDeleteSource={onDeleteSource}
           onDeleteSources={onDeleteSources}
           onListSources={onListSources}

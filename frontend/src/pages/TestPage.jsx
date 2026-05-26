@@ -200,7 +200,7 @@ function ResultTable({ columns = [], rows = [] }) {
   }
 
   return (
-    <ScrollArea className={styles.tableScroll}>
+    <ScrollArea className={styles.tableScroll} type="auto" offsetScrollbars scrollbarSize={8}>
       <Table className={styles.dataTable} striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>
@@ -229,6 +229,7 @@ function DatabaseTab() {
   const [tables, setTables] = useState([])
   const [selectedTable, setSelectedTable] = useState('')
   const [schema, setSchema] = useState(null)
+  const [indexes, setIndexes] = useState([])
   const [preview, setPreview] = useState({ columns: [], rows: [] })
   const [sql, setSql] = useState('SELECT * FROM spaces LIMIT 50;')
   const [queryResult, setQueryResult] = useState({ columns: [], rows: [] })
@@ -257,11 +258,13 @@ function DatabaseTab() {
     async function loadTable() {
       setLoading(true)
       try {
-        const [schemaData, rowsData] = await Promise.all([
+        const [schemaData, indexData, rowsData] = await Promise.all([
           requestJson(`/dev/db/tables/${encodeURIComponent(selectedTable)}/schema`),
+          requestJson(`/dev/db/tables/${encodeURIComponent(selectedTable)}/indexes`),
           requestJson(`/dev/db/tables/${encodeURIComponent(selectedTable)}/rows?limit=50`),
         ])
         setSchema(schemaData)
+        setIndexes(indexData.indexes || [])
         setPreview(rowsData)
       } catch (error) {
         notifications.show({ color: 'red', title: t('test.database.tableLoadFailed'), message: error.message })
@@ -308,19 +311,27 @@ function DatabaseTab() {
           />
         </Group>
 
-        <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={14}>
+        <Stack gap={14}>
           <Paper className={styles.innerPanel}>
             <Text className={styles.innerTitle}>{t('test.database.schema')}</Text>
+            {schema?.comment ? <Text className={styles.panelSubtitle}>{schema.comment}</Text> : null}
             <ResultTable
-              columns={['name', 'type', 'nullable', 'default']}
+              columns={['name', 'type', 'nullable', 'default', 'comment']}
               rows={schema?.columns || []}
+            />
+          </Paper>
+          <Paper className={styles.innerPanel}>
+            <Text className={styles.innerTitle}>{t('test.database.indexes')}</Text>
+            <ResultTable
+              columns={['name', 'definition']}
+              rows={indexes}
             />
           </Paper>
           <Paper className={styles.innerPanel}>
             <Text className={styles.innerTitle}>{t('test.database.preview')} {loading ? '...' : ''}</Text>
             <ResultTable columns={preview.columns} rows={preview.rows} />
           </Paper>
-        </SimpleGrid>
+        </Stack>
       </Paper>
 
       <Paper className={styles.dbPanel}>

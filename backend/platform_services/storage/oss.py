@@ -32,11 +32,15 @@ def object_uri(object_key: str) -> str:
     return f"oss://{settings.oss.bucket}/{object_key}"
 
 
+def bucket_name() -> str:
+    return settings.oss.bucket
+
+
 def policy_expire_seconds() -> int:
     return settings.oss.policy_expire_seconds
 
 
-def create_direct_upload(*, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None) -> dict:
+def create_direct_upload(*, filename: str, size: int, mime_type: str) -> dict:
     """初始化前端直传 OSS：生成 object key、policy、签名和表单字段。"""
     _require_oss_config()
 
@@ -47,7 +51,7 @@ def create_direct_upload(*, filename: str, size: int, mime_type: str, biz_type: 
             detail=f"File too large. max={max_size}",
         )
 
-    object_key = build_object_key(filename, biz_type, biz_id)
+    object_key = build_object_key(filename)
     expire_at = _utc_now() + timedelta(seconds=settings.oss.policy_expire_seconds)
     policy_doc = {
         "expiration": expire_at.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
@@ -76,17 +80,12 @@ def create_direct_upload(*, filename: str, size: int, mime_type: str, biz_type: 
     }
 
 
-def build_object_key(filename: str, biz_type: str, biz_id: str | None) -> str:
-    """按业务类型、业务 ID、日期和随机 UUID 生成 OSS object key。"""
+def build_object_key(filename: str) -> str:
+    """按平台文件目录、日期和随机 UUID 生成 OSS object key。"""
     sanitized_name = sanitize_oss_filename(filename)
     ext = _suffix(sanitized_name)
     now = _utc_now()
-    biz_type_value = re.sub(r"[^A-Za-z0-9_-]+", "_", biz_type)[:64] or "source"
-    biz_id_value = re.sub(r"[^A-Za-z0-9_-]+", "_", biz_id or "common")[:64] or "common"
-    return (
-        f"uploads/{biz_type_value}/{biz_id_value}/"
-        f"{now.strftime('%Y/%m/%d')}/{uuid.uuid4().hex}{ext}"
-    )
+    return f"uploads/files/{now.strftime('%Y/%m/%d')}/{uuid.uuid4().hex}{ext}"
 
 
 def sign_download_url(object_key: str, download_name: str | None = None) -> str:

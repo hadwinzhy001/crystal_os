@@ -1,10 +1,8 @@
 """document_reader 内部共享工具。"""
 
-import json
 import re
-import uuid
-from pathlib import Path
 
+from app.common.utils import atomic_write_json
 
 def module_available(module_name: str) -> bool:
     try:
@@ -12,17 +10,6 @@ def module_available(module_name: str) -> bool:
         return True
     except ImportError:
         return False
-
-
-def atomic_write_json(path: Path, payload: dict | list) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        temp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        temp_path.replace(path)
-    finally:
-        temp_path.unlink(missing_ok=True)
-
 
 def normalize_text(text: str) -> str:
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]

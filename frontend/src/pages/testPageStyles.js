@@ -31,7 +31,7 @@ export const testPageStyles = {
   messageMeta: 'text-[12px] text-[var(--color-text-secondary)]',
   composer: 'border-t border-dashboard-border px-4 py-3',
   composerActions: 'justify-end gap-2 max-[640px]:[&_button]:flex-1',
-  tableScroll: 'mt-2.5 max-h-[360px]',
+  tableScroll: 'mt-2.5 h-[360px] max-h-[60vh]',
   dataTable: 'min-w-[620px] bg-dashboard-card text-xs [&_td]:max-w-[360px] [&_td]:overflow-hidden [&_td]:text-ellipsis [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap',
   nullValue: 'text-xs italic text-[var(--color-text-secondary)]',
   emptyState: 'mt-2.5 text-[13px] text-[var(--color-text-secondary)]',
