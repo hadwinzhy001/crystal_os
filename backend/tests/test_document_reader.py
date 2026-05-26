@@ -13,6 +13,7 @@ import pytest
 
 
 def _install_fastapi_stub_if_needed() -> None:
+    """在缺少 FastAPI 依赖的测试环境中安装最小 stub。"""
     try:
         import fastapi  # noqa: F401
     except ImportError:
@@ -20,6 +21,7 @@ def _install_fastapi_stub_if_needed() -> None:
 
         class HTTPException(Exception):
             def __init__(self, status_code=None, detail=None):
+                """初始化测试替身对象。"""
                 super().__init__(detail)
                 self.status_code = status_code
                 self.detail = detail
@@ -56,6 +58,7 @@ file_manager_service_spec.loader.exec_module(file_manager_service)
 
 class TestDocumentReader:
     def test_reads_pptx_text_and_images(self):
+        """验证 PPTX 读取能提取文本和图片元数据。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck.pptx"
             self._write_minimal_pptx(pptx_path)
@@ -83,6 +86,7 @@ class TestDocumentReader:
         assert "First slide title" in payload["sections"][0]["text"]
 
     def test_reads_extensionless_pptx_by_mime_type(self):
+        """验证无扩展名文件可通过 MIME type 识别为 PPTX。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "upload"
             self._write_minimal_pptx(pptx_path)
@@ -110,6 +114,7 @@ class TestDocumentReader:
         ],
     )
     def test_reads_ooxml_powerpoint_variants_with_pptx_reader(self, filename, mime_type):
+        """验证常见 OOXML PowerPoint 后缀会走 PPTX reader。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "upload"
             self._write_minimal_pptx(pptx_path)
@@ -123,6 +128,7 @@ class TestDocumentReader:
         assert "First slide title" in payload["sections"][0]["text"]
 
     def test_reads_pptx_speaker_notes_into_sections(self):
+        """验证 PPTX 演讲者备注会进入独立 section。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-with-notes.pptx"
             self._write_minimal_pptx(pptx_path, notes_text="Presenter-only context")
@@ -133,6 +139,7 @@ class TestDocumentReader:
         assert "Presenter-only context" in payload["sections"][0]["text"]
 
     def test_reads_pptx_slides_in_presentation_order(self):
+        """验证 PPTX slide 按演示顺序读取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "ordered.pptx"
             self._write_ordered_two_slide_pptx(pptx_path)
@@ -146,6 +153,7 @@ class TestDocumentReader:
         assert payload["sections"][1]["index"] == 2
 
     def test_marks_hidden_pptx_slides_in_sections(self):
+        """验证隐藏 slide 会在 section metadata 中标记。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "hidden-slide.pptx"
             self._write_minimal_pptx(pptx_path, hidden=True)
@@ -157,6 +165,7 @@ class TestDocumentReader:
         assert any("marked hidden" in warning for warning in payload["warnings"])
 
     def test_reads_pptx_chart_text_into_sections(self):
+        """验证 PPTX 图表文本会被提取到 section。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-with-chart.pptx"
             self._write_minimal_pptx(pptx_path, chart_text=["ARR Growth", "Enterprise", "SMB"])
@@ -169,6 +178,7 @@ class TestDocumentReader:
         assert "SMB" in payload["sections"][0]["text"]
 
     def test_reads_pptx_image_alt_text_into_sections(self):
+        """验证 PPTX 图片替代文本会被提取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-with-alt-text.pptx"
             self._write_minimal_pptx(pptx_path, image_alt_text="Architecture diagram showing ingestion stages")
@@ -179,6 +189,7 @@ class TestDocumentReader:
         assert "Architecture diagram showing ingestion stages" in payload["sections"][0]["text"]
 
     def test_reads_pptx_image_only_slide_with_ocr_into_sections(self):
+        """验证图片型 PPTX slide 可通过 OCR 补文本。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "image-only.pptx"
             self._write_image_only_pptx(pptx_path)
@@ -194,6 +205,7 @@ class TestDocumentReader:
         assert payload["sections"][0]["metadata"]["ocr_applied"]
 
     def test_reads_pptx_diagram_text_into_sections(self):
+        """验证 PPTX diagram 文本会被提取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-with-diagram.pptx"
             self._write_minimal_pptx(pptx_path, diagram_text=["Discover", "Process", "Publish"])
@@ -206,6 +218,7 @@ class TestDocumentReader:
         assert "Publish" in payload["sections"][0]["text"]
 
     def test_reads_pptx_comment_text_into_sections(self):
+        """验证 PPTX 评论文本会被提取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-with-comments.pptx"
             self._write_minimal_pptx(pptx_path, comment_text=["Check legal phrasing", "Confirm metric source"])
@@ -217,6 +230,7 @@ class TestDocumentReader:
         assert "Confirm metric source" in payload["sections"][0]["text"]
 
     def test_pptx_missing_chart_file_keeps_slide_text_with_warning(self):
+        """验证缺失 chart 文件时保留 slide 文本并给出 warning。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-missing-chart.pptx"
             self._write_minimal_pptx(pptx_path, chart_text=["ARR Growth"], omit_chart_file=True)
@@ -227,6 +241,7 @@ class TestDocumentReader:
         assert any("chart relationship points to a missing file" in warning for warning in warnings)
 
     def test_pptx_missing_diagram_file_keeps_slide_text_with_warning(self):
+        """验证缺失 diagram 文件时保留 slide 文本并给出 warning。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-missing-diagram.pptx"
             self._write_minimal_pptx(pptx_path, diagram_text=["Discover"], omit_diagram_file=True)
@@ -237,6 +252,7 @@ class TestDocumentReader:
         assert any("diagram relationship points to a missing file" in warning for warning in warnings)
 
     def test_pptx_missing_comments_file_keeps_slide_text_with_warning(self):
+        """验证缺失 comments 文件时保留 slide 文本并给出 warning。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-missing-comments.pptx"
             self._write_minimal_pptx(pptx_path, comment_text=["Check legal phrasing"], omit_comment_file=True)
@@ -247,6 +263,7 @@ class TestDocumentReader:
         assert any("comments relationship points to a missing file" in warning for warning in warnings)
 
     def test_pptx_missing_notes_file_keeps_slide_text_with_warning(self):
+        """验证缺失 notes 文件时保留 slide 文本并给出 warning。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "deck-missing-notes.pptx"
             self._write_minimal_pptx(pptx_path, notes_text="Presenter-only context", omit_notes_file=True)
@@ -257,6 +274,7 @@ class TestDocumentReader:
         assert any("notes relationship points to a missing file" in warning for warning in warnings)
 
     def test_corrupt_pptx_returns_clear_422(self):
+        """验证损坏 PPTX 会返回清晰的 422 错误。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "broken.pptx"
             pptx_path.write_text("not a zip", encoding="utf-8")
@@ -268,6 +286,7 @@ class TestDocumentReader:
         assert "not a valid zip" in getattr(raised.value, "detail", "")
 
     def test_empty_pptx_returns_clear_422(self):
+        """验证空 PPTX 会返回清晰的 422 错误。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pptx_path = Path(temp_dir) / "empty.pptx"
             with zipfile.ZipFile(pptx_path, "w") as archive:
@@ -280,6 +299,7 @@ class TestDocumentReader:
         assert "contains no slides" in getattr(raised.value, "detail", "")
 
     def test_keeps_long_text_in_document_section(self):
+        """验证长文本不会被 DocumentSection 截断。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             text_path = Path(temp_dir) / "long.txt"
             text_path.write_text("alpha\n" * 1200, encoding="utf-8")
@@ -292,6 +312,7 @@ class TestDocumentReader:
         assert payload["sections"][0]["text"].count("alpha") == 1200
 
     def test_reads_extensionless_text_by_mime_type_with_charset(self):
+        """验证带 charset 的 MIME type 可识别无扩展名文本。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             text_path = Path(temp_dir) / "upload"
             text_path.write_text("mime text", encoding="utf-8")
@@ -302,6 +323,7 @@ class TestDocumentReader:
         assert payload["sections"][0]["text"] == "mime text"
 
     def test_reads_xlsx_sheets_with_openpyxl(self):
+        """验证 XLSX 读取会使用 openpyxl 提取工作表内容。"""
         from openpyxl import Workbook
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -324,6 +346,7 @@ class TestDocumentReader:
         assert "ARR\t1200" in payload["sections"][0]["text"]
 
     def test_reads_csv_as_excel_by_mime_type(self):
+        """验证 CSV 可按表格 reader 读取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             csv_path = Path(temp_dir) / "upload"
             csv_path.write_text("name,score\nalpha,10\n", encoding="utf-8")
@@ -337,6 +360,7 @@ class TestDocumentReader:
         assert "alpha\t10" in payload["sections"][0]["text"]
 
     def test_reads_xls_with_xlrd(self):
+        """验证 XLS 读取会使用 xlrd 提取工作表内容。"""
         fake_xlrd = self._fake_xlrd_module()
         original_xlrd = sys.modules.get("xlrd")
         sys.modules["xlrd"] = fake_xlrd
@@ -354,6 +378,7 @@ class TestDocumentReader:
         assert "Beta\t20" in payload["sections"][0]["text"]
 
     def test_extensionless_pdf_uses_mime_type_dispatch(self):
+        """验证无扩展名 PDF 可通过 MIME type 分发。"""
         with mock.patch.object(document_reader.core, "read_pdf", return_value=([document_reader.DocumentSection(index=1, kind="page", text="PDF text")], [])) as read_pdf:
             payload = document_reader.read_document({"id": "mime-pdf", "filename": "upload", "mime_type": "application/pdf"}, Path("upload"))
 
@@ -361,6 +386,7 @@ class TestDocumentReader:
         read_pdf.assert_called_once()
 
     def test_image_only_section_keeps_content_flags(self):
+        """验证纯图片 section 会保留内容标记。"""
         sections = [document_reader.DocumentSection(index=3, kind="page", text="[Page 3 contains 2 image(s) but no extractable text.]", image_count=2)]
         flags = document_reader.content_flags_for_sections(sections, text_chars=0, image_count=2)
 
@@ -369,6 +395,7 @@ class TestDocumentReader:
         assert flags["image_only_sections"] == [{"kind": "page", "index": 3, "image_count": 2}]
 
     def test_content_flags_mark_image_only_documents_for_ocr(self):
+        """验证纯图片文档会标记为需要 OCR。"""
         sections = [
             document_reader.DocumentSection(
                 index=1,
@@ -388,6 +415,7 @@ class TestDocumentReader:
         assert flags["image_only_sections"][0]["index"] == 1
 
     def test_image_placeholder_section_is_not_marked_as_text(self):
+        """验证图片占位文本不计为真实文本。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             text_path = Path(temp_dir) / "scan.txt"
             text_path.write_text("[Page 1 contains 1 image(s) but no extractable text.]", encoding="utf-8")
@@ -396,6 +424,7 @@ class TestDocumentReader:
         assert not payload["sections"][0]["has_text"]
 
     def test_reading_write_is_atomic_without_temp_artifacts(self):
+        """验证 reading 写入是原子写且不会残留临时文件。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             original_workspace_root = document_reader.settings.workspace_root
             document_reader.settings.__dict__["workspace_root"] = temp_dir
@@ -409,11 +438,13 @@ class TestDocumentReader:
                 document_reader.settings.__dict__["workspace_root"] = original_workspace_root
 
     def test_legacy_ppt_uses_libreoffice_conversion(self):
+        """验证旧版 PPT 会通过 LibreOffice 转换后读取。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             ppt_path = Path(temp_dir) / "legacy.ppt"
             ppt_path.write_bytes(b"fake-ppt")
 
             def fake_run(command, **kwargs):
+                """模拟 LibreOffice 转换命令并写出目标 PPTX。"""
                 outdir = Path(command[command.index("--outdir") + 1])
                 converted = outdir / "legacy.pptx"
                 self._write_minimal_pptx(converted)
@@ -427,11 +458,13 @@ class TestDocumentReader:
         assert "converted with LibreOffice" in warnings[-1]
 
     def test_legacy_powerpoint_variants_use_libreoffice_conversion(self):
+        """验证旧版 PowerPoint 变体会使用 LibreOffice 转换。"""
         with tempfile.TemporaryDirectory() as temp_dir:
             pps_path = Path(temp_dir) / "legacy.pps"
             pps_path.write_bytes(b"fake-pps")
 
             def fake_run(command, **kwargs):
+                """模拟 LibreOffice 转换命令并写出目标 PPTX。"""
                 outdir = Path(command[command.index("--outdir") + 1])
                 converted = outdir / "legacy.pptx"
                 self._write_minimal_pptx(converted)
@@ -444,6 +477,7 @@ class TestDocumentReader:
         assert "First slide title" in payload["sections"][0]["text"]
 
     def test_complete_upload_preserves_readable_unicode_filename(self):
+        """验证文件上传完成时保留可读的 Unicode 文件名。"""
         row = self._file_row(
             file_id="11111111-1111-1111-1111-111111111111",
             filename="产品 需求 评审.pdf",
@@ -470,9 +504,11 @@ class TestDocumentReader:
         assert "reader" not in source
 
     def test_display_filename_removes_control_chars_and_path_prefixes(self):
+        """验证展示文件名会去掉路径前缀和控制字符。"""
         assert file_manager_service._display_filename("folder\\deck\x00 name.pptx") == "deck name.pptx"
 
     def test_reader_capabilities_report_runtime_dependencies(self):
+        """验证 reader capabilities 会报告当前可用运行时依赖。"""
         ocr_capabilities = {
             "available": True,
             "default_provider": "paddleocr",
@@ -506,6 +542,7 @@ class TestDocumentReader:
         assert ".csv" in capabilities["supported_extensions"]
 
     def test_reader_capabilities_report_missing_runtime_dependencies(self):
+        """验证缺失依赖时 capabilities 会正确降级。"""
         ocr_capabilities = {
             "available": False,
             "default_provider": None,
@@ -530,6 +567,7 @@ class TestDocumentReader:
         assert capabilities["pdf"]["ocr_engine"] is None
 
     def test_pdf_reader_uses_pymupdf_for_text_and_image_metadata(self):
+        """验证 PDF reader 使用 PyMuPDF 提取文本和图片元数据。"""
         fake_pymupdf = self._fake_pymupdf_module(
             [
                 FakePyMuPDFPage(
@@ -549,6 +587,7 @@ class TestDocumentReader:
         assert warnings == []
 
     def test_pdf_reader_marks_pymupdf_image_only_pages_for_ocr(self):
+        """验证 PyMuPDF 读取到纯图片页时会标记 OCR 需求。"""
         fake_pymupdf = self._fake_pymupdf_module(
             [FakePyMuPDFPage(text="", images=[(11, 0, 640, 480, 8, "DeviceRGB", "", "ImScan", "DCTDecode")])],
             image_extensions={11: "jpeg"},
@@ -564,6 +603,7 @@ class TestDocumentReader:
         assert payload["sections"][0]["images"][0]["content_type"] == "image/jpeg"
 
     def test_pdf_reader_ocr_text_clears_needs_ocr_for_image_only_pages(self):
+        """验证 OCR 成功后会清除纯图片页的 OCR 需求标记。"""
         fake_pymupdf = self._fake_pymupdf_module(
             [FakePyMuPDFPage(text="", images=[(12, 0, 640, 480, 8, "DeviceRGB", "", "ImScan", "DCTDecode")])],
             image_extensions={12: "jpeg"},
@@ -578,6 +618,7 @@ class TestDocumentReader:
         assert payload["sections"][0]["metadata"]["ocr_applied"]
 
     def test_pdf_failure_detail_mentions_encrypted_pdf(self):
+        """验证加密 PDF 失败信息会提示权限保护。"""
         with mock.patch.object(document_reader.pdf, "read_pdf_with_pymupdf", side_effect=lambda path, warnings: (warnings.append("PDF is encrypted or permission-protected; text extraction may be incomplete.") or [])):
             with pytest.raises(Exception) as raised:
                 document_reader._read_pdf(Path("locked.pdf"))
@@ -596,6 +637,7 @@ class TestDocumentReader:
         url: str,
         uploaded_by: str,
     ):
+        """构造 file_manager 服务测试用的数据库行。"""
         now = datetime.now(UTC)
         return (
             file_id,
@@ -616,47 +658,60 @@ class TestDocumentReader:
         )
 
     def _fake_conn(self, row):
+        """构造 file_manager 服务测试用的数据库连接替身。"""
         class FakeCursor:
             def __enter__(self):
+                """支持 with 语句进入测试替身上下文。"""
                 return self
 
             def __exit__(self, exc_type, exc, tb):
+                """支持 with 语句退出测试替身上下文。"""
                 return False
 
             def execute(self, *args, **kwargs):
+                """记录测试中执行的 SQL 和参数。"""
                 return None
 
             def fetchone(self):
+                """按预设顺序返回一条模拟查询结果。"""
                 return row
 
         class FakeConn:
             def __enter__(self):
+                """支持 with 语句进入测试替身上下文。"""
                 return self
 
             def __exit__(self, exc_type, exc, tb):
+                """支持 with 语句退出测试替身上下文。"""
                 return False
 
             def cursor(self):
+                """返回预置的模拟游标。"""
                 return FakeCursor()
 
             def commit(self):
+                """记录事务已经提交。"""
                 return None
 
         return FakeConn()
 
     def _fake_pymupdf_module(self, pages, image_extensions: dict[int, str] | None = None, needs_pass: bool = False):
+        """构造 PDF reader 测试用的 PyMuPDF 模块替身。"""
         image_extensions = image_extensions or {}
 
         class FakePyMuPDFDocument:
             page_count = len(pages)
 
             def load_page(self, index):
+                """返回指定页的 PyMuPDF page 替身。"""
                 return pages[index]
 
             def extract_image(self, xref):
+                """返回指定图片 xref 的模拟图片元数据。"""
                 return {"ext": image_extensions.get(xref)}
 
             def close(self):
+                """模拟关闭 PyMuPDF 文档。"""
                 return None
 
         FakePyMuPDFDocument.is_encrypted = needs_pass
@@ -666,22 +721,27 @@ class TestDocumentReader:
         return fake_pymupdf
 
     def _fake_xlrd_module(self):
+        """构造 Excel reader 测试用的 xlrd 模块替身。"""
         class FakeSheet:
             name = "Legacy"
             nrows = 2
             ncols = 2
 
             def cell_value(self, row_index, col_index):
+                """返回模拟 XLS 单元格内容。"""
                 return [["Name", "Score"], ["Beta", 20.0]][row_index][col_index]
 
         class FakeWorkbook:
             def sheet_names(self):
+                """返回模拟 XLS 工作表名称。"""
                 return ["Legacy"]
 
             def sheet_by_name(self, sheet_name):
+                """返回指定名称的模拟 XLS 工作表。"""
                 return FakeSheet()
 
             def release_resources(self):
+                """模拟释放 xlrd workbook 资源。"""
                 return None
 
         fake_xlrd = types.ModuleType("xlrd")
@@ -689,6 +749,7 @@ class TestDocumentReader:
         return fake_xlrd
 
     def _write_minimal_pptx(self, path: Path, notes_text: str = "", omit_notes_file: bool = False, chart_text: list[str] | None = None, omit_chart_file: bool = False, image_alt_text: str = "", diagram_text: list[str] | None = None, omit_diagram_file: bool = False, comment_text: list[str] | None = None, omit_comment_file: bool = False, hidden: bool = False) -> None:
+        """写入最小 PPTX fixture，按参数补充 notes、chart、image 等部件。"""
         image_alt_attribute = f' descr="{image_alt_text}"' if image_alt_text else ""
         hidden_attribute = ' show="0"' if hidden else ""
         slide_xml = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -780,6 +841,7 @@ class TestDocumentReader:
                 archive.writestr("ppt/comments/comment1.xml", comments_xml)
 
     def _write_image_only_pptx(self, path: Path) -> None:
+        """写入只包含图片引用的 PPTX fixture。"""
         slide_xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
   <p:cSld>
@@ -802,6 +864,7 @@ class TestDocumentReader:
             archive.writestr("ppt/media/image1.png", b"fake image bytes")
 
     def _write_minimal_uncompressed_pdf(self, path: Path, text: str | list[str]) -> None:
+        """写入最小未压缩 PDF fixture。"""
         page_texts = [text] if isinstance(text, str) else text
         page_object_numbers = []
         objects = [
@@ -825,6 +888,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_pdf_with_content_stream(self, path: Path, content_stream: str) -> None:
+        """用指定内容流写入最小 PDF fixture。"""
         objects = [
             "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
             "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
@@ -836,6 +900,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_uncompressed_pdf_with_out_of_order_page_objects(self, path: Path) -> None:
+        """写入 page object 顺序错乱的最小 PDF fixture。"""
         first_stream = "BT /F1 18 Tf 72 720 Td (First by page tree) Tj ET"
         second_stream = "BT /F1 18 Tf 72 720 Td (Second by page tree) Tj ET"
         objects = [
@@ -851,6 +916,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_flate_pdf(self, path: Path, text: str) -> None:
+        """写入 Flate 压缩文本流的最小 PDF fixture。"""
         escaped_text = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
         content_stream = f"BT /F1 18 Tf 72 720 Td ({escaped_text}) Tj ET"
         compressed_stream = zlib.compress(content_stream.encode("latin-1"))
@@ -865,6 +931,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_hex_pdf(self, path: Path, text: str) -> None:
+        """写入十六进制文本编码的最小 PDF fixture。"""
         encoded_hex = ("feff".encode("ascii") + text.encode("utf-16-be").hex().encode("ascii")).decode("ascii")
         content_stream = f"BT /F1 18 Tf 72 720 Td <{encoded_hex}> Tj ET"
         objects = [
@@ -878,6 +945,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_image_only_pdf(self, path: Path) -> None:
+        """写入只包含图片对象的最小 PDF fixture。"""
         image_bytes = b"\xff\xd8\xff\xd9"
         objects = [
             "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
@@ -889,6 +957,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_minimal_uncompressed_pdf_with_contents_array(self, path: Path, text_parts: list[str]) -> None:
+        """写入 Contents 数组形式的最小 PDF fixture。"""
         content_refs = []
         objects = [
             "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
@@ -909,6 +978,7 @@ class TestDocumentReader:
         path.write_bytes(pdf.encode("latin-1"))
 
     def _write_ordered_two_slide_pptx(self, path: Path) -> None:
+        """写入包含两页并带自定义顺序的 PPTX fixture。"""
         first_slide = self._slide_xml("First in file name")
         second_slide = self._slide_xml("Second in file name")
         presentation_xml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -930,6 +1000,7 @@ class TestDocumentReader:
             archive.writestr("ppt/slides/slide2.xml", second_slide)
 
     def _slide_xml(self, text: str) -> str:
+        """生成测试 PPTX slide 使用的 XML。"""
         return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
   <p:cSld>
@@ -945,9 +1016,11 @@ class TestDocumentReader:
 
 class FakePdfRef:
     def __init__(self, target):
+        """初始化测试替身对象。"""
         self.target = target
 
     def get_object(self):
+        """返回测试用间接引用对象。"""
         return self.target
 
 
@@ -957,20 +1030,25 @@ class FakePdfObject(dict):
 
 class FakePyMuPDFPage:
     def __init__(self, text: str, images: list[tuple] | None = None):
+        """初始化测试替身对象。"""
         self._text = text
         self._images = images or []
 
     def get_text(self, kind, **kwargs):
+        """返回测试用 PyMuPDF 页面文本。"""
         self.assert_kind = kind
         return self._text
 
     def get_images(self, full=True):
+        """返回测试用 PyMuPDF 页面图片列表。"""
         return self._images
 
     def get_pixmap(self, **kwargs):
+        """返回测试用 PyMuPDF pixmap 替身。"""
         return FakePixmap()
 
 
 class FakePixmap:
     def tobytes(self, output_format):
+        """返回测试用 pixmap 图片字节。"""
         return b"fake-image"

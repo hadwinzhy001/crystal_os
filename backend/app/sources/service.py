@@ -121,8 +121,11 @@ def get_source_download_url(owner_id: str, source_id: str) -> dict:
 
 
 def delete_user_source(owner_id: str, source_id: str) -> dict:
+    """软删除 Source；当关联文件不再被任何 Source 引用时，一并软删除底层文件资产。"""
+    file_deleted = False
     with get_conn() as conn:
         with conn.cursor() as cur:
+            # 先删除业务层 Source，并返回 file_id 作为后续引用检查的依据。
             cur.execute(
                 """
                 UPDATE sources
@@ -132,12 +135,40 @@ def delete_user_source(owner_id: str, source_id: str) -> dict:
                 WHERE id = %s
                   AND owner_id = %s
                   AND deleted = FALSE
-                RETURNING id
+                RETURNING id, file_id
                 """,
                 (source_id, owner_id),
             )
             row = cur.fetchone()
+            if row:
+                file_id = row[1]
+                # 同一个文件未来可能被多个业务对象复用；仍有活跃 Source 引用时不能删除 file。
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM sources
+                    WHERE file_id = %s
+                      AND deleted = FALSE
+                    LIMIT 1
+                    """,
+                    (file_id,),
+                )
+                if not cur.fetchone():
+                    # 没有任何活跃引用后，只软删除文件记录；真实 OSS object 仍由底层存储策略处理。
+                    cur.execute(
+                        """
+                        UPDATE files
+                        SET deleted = TRUE,
+                            deleted_at = NOW(),
+                            updated_at = NOW()
+                        WHERE id = %s
+                          AND deleted = FALSE
+                        RETURNING id
+                        """,
+                        (file_id,),
+                    )
+                    file_deleted = cur.fetchone() is not None
         conn.commit()
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
-    return {"id": source_id, "deleted": True, "soft_deleted": True}
+    return {"id": source_id, "deleted": True, "soft_deleted": True, "file_id": str(row[1]), "file_deleted": file_deleted}

@@ -13,18 +13,21 @@ from platform_services.ocr.PaddleOCR import provider as paddleocr_provider
 
 
 def setup_function():
+    """每个 OCR 测试前清空 provider 运行态，避免状态泄漏。"""
     ocr_service._RUNNING_PROVIDERS.clear()
     paddleocr_provider._ENGINE = None
     paddleocr_provider._ENGINES.clear()
 
 
 def teardown_function():
+    """每个 OCR 测试后清空 provider 运行态，避免影响后续测试。"""
     ocr_service._RUNNING_PROVIDERS.clear()
     paddleocr_provider._ENGINE = None
     paddleocr_provider._ENGINES.clear()
 
 
 def test_ocr_capabilities_reports_paddleocr():
+    """验证 OCR 能力接口会报告 PaddleOCR provider。"""
     with mock.patch.object(paddleocr_provider, "available", return_value=True):
         capabilities = ocr_service.ocr_capabilities()
 
@@ -36,6 +39,7 @@ def test_ocr_capabilities_reports_paddleocr():
 
 
 def test_start_and_stop_paddleocr_provider():
+    """验证 PaddleOCR provider 可以启动和停止。"""
     with mock.patch.object(paddleocr_provider, "available", return_value=True), mock.patch.object(paddleocr_provider, "_engine", return_value=object()):
         started = ocr_service.start_ocr("paddleocr")
         stopped = ocr_service.stop_ocr("paddleocr")
@@ -45,6 +49,7 @@ def test_start_and_stop_paddleocr_provider():
 
 
 def test_ocr_image_bytes_returns_empty_when_paddleocr_is_unavailable():
+    """验证 PaddleOCR 不可用时 OCR 返回空文本。"""
     with mock.patch.object(paddleocr_provider, "available", return_value=False):
         text = ocr_service.ocr_image_bytes(b"image", ".png", [], "unit-test")
 
@@ -52,6 +57,7 @@ def test_ocr_image_bytes_returns_empty_when_paddleocr_is_unavailable():
 
 
 def test_ocr_image_bytes_can_use_paddleocr_provider():
+    """验证 OCR 图片识别会把参数传给 PaddleOCR provider。"""
     fake_predict = mock.Mock(return_value=[{"rec_texts": ["paddle", "ocr"]}])
     fake_engine = SimpleNamespace(predict=fake_predict)
     with mock.patch.object(paddleocr_provider, "available", return_value=True), mock.patch.object(paddleocr_provider, "_engine", return_value=fake_engine) as engine:
@@ -70,12 +76,14 @@ def test_ocr_image_bytes_can_use_paddleocr_provider():
 
 
 def test_ocr_router_recognize_endpoint():
+    """验证 OCR router 的识别接口会调用平台 OCR 服务。"""
     pytest.importorskip("fastapi.testclient")
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from platform_services.ocr import router as ocr_router
 
     def fake_current_user():
+        """返回测试接口使用的模拟登录用户。"""
         return {"id": "test-user"}
 
     app_router = ocr_router.create_router(fake_current_user)
