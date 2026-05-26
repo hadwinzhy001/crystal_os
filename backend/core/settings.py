@@ -16,7 +16,7 @@ class AuthSettings:
 
     secret_key: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-secret-change-me"))
     algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 12 * 60
     default_admin_username: str = field(default_factory=lambda: os.getenv("DEFAULT_ADMIN_USERNAME", "admin"))
     default_admin_password: str = field(default_factory=lambda: os.getenv("DEFAULT_ADMIN_PASSWORD", "1234abcd"))
 

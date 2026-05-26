@@ -8,7 +8,7 @@ import TopBar from './TopBar'
 import Workspace from './Workspace'
 import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
-import { SourceRequestError, deleteSource, getSourceDownloadUrl, listSources, uploadSource } from '../../entities/source/sourcesApi'
+import { SourceRequestError, deleteSource, getSourceDownloadUrl, getSourceReading, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
 import ProductAppShell from '../../shared/shell/ProductAppShell'
 
@@ -196,7 +196,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     }
   }
 
-  async function handleUploadSource(file) {
+  async function handleUploadSource(file, options = {}) {
     const notificationId = `source-upload-${Date.now()}`
 
     notifications.show({
@@ -209,7 +209,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
     })
 
     try {
-      const source = await uploadSource(token, file)
+      const source = await uploadSource(token, file, options)
       console.log('[SOURCE_UPLOAD_SUCCESS]', {
         filename: source?.filename || file?.name,
         cloud_path: source?.relative_path || source?.object_key || null,
@@ -276,8 +276,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   }
 
   async function handlePreviewSource(source) {
-    const payload = await getSourceDownloadUrl(token, source.id)
-    window.open(payload.url, '_blank', 'noopener,noreferrer')
+    return getSourceReading(token, source.id)
   }
 
   async function handleDownloadSources(selectedSources) {

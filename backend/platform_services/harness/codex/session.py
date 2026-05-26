@@ -278,13 +278,13 @@ class CodexSessionManager:
         with self._lock:
             # 解析前先创建 workspace 目录，保持和 session/chat 的 workspace 语义一致。
             self.get_or_create_workspace(space_id)
-            name = self._safe_skill_name(raw_name)
+            name = self._validate_skill_name(raw_name)
             for candidate in self._skill_candidates(space_id, name):
                 if candidate.is_file():
                     return CodexSkill(name=name, path=candidate.resolve())
             raise CodexServiceError(f"Skill not found: {name}")
 
-    def _safe_skill_name(self, name: str) -> str:
+    def _validate_skill_name(self, name: str) -> str:
         normalized = name.strip()
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,80}", normalized):
             raise CodexServiceError(f"Invalid skill name: {name}")
@@ -292,9 +292,9 @@ class CodexSessionManager:
 
     def _skill_candidates(self, space_id: str, name: str) -> list[Path]:
         root = self.workspace_root()
-        safe_space = slugify_space_name(space_id) or "space"
+        space_slug = slugify_space_name(space_id) or "space"
         return [
-            root / "spaces" / safe_space / "skills" / name / "SKILL.md",
+            root / "spaces" / space_slug / "skills" / name / "SKILL.md",
             root / "spaces" / "_template" / "skills" / name / "SKILL.md",
             root / "shared" / "skills" / name / "SKILL.md",
         ]
@@ -339,8 +339,8 @@ class CodexSessionManager:
         if not space_id:
             raise CodexServiceError("space_id is required for space workspace")
 
-        safe_space = slugify_space_name(space_id) or "space"
-        workspace = root / "spaces" / safe_space
+        space_slug = slugify_space_name(space_id) or "space"
+        workspace = root / "spaces" / space_slug
         for child in ("context", "memory", "skills"):
             (workspace / child).mkdir(parents=True, exist_ok=True)
         return workspace

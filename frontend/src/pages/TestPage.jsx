@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Button,
+  FileInput,
   Group,
   MultiSelect,
   Paper,
@@ -16,7 +17,7 @@ import {
   Title,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconSend, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconPhotoScan, IconRefresh, IconSend, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../entities/harness/useHarnessChat'
@@ -28,11 +29,52 @@ import { testPageStyles as styles } from './testPageStyles'
 const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 async function requestJson(path, options) {
-  const response = await fetch(`${API_BASE}/api${path}`, options)
+  const response = await fetch(`${API_BASE}/api/platform${path}`, options)
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
     throw new Error(data.detail || 'Request failed')
+  }
+
+  return data
+}
+
+function authHeaders() {
+  const token = localStorage.getItem('token') || ''
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function requestOcrJson(path, options = {}) {
+  return requestJson(path, {
+    ...options,
+    headers: {
+      ...authHeaders(),
+      ...(options.headers || {}),
+    },
+  })
+}
+
+async function requestOcrRecognize({ file, provider, textDetectionModel, textRecognitionModel, textDetLimitSideLen }) {
+  const form = new FormData()
+  form.append('file', file)
+  const params = new URLSearchParams()
+  if (provider) params.set('provider', provider)
+  if (textDetectionModel) params.set('text_detection_model_name', textDetectionModel)
+  if (textRecognitionModel) params.set('text_recognition_model_name', textRecognitionModel)
+  if (textDetLimitSideLen) {
+    params.set('text_det_limit_side_len', String(textDetLimitSideLen))
+    params.set('text_det_limit_type', 'max')
+  }
+
+  const response = await fetch(`${API_BASE}/api/platform/ocr/recognize${params.toString() ? `?${params}` : ''}`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: form,
+  })
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(data.detail || 'OCR request failed')
   }
 
   return data
@@ -340,6 +382,262 @@ function NotificationsTab() {
   )
 }
 
+const OCR_PROVIDER_OPTIONS = [
+  { value: 'paddleocr', label: 'PaddleOCR PP-OCRv5' },
+]
+
+const PADDLEOCR_DET_MODEL_OPTIONS = [
+  { value: 'PP-OCRv5_mobile_det', label: 'PP-OCRv5 mobile det' },
+  { value: 'PP-OCRv5_server_det', label: 'PP-OCRv5 server det' },
+]
+
+const PADDLEOCR_REC_MODEL_OPTIONS = [
+  { value: 'PP-OCRv5_mobile_rec', label: 'PP-OCRv5 mobile rec' },
+  { value: 'PP-OCRv5_server_rec', label: 'PP-OCRv5 server rec' },
+]
+
+const PADDLEOCR_DET_SIZE_OPTIONS = [
+  { value: '960', label: '960 px' },
+  { value: '1280', label: '1280 px' },
+  { value: '1600', label: '1600 px' },
+  { value: '2048', label: '2048 px' },
+]
+
+function providerRows(capabilities) {
+  return Object.entries(capabilities?.providers || {}).map(([name, provider]) => ({
+    provider: name,
+    available: provider.available ? 'yes' : 'no',
+    running: provider.running ? 'yes' : 'no',
+    deployment: provider.deployment || '-',
+    detail: provider.model || provider.path || provider.package || (provider.languages?.join(', ') || '-'),
+  }))
+}
+
+function OCRTab() {
+  const { t } = useTranslation()
+  const [provider, setProvider] = useState('paddleocr')
+  const [file, setFile] = useState(null)
+  const [textDetectionModel, setTextDetectionModel] = useState('PP-OCRv5_mobile_det')
+  const [textRecognitionModel, setTextRecognitionModel] = useState('PP-OCRv5_mobile_rec')
+  const [textDetLimitSideLen, setTextDetLimitSideLen] = useState('1280')
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [capabilities, setCapabilities] = useState(null)
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const rawResultJson = result ? JSON.stringify(result, null, 2) : ''
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl('')
+      return undefined
+    }
+
+    const nextUrl = URL.createObjectURL(file)
+    setPreviewUrl(nextUrl)
+    return () => URL.revokeObjectURL(nextUrl)
+  }, [file])
+
+  useEffect(() => {
+    refreshCapabilities()
+  }, [])
+
+  async function refreshCapabilities() {
+    setLoading(true)
+    try {
+      setCapabilities(await requestOcrJson('/ocr/capabilities'))
+    } catch (error) {
+      notifications.show({ color: 'red', title: t('test.ocr.capabilitiesFailed'), message: error.message })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function changeProviderState(action) {
+    setLoading(true)
+    try {
+      const data = await requestOcrJson(`/ocr/providers/${encodeURIComponent(provider)}/${action}`, { method: 'POST' })
+      notifications.show({
+        color: data.available === false ? 'yellow' : 'green',
+        title: action === 'start' ? t('test.ocr.startDone') : t('test.ocr.stopDone'),
+        message: `${data.provider}: ${data.running ? 'running' : 'stopped'}`,
+      })
+      await refreshCapabilities()
+    } catch (error) {
+      notifications.show({ color: 'red', title: t('test.ocr.lifecycleFailed'), message: error.message })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function recognize() {
+    if (!file) {
+      notifications.show({ color: 'yellow', title: t('test.ocr.fileRequired'), message: t('test.ocr.fileRequiredMessage') })
+      return
+    }
+
+    setLoading(true)
+    const startedAt = performance.now()
+    try {
+      const data = await requestOcrRecognize({
+        file,
+        provider,
+        textDetectionModel: provider === 'paddleocr' ? textDetectionModel : '',
+        textRecognitionModel: provider === 'paddleocr' ? textRecognitionModel : '',
+        textDetLimitSideLen: provider === 'paddleocr' ? textDetLimitSideLen : '',
+      })
+      const durationMs = Math.round(performance.now() - startedAt)
+      setResult({ ...data, durationMs })
+      notifications.show({ color: 'green', title: t('test.ocr.recognizeDone'), message: `${data.text?.length || 0} chars · ${durationMs} ms` })
+    } catch (error) {
+      notifications.show({ color: 'red', title: t('test.ocr.recognizeFailed'), message: error.message })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Stack gap={16}>
+      <Paper className={styles.dbPanel}>
+        <Group className={styles.panelHeader}>
+          <Stack gap={2}>
+            <Text className={styles.panelTitle}>{t('test.ocr.title')}</Text>
+            <Text className={styles.panelSubtitle}>{t('test.ocr.description')}</Text>
+          </Stack>
+          <Group gap={8}>
+            <Button variant="light" leftSection={<IconRefresh size={16} />} loading={loading} onClick={refreshCapabilities}>
+              {t('common.refresh')}
+            </Button>
+            <Button variant="light" loading={loading} onClick={() => changeProviderState('stop')}>
+              {t('test.ocr.stop')}
+            </Button>
+            <Button loading={loading} onClick={() => changeProviderState('start')}>
+              {t('test.ocr.start')}
+            </Button>
+          </Group>
+        </Group>
+
+        <SimpleGrid cols={{ base: 1, md: 3 }} spacing={12}>
+          <Select
+            label={t('test.ocr.provider')}
+            data={OCR_PROVIDER_OPTIONS}
+            value={provider}
+            onChange={(value) => setProvider(value || 'paddleocr')}
+          />
+          <TextInput
+            label={t('test.ocr.defaultProvider')}
+            value={capabilities?.default_provider || '-'}
+            readOnly
+          />
+          <TextInput
+            label={t('test.ocr.platformStatus')}
+            value={capabilities?.running ? 'running' : 'idle'}
+            readOnly
+          />
+        </SimpleGrid>
+
+        {provider === 'paddleocr' ? (
+          <SimpleGrid cols={{ base: 1, md: 3 }} spacing={12} mt={12}>
+            <Select
+              label={t('test.ocr.detectionModel')}
+              data={PADDLEOCR_DET_MODEL_OPTIONS}
+              value={textDetectionModel}
+              onChange={(value) => setTextDetectionModel(value || 'PP-OCRv5_mobile_det')}
+            />
+            <Select
+              label={t('test.ocr.recognitionModel')}
+              data={PADDLEOCR_REC_MODEL_OPTIONS}
+              value={textRecognitionModel}
+              onChange={(value) => setTextRecognitionModel(value || 'PP-OCRv5_mobile_rec')}
+            />
+            <Select
+              label={t('test.ocr.detectionSize')}
+              data={PADDLEOCR_DET_SIZE_OPTIONS}
+              value={textDetLimitSideLen}
+              onChange={(value) => setTextDetLimitSideLen(value || '1280')}
+            />
+          </SimpleGrid>
+        ) : null}
+
+        <Paper className={styles.queryResult}>
+          <Text className={styles.innerTitle}>{t('test.ocr.capabilities')}</Text>
+          <ResultTable
+            columns={['provider', 'available', 'running', 'deployment', 'detail']}
+            rows={providerRows(capabilities)}
+          />
+        </Paper>
+      </Paper>
+
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={16}>
+        <Paper className={styles.dbPanel}>
+          <Stack gap={12}>
+            <Text className={styles.panelTitle}>{t('test.ocr.input')}</Text>
+            <FileInput
+              accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff"
+              clearable
+              label={t('test.ocr.image')}
+              placeholder={t('test.ocr.imagePlaceholder')}
+              value={file}
+              onChange={setFile}
+            />
+            {previewUrl ? (
+              <div className={styles.ocrPreviewFrame}>
+                <img className={styles.ocrPreviewImage} src={previewUrl} alt={file?.name || 'OCR preview'} />
+              </div>
+            ) : (
+              <Paper className={styles.emptyChat}>
+                <Text className={styles.panelSubtitle}>{t('test.ocr.emptyPreview')}</Text>
+              </Paper>
+            )}
+            <Button leftSection={<IconPhotoScan size={17} />} loading={loading} onClick={recognize}>
+              {t('test.ocr.recognize')}
+            </Button>
+          </Stack>
+        </Paper>
+
+        <Paper className={styles.dbPanel}>
+          <Stack gap={12}>
+            <Stack gap={2}>
+              <Text className={styles.panelTitle}>{t('test.ocr.output')}</Text>
+              <Text className={styles.panelSubtitle}>
+                provider: {result?.provider || provider}
+                {provider === 'paddleocr' ? ` · ${textDetectionModel.replace('PP-OCRv5_', '')} + ${textRecognitionModel.replace('PP-OCRv5_', '')} · max ${textDetLimitSideLen}px` : ''}
+                {typeof result?.durationMs === 'number' ? ` · ${result.durationMs} ms` : ''}
+              </Text>
+            </Stack>
+            <Textarea
+              classNames={{ input: styles.ocrOutput }}
+              value={result?.text || ''}
+              minRows={14}
+              autosize
+              readOnly
+              placeholder={t('test.ocr.outputPlaceholder')}
+            />
+            <Textarea
+              classNames={{ input: styles.ocrRawOutput }}
+              label={t('test.ocr.rawOutput')}
+              value={rawResultJson}
+              minRows={10}
+              autosize
+              readOnly
+              placeholder={t('test.ocr.rawOutputPlaceholder')}
+            />
+            {result?.warnings?.length ? (
+              <Paper className={styles.innerPanel}>
+                <Text className={styles.innerTitle}>{t('test.ocr.warnings')}</Text>
+                <Stack gap={4} mt={8}>
+                  {result.warnings.map((warning, index) => (
+                    <Text className={styles.panelSubtitle} key={`${warning}-${index}`}>{warning}</Text>
+                  ))}
+                </Stack>
+              </Paper>
+            ) : null}
+          </Stack>
+        </Paper>
+      </SimpleGrid>
+    </Stack>
+  )
+}
+
 const HARNESS_SKILL_OPTIONS = [
   { value: 'backend-code', label: 'backend-code' },
   { value: 'frontend-code', label: 'frontend-code' },
@@ -564,6 +862,7 @@ export default function TestPage() {
           <Tabs.List>
             <Tabs.Tab value="notifications">{t('test.tabs.notifications')}</Tabs.Tab>
             <Tabs.Tab value="database">{t('test.tabs.database')}</Tabs.Tab>
+            <Tabs.Tab value="ocr">{t('test.tabs.ocr')}</Tabs.Tab>
             <Tabs.Tab value="harness">Harness</Tabs.Tab>
           </Tabs.List>
 
@@ -572,6 +871,9 @@ export default function TestPage() {
           </Tabs.Panel>
           <Tabs.Panel value="database">
             <DatabaseTab />
+          </Tabs.Panel>
+          <Tabs.Panel value="ocr">
+            <OCRTab />
           </Tabs.Panel>
           <Tabs.Panel value="harness">
             <HarnessTab />

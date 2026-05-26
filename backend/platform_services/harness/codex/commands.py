@@ -53,7 +53,7 @@ class CodexCommandDispatcher:
     def _rpc(self, method: str, params: dict[str, Any] | None = None) -> Any:
         return _to_serializable(self.session_manager.app_server_rpc(method, params))
 
-    def _safe_rpc(self, method: str, params: dict[str, Any] | None = None) -> Any:
+    def _rpc_or_error(self, method: str, params: dict[str, Any] | None = None) -> Any:
         try:
             return self._rpc(method, params)
         except Exception as error:
@@ -292,8 +292,8 @@ class CodexCommandDispatcher:
                 "perCwdExtraUserRoots": self._skills_extra_user_roots(session.space_id, cwd),
             },
         )
-        plugins = self._safe_rpc("plugin/list", {})
-        apps = self._safe_rpc("app/list", {})
+        plugins = self._rpc_or_error("plugin/list", {})
+        apps = self._rpc_or_error("app/list", {})
         return {
             "items": self._skill_command_items(skills, plugins, apps),
         }

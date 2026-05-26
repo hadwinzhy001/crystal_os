@@ -108,7 +108,7 @@ function getSourceType(source) {
   if (source.type) return source.type
   const filename = source.filename.toLowerCase()
   if (filename.startsWith('http')) return 'link'
-  if (filename.endsWith('.ppt') || filename.endsWith('.pptx')) return 'presentation'
+  if (['.pot', '.potm', '.potx', '.pps', '.ppsm', '.ppsx', '.ppt', '.pptm', '.pptx'].some((suffix) => filename.endsWith(suffix))) return 'presentation'
   if (filename.endsWith('.pdf')) return 'pdf'
   if (filename.endsWith('.m4a') || filename.endsWith('.mp3') || filename.endsWith('.wav')) return 'audio'
   if (filename.endsWith('.md')) return 'markdown'
@@ -130,6 +130,16 @@ function sourceStatusDot(status) {
   return 'bg-[#18b66a]'
 }
 
+function sourceReaderStatusKey(source) {
+  const reader = source.reader || {}
+  if (reader.status === 'ready') return 'readerReady'
+  if (reader.status === 'processing') return 'readerProcessing'
+  if (reader.status === 'failed') return 'readerFailed'
+  if (reader.status === 'pending') return 'readerPending'
+  if (reader.status === 'unsupported') return 'readerUnsupported'
+  return ''
+}
+
 function SourceIcon({ source }) {
   const type = getSourceType(source)
   const iconProps = { size: 16, stroke: 1.9 }
@@ -143,20 +153,88 @@ function SourceIcon({ source }) {
   return <Box className="grid h-5 w-5 place-items-center rounded-[5px] border border-[#c8d3e6] bg-white text-[#596a8d]"><IconFile {...iconProps} /></Box>
 }
 
-function normalizeSource(source, index) {
+function normalizeSource(source, index, spaceNameById = {}) {
   const uploadedAt = source.uploaded_at || formatTime(source.modified_at)
+  const targetSpace = source.space || (source.biz_id ? spaceNameById[source.biz_id] || source.biz_id : '默认 Space')
   return {
     id: source.id || source.relative_path || `source-${index}`,
     filename: source.filename,
     category: source.category || '未分类',
-    space: source.space || '默认 Space',
+    space: targetSpace,
     status: source.status || 'completed',
     uploaded_at: formatTime(uploadedAt),
     uploaded_at_value: sourceUploadedAtValue(source),
     size: source.size,
     relative_path: source.relative_path,
+    biz_id: source.biz_id,
+    reader: source.reader,
+    reader_status_key: sourceReaderStatusKey(source),
     type: source.type,
   }
+}
+
+function SourceReadingModal({ error, loading, onClose, opened, reading, source }) {
+  const { t } = useTranslation()
+  const sections = reading?.sections || []
+  const previewText = sections
+    .slice(0, 12)
+    .map((section) => `${section.kind === 'slide' ? t('sources.reader.slide') : section.kind === 'page' ? t('sources.reader.page') : t('sources.reader.section')} ${section.index}\n${section.text || ''}`)
+    .join('\n\n')
+
+  return (
+    <Modal
+      centered
+      opened={opened}
+      onClose={onClose}
+      size={900}
+      title={
+        <Box className="min-w-0">
+          <Text className="truncate text-[20px] font-semibold text-[#1f2d44]">{source?.filename || t('sources.reader.titleFallback')}</Text>
+          <Text className="mt-1 text-[13px] font-normal text-[#60708c]">
+            {loading ? t('sources.reader.reading') : reading ? t('sources.reader.stats', { sections: reading.section_count, images: reading.image_count }) : t('sources.reader.subtitleFallback')}
+          </Text>
+        </Box>
+      }
+      classNames={{
+        body: 'px-6 pb-6 pt-0',
+        content: 'rounded-[12px]',
+        header: 'items-start px-6 pb-4 pt-6',
+        title: 'min-w-0 flex-1',
+      }}
+    >
+      {loading ? (
+        <Box className="grid h-[420px] place-items-center rounded-[8px] border border-[#e2e8f3] bg-[#fbfdff]">
+          <Text className="text-[14px] text-[#60708c]">{t('sources.reader.readingBody')}</Text>
+        </Box>
+      ) : error ? (
+        <Box className="rounded-[8px] border border-[#ffd1d1] bg-[#fff8f8] p-4">
+          <Text className="text-[14px] font-normal text-[#b42318]">{error}</Text>
+        </Box>
+      ) : (
+        <Stack gap={12}>
+          <Group gap={8} wrap="wrap">
+            <Box className="rounded-[7px] border border-[#dbe4f2] bg-[#fbfdff] px-3 py-2 text-[13px] text-[#34435c]">{reading?.document_type?.toUpperCase()}</Box>
+            <Box className="rounded-[7px] border border-[#dbe4f2] bg-[#fbfdff] px-3 py-2 text-[13px] text-[#34435c]">{t('sources.reader.chars', { count: reading?.text_chars || 0 })}</Box>
+          </Group>
+          {reading?.warnings?.length ? (
+            <Box className="rounded-[8px] border border-[#ffe4b8] bg-[#fffaf0] p-3">
+              <Text className="text-[13px] text-[#8a5a00]">{reading.warnings.join(' ')}</Text>
+            </Box>
+          ) : null}
+          {reading?.content_flags?.needs_ocr ? (
+            <Box className="rounded-[8px] border border-[#ffe4b8] bg-[#fffaf0] p-3">
+              <Text className="text-[13px] text-[#8a5a00]">{t('sources.reader.needsOcr')}</Text>
+            </Box>
+          ) : null}
+          <Box className="ui-scrollbar h-[460px] overflow-auto rounded-[8px] border border-[#e2e8f3] bg-white p-4">
+            <Text component="pre" className="m-0 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-[#26344d]">
+              {previewText || t('sources.reader.emptyText')}
+            </Text>
+          </Box>
+        </Stack>
+      )}
+    </Modal>
+  )
 }
 
 function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
@@ -210,22 +288,34 @@ function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
     setSubmitting(true)
     try {
       if (activeMode === 'file') {
-        await onSubmitFile(selectedFile)
+        await onSubmitFile(selectedFile, {
+          analysisRequirement,
+          spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+        })
       }
 
       if (activeMode === 'url') {
         const urlFile = new File([urlValue.trim()], makeTimestampedFilename('url-link', 'txt'), { type: 'text/plain' })
-        await onSubmitFile(urlFile)
+        await onSubmitFile(urlFile, {
+          analysisRequirement,
+          spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+        })
       }
 
       if (activeMode === 'text') {
         if (textValue.trim()) {
           const markdownFile = new File([textValue], makeTimestampedFilename('markdown-input', 'md'), { type: 'text/markdown' })
-          await onSubmitFile(markdownFile)
+          await onSubmitFile(markdownFile, {
+            analysisRequirement,
+            spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+          })
         }
 
         for (const image of pastedImages) {
-          await onSubmitFile(image.file)
+          await onSubmitFile(image.file, {
+            analysisRequirement,
+            spaceId: selectedSpace === 'auto' ? '' : selectedSpace,
+          })
         }
       }
 
@@ -494,6 +584,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
   const [pageSize, setPageSize] = useState('15')
   const [deleteRequest, setDeleteRequest] = useState(null)
   const [addInputOpened, setAddInputOpened] = useState(false)
+  const [previewState, setPreviewState] = useState({ opened: false, loading: false, source: null, reading: null, error: null })
   const { t } = useTranslation()
 
   async function loadSources() {
@@ -512,9 +603,9 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
     loadSources()
   }, [])
 
-  async function handleUploadFile(file) {
+  async function handleUploadFile(file, options = {}) {
     try {
-      await onUploadSource(file)
+      await onUploadSource(file, options)
       await loadSources()
     } catch {
       // 上传流程的错误通知由父组件统一处理。
@@ -522,11 +613,12 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
   }
 
   const rows = useMemo(() => {
+    const spaceNameById = Object.fromEntries(spaces.map((space) => [space.id, space.name]))
     const sourceRows = sources
     return sourceRows
-      .map(normalizeSource)
+      .map((source, index) => normalizeSource(source, index, spaceNameById))
       .sort((firstSource, secondSource) => secondSource.uploaded_at_value - firstSource.uploaded_at_value)
-  }, [sources])
+  }, [sources, spaces])
 
   const categories = useMemo(() => Array.from(new Set(rows.map((source) => source.category))), [rows])
   const filteredRows = useMemo(() => {
@@ -535,15 +627,15 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
       const matchesQuery = !normalizedQuery || [source.filename, source.category, source.space].some((value) => value.toLowerCase().includes(normalizedQuery))
       const matchesStatus = statusFilter === 'all' || source.status === statusFilter
       const matchesCategory = categoryFilter === 'all' || source.category === categoryFilter
-      const matchesSpace = spaceFilter === 'all' || source.space === spaceFilter
+      const matchesSpace = spaceFilter === 'all' || source.biz_id === spaceFilter || source.space === spaceFilter
       return matchesQuery && matchesStatus && matchesCategory && matchesSpace
     })
   }, [categoryFilter, query, rows, spaceFilter, statusFilter])
 
   const pageSizeValue = Number(pageSize)
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSizeValue))
-  const safePage = Math.min(page, totalPages)
-  const visibleRows = filteredRows.slice((safePage - 1) * pageSizeValue, safePage * pageSizeValue)
+  const boundedPage = Math.min(page, totalPages)
+  const visibleRows = filteredRows.slice((boundedPage - 1) * pageSizeValue, boundedPage * pageSizeValue)
   const visibleIds = visibleRows.map((source) => source.id)
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
 
@@ -605,7 +697,13 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
 
   async function handlePreviewSingle(source) {
     if (!onPreviewSource) return
-    await onPreviewSource(source)
+    setPreviewState({ opened: true, loading: true, source, reading: null, error: null })
+    try {
+      const reading = await onPreviewSource(source)
+      setPreviewState({ opened: true, loading: false, source, reading, error: null })
+    } catch (error) {
+      setPreviewState({ opened: true, loading: false, source, reading: null, error: error?.message || t('sources.reader.failed') })
+    }
   }
 
   const spaceSelectOptions = createSpaceSelectOptions(spaces, [{ value: 'all', label: t('sources.filters.allSpaces') }])
@@ -635,6 +733,14 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
         spaces={spaceSelectOptions.slice(1)}
         onClose={() => setAddInputOpened(false)}
         onSubmitFile={handleUploadFile}
+      />
+      <SourceReadingModal
+        opened={previewState.opened}
+        loading={previewState.loading}
+        source={previewState.source}
+        reading={previewState.reading}
+        error={previewState.error}
+        onClose={() => setPreviewState({ opened: false, loading: false, source: null, reading: null, error: null })}
       />
       <Box className="grid h-full min-h-0 min-w-0 w-full grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-1.5 py-3">
         <Group className="items-center" wrap="wrap">
@@ -769,12 +875,19 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                     <AppDataTableCell className="text-[#52617a]" nowrap>{source.category}</AppDataTableCell>
                     <AppDataTableCell className="text-[#34435c]" nowrap>{source.space}</AppDataTableCell>
                     <AppDataTableCell>
-                      <Group gap={7} wrap="nowrap">
-                        <Box className={`h-1.5 w-1.5 rounded-full ${sourceStatusDot(source.status)}`} />
-                        <Text className={`text-[12px] font-normal ${sourceStatusColor(source.status)}`}>
-                          {t(`sources.status.${source.status}`)}
-                        </Text>
-                      </Group>
+                      <Stack gap={2}>
+                        <Group gap={7} wrap="nowrap">
+                          <Box className={`h-1.5 w-1.5 rounded-full ${sourceStatusDot(source.status)}`} />
+                          <Text className={`text-[12px] font-normal ${sourceStatusColor(source.status)}`}>
+                            {t(`sources.status.${source.status}`)}
+                          </Text>
+                        </Group>
+                        {source.reader_status_key ? (
+                          <Text className="truncate text-[11px] font-normal text-[#60708c]">
+                            {t(`sources.readerStatus.${source.reader_status_key}`)}
+                          </Text>
+                        ) : null}
+                      </Stack>
                     </AppDataTableCell>
                     <AppDataTableCell className="text-[#52617a]" nowrap>{source.uploaded_at}</AppDataTableCell>
                     <AppDataTableCell className="text-[#34435c]" nowrap>{formatSize(source.size)}</AppDataTableCell>
@@ -801,7 +914,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
 
         <AppDataTablePagination
           label={t('sources.pageSizeLabel')}
-          page={safePage}
+          page={boundedPage}
           pageSize={pageSize}
           pageSizeData={PAGE_SIZE_OPTIONS.map((option) => ({ value: option, label: t('sources.pageSize', { count: option }) }))}
           totalPages={totalPages}

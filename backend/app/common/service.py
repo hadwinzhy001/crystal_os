@@ -1,18 +1,21 @@
-import base64
-import hashlib
-import hmac
 import json
 import re
 import uuid
-from urllib.parse import quote
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import HTTPException, status
 
+from app.common.document_reader import (
+    download_source_to_temp,
+    is_supported_document,
+    load_reading,
+    reader_capabilities,
+    read_document,
+    write_reading,
+)
 from core.settings import settings
-
-_FILENAME_SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
+from platform_services.storage.oss import create_direct_upload, object_uri, policy_expire_seconds, sign_download_url
 
 
 def _utc_now() -> datetime:
@@ -47,114 +50,38 @@ def _write_registry(items: list[dict]) -> None:
     """把 source manager 元数据写回 registry。"""
     path = _workspace_registry_path()
     _ensure_parent(path)
-    path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+    _atomic_write_json(path, items)
 
 
-def _safe_filename(filename: str) -> str:
-    """清理用户文件名，避免特殊字符进入响应头或展示字段。"""
-    trimmed = filename.strip() or "file"
-    cleaned = _FILENAME_SAFE_RE.sub("_", trimmed)
+def _atomic_write_json(path: Path, payload: dict | list) -> None:
+    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def _display_filename(filename: str) -> str:
+    """保留用户可读文件名，用于 Source 展示和 reader artifact。"""
+    leaf_name = (filename or "").replace("\\", "/").split("/")[-1]
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", "", leaf_name).strip()
     return cleaned[:255] or "file"
-
-
-def _suffix(name: str) -> str:
-    """提取文件扩展名；无有效扩展名时返回空字符串。"""
-    dot = name.rfind(".")
-    if dot <= 0 or dot == len(name) - 1:
-        return ""
-    return name[dot:].lower()
-
-
-def _build_object_key(filename: str, biz_type: str, biz_id: str | None) -> str:
-    """按业务类型、业务 ID、日期和随机 UUID 生成 OSS object key。"""
-    safe_name = _safe_filename(filename)
-    ext = _suffix(safe_name)
-    now = _utc_now()
-    biz_type_value = re.sub(r"[^A-Za-z0-9_-]+", "_", biz_type)[:64] or "source"
-    biz_id_value = re.sub(r"[^A-Za-z0-9_-]+", "_", biz_id or "common")[:64] or "common"
-    return (
-        f"uploads/{biz_type_value}/{biz_id_value}/"
-        f"{now.strftime('%Y/%m/%d')}/{uuid.uuid4().hex}{ext}"
-    )
-
-
-def _require_oss_config() -> None:
-    """校验 OSS 必要配置，缺失时返回服务端配置错误。"""
-    if not settings.oss.bucket:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="OSS_BUCKET is not configured")
-    if not settings.oss.endpoint:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="OSS_ENDPOINT is not configured")
-    if not settings.oss.access_key_id or not settings.oss.access_key_secret:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="OSS access key is not configured")
-
-
-def _policy_signature(policy_base64: str) -> str:
-    """使用 OSS AccessKeySecret 对表单直传 policy 签名。"""
-    digest = hmac.new(
-        settings.oss.access_key_secret.encode("utf-8"),
-        policy_base64.encode("utf-8"),
-        hashlib.sha1,
-    ).digest()
-    return base64.b64encode(digest).decode("utf-8")
-
-
-def _bucket_host() -> str:
-    """拼出 bucket 访问域名，兼容 endpoint 是否带协议头。"""
-    endpoint = settings.oss.endpoint.strip()
-    if endpoint.startswith("http://") or endpoint.startswith("https://"):
-        return f"{endpoint.split('://', 1)[0]}://{settings.oss.bucket}.{endpoint.split('://', 1)[1]}"
-    return f"https://{settings.oss.bucket}.{endpoint}"
 
 
 def init_oss_upload(*, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None) -> dict:
     """初始化前端直传 OSS：生成 object key、policy、签名和表单字段。"""
-    _require_oss_config()
-
-    max_size = settings.oss.max_file_size_bytes
-    if size > max_size:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large. max={max_size}",
-        )
-
-    object_key = _build_object_key(filename, biz_type, biz_id)
-    expire_at = _utc_now() + timedelta(seconds=settings.oss.policy_expire_seconds)
-
-    policy_doc = {
-        "expiration": expire_at.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "conditions": [
-            {"bucket": settings.oss.bucket},
-            ["eq", "$key", object_key],
-            ["content-length-range", 1, max_size],
-        ],
-    }
-    policy_base64 = base64.b64encode(json.dumps(policy_doc).encode("utf-8")).decode("utf-8")
-
-    fields = {
-        "key": object_key,
-        "OSSAccessKeyId": settings.oss.access_key_id,
-        "policy": policy_base64,
-        "Signature": _policy_signature(policy_base64),
-        "success_action_status": "204",
-        "Content-Type": mime_type,
-    }
-
-    return {
-        "method": "POST",
-        "url": _bucket_host(),
-        "fields": fields,
-        "object_key": object_key,
-        "expire_at": expire_at.isoformat(),
-        "max_size": max_size,
-    }
+    return create_direct_upload(filename=filename, size=size, mime_type=mime_type, biz_type=biz_type, biz_id=biz_id)
 
 
-def complete_oss_upload(*, object_key: str, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None, etag: str | None, uploaded_by: str) -> dict:
+def complete_oss_upload(*, object_key: str, filename: str, size: int, mime_type: str, biz_type: str, biz_id: str | None, analysis_requirement: str | None, etag: str | None, uploaded_by: str) -> dict:
     """前端直传成功后登记 source 元数据；不会再次上传或搬运文件。"""
+    display_name = _display_filename(filename)
+    readable = is_supported_document(display_name, mime_type)
     item = {
         "id": uuid.uuid4().hex,
-        "filename": _safe_filename(filename),
-        "relative_path": f"oss://{settings.oss.bucket}/{object_key}",
+        "filename": display_name,
+        "relative_path": object_uri(object_key),
         "size": size,
         "uploaded_at": _utc_now().isoformat(),
         "status": "completed",
@@ -163,9 +90,19 @@ def complete_oss_upload(*, object_key: str, filename: str, size: int, mime_type:
         "etag": etag,
         "biz_type": biz_type,
         "biz_id": biz_id,
+        "analysis_requirement": (analysis_requirement or "").strip(),
         "uploaded_by": uploaded_by,
         "deleted": False,
         "deleted_at": None,
+        "reader": {
+            "supported": readable,
+            "status": "pending" if readable else "unsupported",
+            "artifact_path": None,
+            "section_count": 0,
+            "text_chars": 0,
+            "image_count": 0,
+            "error": None,
+        },
     }
 
     items = _read_registry()
@@ -179,43 +116,28 @@ def list_uploaded_sources() -> list[dict]:
     return [item for item in _read_registry() if not item.get("deleted", False)]
 
 
-def _sign_download_url(object_key: str, download_name: str | None = None) -> str:
-    """生成 OSS 临时下载 URL；下载文件名参数必须参与 canonical resource 签名。"""
-    _require_oss_config()
+def get_reader_capabilities() -> dict:
+    return reader_capabilities()
 
-    expires = int((_utc_now() + timedelta(seconds=settings.oss.policy_expire_seconds)).timestamp())
-    canonical_resource = f"/{settings.oss.bucket}/{object_key}"
-    content_disposition = None
-    if download_name:
-        content_disposition = f'attachment; filename="{_safe_filename(download_name)}"'
-        canonical_resource = f"{canonical_resource}?response-content-disposition={content_disposition}"
 
-    string_to_sign = f"GET\n\n\n{expires}\n{canonical_resource}"
-    signature = base64.b64encode(
-        hmac.new(
-            settings.oss.access_key_secret.encode("utf-8"),
-            string_to_sign.encode("utf-8"),
-            hashlib.sha1,
-        ).digest()
-    ).decode("utf-8")
+def _find_source(source_id: str) -> tuple[list[dict], int, dict]:
+    items = _read_registry()
+    index = next((idx for idx, item in enumerate(items) if item.get("id") == source_id and not item.get("deleted", False)), -1)
+    if index < 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
+    return items, index, items[index]
 
-    params = [
-        f"OSSAccessKeyId={quote(settings.oss.access_key_id, safe='')}",
-        f"Expires={expires}",
-        f"Signature={quote(signature, safe='')}",
-    ]
-    if content_disposition:
-        params.append(f"response-content-disposition={quote(content_disposition, safe='')}")
 
-    return f"{_bucket_host()}/{quote(object_key, safe='/')}?{'&'.join(params)}"
+def _set_reader_state(source_id: str, reader_state: dict) -> None:
+    items, index, source = _find_source(source_id)
+    source["reader"] = {**(source.get("reader") or {}), **reader_state}
+    items[index] = source
+    _write_registry(items)
 
 
 def get_source_download_url(source_id: str) -> dict:
     """按 source ID 返回临时下载 URL。"""
-    items = _read_registry()
-    source = next((item for item in items if item.get("id") == source_id and not item.get("deleted", False)), None)
-    if not source:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
+    _, _, source = _find_source(source_id)
 
     object_key = source.get("object_key")
     if not object_key:
@@ -223,9 +145,99 @@ def get_source_download_url(source_id: str) -> dict:
 
     return {
         "id": source_id,
-        "url": _sign_download_url(object_key, source.get("filename")),
-        "expire_seconds": settings.oss.policy_expire_seconds,
+        "url": sign_download_url(object_key, source.get("filename")),
+        "expire_seconds": policy_expire_seconds(),
     }
+
+
+def read_source_document(source_id: str, refresh: bool = False) -> dict:
+    """读取 PDF/PPT/TXT 等 source，生成统一结构化 artifact。"""
+    _, _, source = _find_source(source_id)
+    filename = source.get("filename") or ""
+    if not is_supported_document(filename, source.get("mime_type")):
+        _set_reader_state(source_id, {"supported": False, "status": "unsupported", "error": "Unsupported source document type"})
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported source document type")
+
+    existing = load_reading(source_id)
+    if existing and not refresh:
+        _sync_reader_state_from_reading(source_id, existing)
+        return existing
+
+    _set_reader_state(source_id, {"supported": True, "status": "processing", "error": None})
+    temp_path: Path | None = None
+    try:
+        local_path = _resolve_local_source(source)
+        if local_path is None:
+            object_key = source.get("object_key")
+            if not object_key:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Source has no readable file location")
+            temp_path = download_source_to_temp(source, sign_download_url(object_key, filename))
+            local_path = temp_path
+
+        payload = read_document(source, local_path)
+        payload["created_at"] = _utc_now().isoformat()
+        payload["artifact_path"] = _reader_artifact_relpath(source_id)
+        write_reading(source_id, payload)
+        _set_reader_state(
+            source_id,
+            {
+                "supported": True,
+                "status": "ready",
+                "artifact_path": payload["artifact_path"],
+                "section_count": payload["section_count"],
+                "text_chars": payload["text_chars"],
+                "image_count": payload["image_count"],
+                "error": None,
+            },
+        )
+        return payload
+    except HTTPException as exc:
+        _set_reader_state(source_id, {"supported": True, "status": "failed", "error": str(exc.detail)})
+        raise
+    except Exception as exc:
+        _set_reader_state(source_id, {"supported": True, "status": "failed", "error": str(exc)})
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Source reading failed: {exc}") from exc
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+
+
+def get_source_reading(source_id: str) -> dict:
+    existing = load_reading(source_id)
+    if existing:
+        _sync_reader_state_from_reading(source_id, existing)
+        return existing
+    return read_source_document(source_id, refresh=False)
+
+
+def _sync_reader_state_from_reading(source_id: str, reading: dict) -> None:
+    _set_reader_state(
+        source_id,
+        {
+            "supported": True,
+            "status": reading.get("status") or "ready",
+            "artifact_path": reading.get("artifact_path") or _reader_artifact_relpath(source_id),
+            "section_count": reading.get("section_count", 0),
+            "text_chars": reading.get("text_chars", 0),
+            "image_count": reading.get("image_count", 0),
+            "error": None,
+        },
+    )
+
+
+def _resolve_local_source(source: dict) -> Path | None:
+    relative_path = source.get("relative_path") or ""
+    if not relative_path or relative_path.startswith("oss://"):
+        return None
+    root = Path(settings.workspace_root).expanduser().resolve()
+    candidate = (root / relative_path).resolve()
+    if root in candidate.parents and candidate.exists() and candidate.is_file():
+        return candidate
+    return None
+
+
+def _reader_artifact_relpath(source_id: str) -> str:
+    return f"sources/readings/{re.sub(r'[^A-Za-z0-9._-]+', '_', source_id)[:128] or 'source'}.json"
 
 
 def delete_source(source_id: str) -> dict:

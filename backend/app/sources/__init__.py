@@ -1,3 +1,1 @@
-from app.sources.router import router
-
-__all__ = ["router"]
+"""Sources business module placeholder."""

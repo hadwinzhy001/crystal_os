@@ -15,7 +15,7 @@ async function requestHarness(path, { token, method = 'GET', body } = {}) {
     throw new HarnessRequestError('TOKEN_MISSING', 401)
   }
 
-  const url = `${API_BASE}/api${path}`
+  const url = `${API_BASE}/api/app${path}`
   const headers = {
     Authorization: `Bearer ${token}`,
     ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -74,7 +74,7 @@ export async function streamHarnessChat(token, sessionId, payload, handlers = {}
   }
 
   const path = `/chat/harness/sessions/${sessionId}/messages/stream`
-  const url = `${API_BASE}/api${path}`
+  const url = `${API_BASE}/api/app${path}`
   const headers = {
     Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',

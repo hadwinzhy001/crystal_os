@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.auth import ensure_default_admin, router as auth_router
 from app.chat import router as chat_router
 from app.common import router as common_router
-from app.sources import router as sources_router
+from app.ocr import router as ocr_router
 from app.spaces import router as spaces_router
 from core.config import ENABLE_DEV_DB
 from database.migrations import run_migrations
@@ -46,12 +46,12 @@ def health() -> dict:
 
 
 app.include_router(auth_router, prefix="/api")
-app.include_router(common_router, prefix="/api")
-app.include_router(chat_router, prefix="/api")
-app.include_router(spaces_router, prefix="/api")
-app.include_router(sources_router, prefix="/api")
+app.include_router(common_router, prefix="/api/app")
+app.include_router(chat_router, prefix="/api/app")
+app.include_router(spaces_router, prefix="/api/app")
+app.include_router(ocr_router, prefix="/api/platform")
 
 if ENABLE_DEV_DB:
     from database.dev_db import router as dev_db_router
 
-    app.include_router(dev_db_router, prefix="/api")
+    app.include_router(dev_db_router, prefix="/api/platform")

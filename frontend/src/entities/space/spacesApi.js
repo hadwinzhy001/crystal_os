@@ -10,7 +10,7 @@ export class SpaceRequestError extends Error {
 }
 
 async function requestSpaces(path, { token, method = 'GET', body } = {}) {
-  const url = `${API_BASE}/api${path}`
+  const url = `${API_BASE}/api/app${path}`
   const headers = {
     Authorization: `Bearer ${token}`,
     ...(body ? { 'Content-Type': 'application/json' } : {}),
