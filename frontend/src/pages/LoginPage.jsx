@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import LoginForm from '../features/auth/LoginForm'
 import bgDarkImage from '../assets/app-bg-dark.webp'
 import bgLightImage from '../assets/app-bg-light.webp'
-import logoImage from '../assets/login-logo.webp'
+import logoImage from '../assets/crystal-logo.svg'
 import { authText } from '../shared/ui/uiTokens'
 
 export default function LoginPage({ onAuthenticated }) {

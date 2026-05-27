@@ -53,7 +53,7 @@ export const workspaceStyles = {
   chatEmptyInput: 'min-h-[38px] border-0 bg-transparent px-1 py-2 text-[15px] leading-6 text-dashboard-text placeholder:text-dashboard-muted focus:ring-0',
   chatEmptyAddButton: 'h-9 w-9 flex-none rounded-full text-dashboard-text hover:bg-dashboard-icon hover:text-dashboard-text',
   chatEmptyAddTooltip: 'rounded-[7px] px-2 py-1 text-[12px] font-semibold leading-4',
-  chatEmptySendButton: 'h-10 w-10 flex-none rounded-full bg-dashboard-text text-white disabled:bg-dashboard-icon disabled:text-dashboard-iconMuted',
+  chatEmptySendButton: 'h-10 w-10 flex-none rounded-full bg-dashboard-primary text-white disabled:bg-dashboard-icon disabled:text-dashboard-iconMuted',
   chatMessages: 'min-h-full justify-end px-1 py-5',
   chatMessage: 'w-full flex-nowrap gap-3',
   chatMessageUser: 'justify-end',

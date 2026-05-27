@@ -32,7 +32,7 @@ import {
   IconUserCircle,
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import logoImage from '../../assets/login-logo.webp'
+import logoImage from '../../assets/crystal-logo.svg'
 import { sortSpacesByCreatedAt } from '../../entities/space/spaceSelectOptions'
 import { ProductNavItem, ProductNavSection } from '../../shared/shell/ProductNavigation'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
