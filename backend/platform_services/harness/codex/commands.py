@@ -34,14 +34,15 @@ def _to_serializable(value: Any) -> Any:
     return str(value)
 
 
-def dispatch_command(session_manager, *, session_id: str, message: str) -> dict[str, Any]:
-    return CodexCommandDispatcher(session_manager).dispatch(session_id=session_id, message=message)
+def dispatch_command(session_manager, *, owner_id: str, session_id: str, message: str) -> dict[str, Any]:
+    return CodexCommandDispatcher(session_manager, owner_id=owner_id).dispatch(session_id=session_id, message=message)
 
 
 class CodexCommandDispatcher:
     """处理 Codex 本地 slash commands；不走模型推理。"""
 
-    def __init__(self, session_manager) -> None:
+    def __init__(self, session_manager, *, owner_id: str) -> None:
+        self.owner_id = owner_id
         self.session_manager = session_manager
 
     def dispatch(self, *, session_id: str, message: str) -> dict[str, Any]:
@@ -87,7 +88,7 @@ class CodexCommandDispatcher:
         }
 
     def _status_payload(self, session_id: str) -> dict[str, Any]:
-        session = self.session_manager.get_session(session_id)
+        session = self.session_manager.get_session(self.owner_id, session_id)
         account = _to_serializable(self.session_manager.account(refresh_token=False))
         rate_limits = self._rpc("account/rateLimits/read", {})
         models = _to_serializable(self.session_manager.models(include_hidden=False))
@@ -113,7 +114,7 @@ class CodexCommandDispatcher:
 
     def _read_thread_status(self, session_id: str) -> dict[str, Any] | None:
         try:
-            return _to_serializable(self.session_manager.read_session_thread(session_id))
+            return _to_serializable(self.session_manager.read_session_thread(self.owner_id, session_id))
         except Exception:
             return None
 
@@ -272,7 +273,7 @@ class CodexCommandDispatcher:
         }
 
     def _sessions_payload(self, session_id: str) -> dict[str, Any]:
-        session = self.session_manager.get_session(session_id)
+        session = self.session_manager.get_session(self.owner_id, session_id)
         loaded_threads = self._rpc("thread/loaded/list", {})
         listed_threads = _to_serializable(self.session_manager.list_threads(limit=50, use_state_db_only=True))
         return {
@@ -282,7 +283,7 @@ class CodexCommandDispatcher:
         }
 
     def _skills_payload(self, session_id: str) -> dict[str, Any]:
-        session = self.session_manager.get_session(session_id)
+        session = self.session_manager.get_session(self.owner_id, session_id)
         cwd = session.workspace_path
         skills = self._rpc(
             "skills/list",

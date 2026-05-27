@@ -33,6 +33,41 @@ function assistantLabelForSpace(spaces, spaceId, fallback, formatSpaceAssistant)
   return name ? formatSpaceAssistant(name) : fallback
 }
 
+function TokenUsage({ usage }) {
+  const last = usage?.last || null
+  if (!last || typeof last !== 'object') return null
+
+  const rows = [
+    ['input', last.input_tokens],
+    ['cached', last.cached_input_tokens],
+    ['output', last.output_tokens],
+    ['reasoning', last.reasoning_output_tokens],
+    ['total', last.total_tokens],
+  ].filter(([, value]) => Number.isFinite(value))
+
+  if (!rows.length) return null
+
+  const total = Number.isFinite(last.total_tokens) ? last.total_tokens.toLocaleString() : ''
+
+  return (
+    <details className={styles.chatUsage}>
+      <summary className={styles.chatUsageSummary}>
+        {total ? `Token usage · ${total}` : 'Token usage'}
+      </summary>
+      {usage.model ? <Box className={styles.chatUsageId}>model: {usage.model}</Box> : null}
+      {usage.id ? <Box className={styles.chatUsageId}>id: {usage.id}</Box> : null}
+      <Box component="dl" className={styles.chatUsageGrid}>
+        {rows.map(([label, value]) => (
+          <Box className={styles.chatUsageRow} key={label}>
+            <Box component="dt" className={styles.chatUsageLabel}>{label}</Box>
+            <Box component="dd" className={styles.chatUsageValue}>{value.toLocaleString()}</Box>
+          </Box>
+        ))}
+      </Box>
+    </details>
+  )
+}
+
 function ChatBubble({ assistantName, message, isUser }) {
   const isError = message.role === 'error'
 
@@ -40,6 +75,7 @@ function ChatBubble({ assistantName, message, isUser }) {
     <Stack gap={5}>
       <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
         <MarkdownContent content={message.content || '...'} />
+        {!isUser && !isError ? <TokenUsage usage={message.usage} /> : null}
       </Box>
     </Stack>
   )

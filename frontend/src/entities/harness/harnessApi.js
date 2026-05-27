@@ -60,6 +60,10 @@ export function createHarnessSession(token, payload) {
   return requestHarness('/workbench/harness/sessions', { token, method: 'POST', body: payload })
 }
 
+export function listHarnessMessages(token, sessionId) {
+  return requestHarness(`/workbench/harness/sessions/${sessionId}/messages`, { token })
+}
+
 export function endHarnessSession(token, sessionId) {
   return requestHarness(`/workbench/harness/sessions/${sessionId}`, { token, method: 'DELETE' })
 }

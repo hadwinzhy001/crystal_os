@@ -22,6 +22,7 @@ class CodexChatResult:
 def run_chat(
     session_manager,
     *,
+    owner_id: str,
     session_id: str,
     message: str,
     skill_names: list[str],
@@ -29,15 +30,26 @@ def run_chat(
 ) -> CodexChatResult:
     """向指定 Harness session 发送一轮消息。"""
     # Chat 层只负责把用户请求翻译成 SDK inputs；session/thread 细节留给 manager。
-    session = session_manager.get_session(session_id)
+    session = session_manager.get_session(owner_id, session_id)
+    session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
     run_result = session_manager.run_thread(
+        owner_id=owner_id,
         session_id=session_id,
         inputs=inputs,
         approval_mode=approval_mode,
     )
     payload = _sdk_result_payload(run_result.result)
     payload["duration_ms"] = run_result.duration_ms
+    payload["model"] = run_result.model
+    session_manager.record_message(
+        owner_id=owner_id,
+        session_id=session_id,
+        role="assistant",
+        content=_final_response_from_payload(payload),
+        duration_ms=run_result.duration_ms,
+        raw_payload=payload,
+    )
     return CodexChatResult(
         payload=payload,
         duration_ms=run_result.duration_ms,
@@ -47,16 +59,19 @@ def run_chat(
 def stream_chat(
     session_manager,
     *,
+    owner_id: str,
     session_id: str,
     message: str,
     skill_names: list[str],
     approval_mode: CodexApprovalMode,
 ):
     """向指定 Harness session 发送一轮消息，并以 SSE 形式流式输出 SDK notifications。"""
-    session = session_manager.get_session(session_id)
+    session = session_manager.get_session(owner_id, session_id)
+    session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
     return _stream_chat_events(
         session_manager,
+        owner_id=owner_id,
         session_id=session_id,
         inputs=inputs,
         approval_mode=approval_mode,
@@ -66,12 +81,18 @@ def stream_chat(
 def _stream_chat_events(
     session_manager,
     *,
+    owner_id: str,
     session_id: str,
     inputs: list[Any],
     approval_mode: CodexApprovalMode,
 ):
+    events: list[Any] = []
+    final_response = ""
+    duration_ms: int | None = None
+    model: str | None = None
     try:
         stream = session_manager.stream_thread(
+            owner_id=owner_id,
             session_id=session_id,
             inputs=inputs,
             approval_mode=approval_mode,
@@ -80,13 +101,32 @@ def _stream_chat_events(
             if event is _HEARTBEAT:
                 yield _sse_comment("keep-alive")
                 continue
+            if isinstance(event, dict) and "model" in event and "duration_ms" not in event:
+                model = event.get("model")
+                continue
             if isinstance(event, dict) and "duration_ms" in event:
+                duration_ms = event.get("duration_ms")
+                model = event.get("model") or model
                 yield _sse("duration", event)
             else:
-                yield _sse("notification", _to_serializable(event))
+                payload = _to_serializable(event)
+                _attach_model_to_usage_event(payload, model)
+                events.append(payload)
+                final_response = _final_response_from_stream_event(payload) or final_response
+                yield _sse("notification", payload)
+        session_manager.record_message(
+            owner_id=owner_id,
+            session_id=session_id,
+            role="assistant",
+            content=final_response,
+            duration_ms=duration_ms,
+            raw_payload={"events": events, "model": model},
+        )
     except CodexServiceError as error:
+        session_manager.record_message(owner_id=owner_id, session_id=session_id, role="error", content=str(error), status="failed")
         yield _sse("error", {"message": str(error)})
     except Exception as error:
+        session_manager.record_message(owner_id=owner_id, session_id=session_id, role="error", content=str(error), status="failed")
         yield _sse("error", {"message": str(error)})
 
 
@@ -149,6 +189,40 @@ def _sdk_result_payload(result: Any) -> dict[str, Any]:
     if isinstance(result, dict):
         return _to_serializable(result)
     return {"result": _to_serializable(result)}
+
+
+def _final_response_from_payload(payload: dict[str, Any]) -> str:
+    final_response = payload.get("final_response")
+    if isinstance(final_response, str):
+        return final_response
+
+    for item in reversed(payload.get("items") or []):
+        if not isinstance(item, dict):
+            continue
+        text = item.get("text") or item.get("content")
+        if isinstance(text, str) and text.strip():
+            return text
+    return ""
+
+
+def _final_response_from_stream_event(event: dict[str, Any]) -> str:
+    if not isinstance(event, dict):
+        return ""
+    method = event.get("method")
+    payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+    item = payload.get("item") if isinstance(payload.get("item"), dict) else {}
+    if method == "item/completed" and item.get("type") == "agentMessage":
+        text = item.get("text")
+        return text if isinstance(text, str) else ""
+    return ""
+
+
+def _attach_model_to_usage_event(event: dict[str, Any], model: str | None) -> None:
+    if event.get("method") != "thread/tokenUsage/updated":
+        return
+    payload = event.get("payload")
+    if isinstance(payload, dict) and model:
+        payload["model"] = model
 
 
 def _to_serializable(value: Any) -> Any:

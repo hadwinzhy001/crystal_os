@@ -29,6 +29,21 @@ class CodexSessionListResponse(BaseModel):
     sessions: list[CodexSessionResponse]
 
 
+class CodexMessageResponse(BaseModel):
+    id: str
+    session_id: str
+    role: str
+    content: str
+    status: str
+    duration_ms: int | None = None
+    raw_payload: Any = Field(default_factory=dict)
+    created_at: str
+
+
+class CodexMessageListResponse(BaseModel):
+    messages: list[CodexMessageResponse]
+
+
 class CodexChatRequest(BaseModel):
     message: str = Field(min_length=1)
     skill_names: list[str] = Field(default_factory=list)
@@ -45,6 +60,7 @@ class CodexChatResponse(BaseModel):
     final_response: str | None = None
     items: list[Any] = Field(default_factory=list)
     usage: Any | None = None
+    model: str | None = None
 
 
 class CodexCommandRequest(BaseModel):

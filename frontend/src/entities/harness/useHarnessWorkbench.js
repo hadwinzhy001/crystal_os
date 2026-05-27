@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import i18n from '../../i18n'
-import { HarnessRequestError, workbenchHarness, createHarnessSession, listHarnessSessions, streamHarnessWorkbench } from './harnessApi'
+import { HarnessRequestError, workbenchHarness, createHarnessSession, listHarnessMessages, listHarnessSessions, streamHarnessWorkbench } from './harnessApi'
 
 export const DEFAULT_HARNESS_AGENT_ID = 'harness'
 export const DEFAULT_HARNESS_APPROVAL_MODE = 'deny_all'
@@ -165,6 +165,63 @@ function formatHarnessReply(data) {
   return data?.final_response || JSON.stringify(data ?? null, null, 2)
 }
 
+function parseRawPayload(value) {
+  if (!value || typeof value !== 'string') return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+function usageFromPayload(payload) {
+  const usageSource = payload?.usage
+    || payload?.token_usage
+    || payload?.tokenUsage
+    || payload?.result?.usage
+    || payload?.raw_payload?.usage
+  const last = usageSource?.last || null
+  const id = payload?.id
+    || payload?.turn_id
+    || payload?.turnId
+    || payload?.result?.id
+    || payload?.raw_payload?.id
+    || ''
+  const model = payload?.model || payload?.result?.model || payload?.raw_payload?.model || ''
+
+  if (!id && !last) return null
+  return { id, last, model }
+}
+
+function extractHarnessUsage(value) {
+  const payload = parseRawPayload(value)
+  const directUsage = usageFromPayload(payload) || usageFromPayload(payload?.payload)
+  if (directUsage) return directUsage
+
+  const events = Array.isArray(payload?.events) ? payload.events : []
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    const nestedUsage = usageFromPayload(event)
+      || usageFromPayload(event?.payload)
+      || usageFromPayload(event?.payload?.turn)
+      || usageFromPayload(event?.payload?.item)
+    if (nestedUsage) return { ...nestedUsage, model: nestedUsage.model || payload?.model || '' }
+  }
+
+  return null
+}
+
+function hydratePersistedMessage(message) {
+  return {
+    id: message.id || createHarnessMessageId(message.role || 'persisted'),
+    role: ['user', 'assistant', 'event', 'error'].includes(message.role) ? message.role : 'assistant',
+    content: message.content || '',
+    meta: message.duration_ms ? formatHarnessDuration(message.duration_ms) : '',
+    status: message.status,
+    usage: extractHarnessUsage(message.raw_payload),
+  }
+}
+
 function imageDataUrlFromResult(result) {
   const value = String(result || '').trim()
   if (!value) return ''
@@ -275,10 +332,30 @@ export function useHarnessWorkbench({
     setMessages([])
   }, [])
 
+  const loadSessionMessages = useCallback(async (sessionId) => {
+    if (!token || !sessionId) {
+      setMessages([])
+      return []
+    }
+    try {
+      const data = await listHarnessMessages(token, sessionId)
+      const nextMessages = (data.messages || []).map(hydratePersistedMessage).filter((message) => message.content || message.role !== 'assistant')
+      setMessages(nextMessages)
+      return nextMessages
+    } catch (error) {
+      handleError(error, i18n.t('workbench.harness.sessionsFailed'))
+      throw error
+    }
+  }, [handleError, token])
+
   const selectSession = useCallback((sessionId) => {
     setActiveSessionId(sessionId || '')
-    setMessages([])
-  }, [])
+    if (sessionId) {
+      loadSessionMessages(sessionId)
+    } else {
+      setMessages([])
+    }
+  }, [loadSessionMessages])
 
   const selectSpace = useCallback((nextSpaceId) => {
     setSpaceId(nextSpaceId || DEFAULT_HARNESS_SPACE_ID)
@@ -311,6 +388,7 @@ export function useHarnessWorkbench({
       role: 'assistant',
       content: formatHarnessReply(data),
       meta: data?.duration_ms ? formatHarnessDuration(data.duration_ms) : '',
+      usage: extractHarnessUsage(data),
     }])
   }, [approvalMode, skillNames, token])
 
@@ -329,6 +407,11 @@ export function useHarnessWorkbench({
     const updateTurnMeta = (meta) => {
       const activeTurnId = currentTurnId()
       setMessages((current) => current.map((message) => (message.turnId === activeTurnId && message.role !== 'user' ? { ...message, turnMeta: meta } : message)))
+    }
+    const updateTurnUsage = (usage) => {
+      if (!usage) return
+      const activeTurnId = currentTurnId()
+      setMessages((current) => current.map((message) => (message.turnId === activeTurnId && message.role === 'assistant' ? { ...message, usage } : message)))
     }
     const startTurnTimer = () => {
       if (turnTimer) return
@@ -470,6 +553,7 @@ export function useHarnessWorkbench({
           if (payload.turn_id) {
             turnId = payload.turn_id
           }
+          updateTurnUsage(extractHarnessUsage(notification))
 
           // Agent messages are the visible answer; tool/reasoning items become compact progress rows.
           if (method === 'item/started' && payload.item?.type === 'agentMessage') {
@@ -574,6 +658,8 @@ export function useHarnessWorkbench({
         window.clearInterval(turnTimer)
         turnTimer = null
       }
+      removeStreamItem(turnProgressEntry)
+      turnProgressEntry = null
       updateTurnMeta(formatHarnessTotalDuration(Date.now() - turnStartedAtMs))
     }
     if (streamError) throw new HarnessRequestError(streamError)

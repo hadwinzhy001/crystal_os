@@ -6,6 +6,7 @@ from platform_services.harness.codex.schemas import (
     CodexChatResponse,
     CodexCommandRequest,
     CodexCommandResponse,
+    CodexMessageListResponse,
     CodexSessionCreateRequest,
     CodexSessionListResponse,
     CodexSessionResponse,
@@ -23,15 +24,19 @@ def create_adapter_router(auth_dependency) -> APIRouter:
         agent_id: str | None = Query(default=None),
         current_user: dict = Depends(auth_dependency),
     ):
-        return service.list_sessions(space_id=space_id, agent_id=agent_id)
+        return service.list_sessions(owner_id=current_user["id"], space_id=space_id, agent_id=agent_id)
 
     @adapter_router.post("/sessions", response_model=CodexSessionResponse)
     def create_codex_session(request: CodexSessionCreateRequest, current_user: dict = Depends(auth_dependency)):
-        return _call_service(lambda: service.create_session(request))
+        return _call_service(lambda: service.create_session(current_user["id"], request))
 
     @adapter_router.delete("/sessions/{session_id}")
     def end_codex_session(session_id: str, current_user: dict = Depends(auth_dependency)):
-        return service.end_session(session_id)
+        return service.end_session(current_user["id"], session_id)
+
+    @adapter_router.get("/sessions/{session_id}/messages", response_model=CodexMessageListResponse)
+    def list_codex_session_messages(session_id: str, current_user: dict = Depends(auth_dependency)):
+        return _call_service(lambda: service.list_messages(current_user["id"], session_id))
 
     @adapter_router.post("/sessions/{session_id}/messages", response_model=CodexChatResponse, response_model_exclude_none=True)
     def chat_with_codex_session(
@@ -39,7 +44,7 @@ def create_adapter_router(auth_dependency) -> APIRouter:
         request: CodexChatRequest,
         current_user: dict = Depends(auth_dependency),
     ):
-        return _call_service(lambda: service.send_message(session_id, request))
+        return _call_service(lambda: service.send_message(current_user["id"], session_id, request))
 
     @adapter_router.post("/sessions/{session_id}/messages/stream")
     def stream_chat_with_codex_session(
@@ -47,7 +52,7 @@ def create_adapter_router(auth_dependency) -> APIRouter:
         request: CodexChatRequest,
         current_user: dict = Depends(auth_dependency),
     ):
-        stream = _call_service(lambda: service.stream_message(session_id, request))
+        stream = _call_service(lambda: service.stream_message(current_user["id"], session_id, request))
         return StreamingResponse(
             stream,
             media_type="text/event-stream",
@@ -63,7 +68,7 @@ def create_adapter_router(auth_dependency) -> APIRouter:
         request: CodexCommandRequest,
         current_user: dict = Depends(auth_dependency),
     ):
-        return _call_service(lambda: service.run_command(session_id, request))
+        return _call_service(lambda: service.run_command(current_user["id"], session_id, request))
 
     return adapter_router
 

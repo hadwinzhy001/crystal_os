@@ -5,11 +5,14 @@ from platform_services.harness.codex.schemas import (
     CodexChatResponse,
     CodexCommandRequest,
     CodexCommandResponse,
+    CodexMessageListResponse,
+    CodexMessageResponse,
     CodexSessionCreateRequest,
     CodexSessionListResponse,
     CodexSessionResponse,
 )
 from platform_services.harness.codex.session import CodexServiceError, codex_session_manager
+from platform_services.harness.codex import store
 
 
 def _session_response(session, running: bool = True) -> CodexSessionResponse:
@@ -26,18 +29,19 @@ def _session_response(session, running: bool = True) -> CodexSessionResponse:
     )
 
 
-def list_sessions(*, space_id: str | None = None, agent_id: str | None = None) -> CodexSessionListResponse:
-    client_running, _ = codex_session_manager.session_status()
-    sessions = codex_session_manager.list_sessions(space_id=space_id, agent_id=agent_id)
+def list_sessions(*, owner_id: str, space_id: str | None = None, agent_id: str | None = None) -> CodexSessionListResponse:
+    client_running, active_session_ids = codex_session_manager.session_status()
+    sessions = codex_session_manager.list_sessions(owner_id=owner_id, space_id=space_id, agent_id=agent_id)
     return CodexSessionListResponse(
         client_running=client_running,
         runtime_version=codex_session_manager.runtime_version(),
-        sessions=[_session_response(session, running=client_running) for session in sessions],
+        sessions=[_session_response(session, running=session.id in active_session_ids) for session in sessions],
     )
 
 
-def create_session(request: CodexSessionCreateRequest) -> CodexSessionResponse:
+def create_session(owner_id: str, request: CodexSessionCreateRequest) -> CodexSessionResponse:
     session = codex_session_manager.create_session(
+        owner_id=owner_id,
         space_id=request.space_id,
         agent_id=request.agent_id,
         title=request.title,
@@ -45,17 +49,36 @@ def create_session(request: CodexSessionCreateRequest) -> CodexSessionResponse:
     return _session_response(session)
 
 
-def end_session(session_id: str) -> dict[str, bool]:
-    codex_session_manager.end_session(session_id)
+def end_session(owner_id: str, session_id: str) -> dict[str, bool]:
+    codex_session_manager.end_session(owner_id=owner_id, session_id=session_id)
     return {"ended": True}
 
 
-def send_message(session_id: str, request: CodexChatRequest) -> CodexChatResponse:
+def list_messages(owner_id: str, session_id: str) -> CodexMessageListResponse:
+    codex_session_manager.get_session(owner_id, session_id)
+    messages = store.list_messages(owner_id, session_id)
+    return CodexMessageListResponse(messages=[
+        CodexMessageResponse(
+            id=message["id"],
+            session_id=message["session_id"],
+            role=message["role"],
+            content=message["content"],
+            status=message["status"],
+            duration_ms=message["duration_ms"],
+            raw_payload=message["raw_payload"],
+            created_at=message["created_at"],
+        )
+        for message in messages
+    ])
+
+
+def send_message(owner_id: str, session_id: str, request: CodexChatRequest) -> CodexChatResponse:
     if is_command_message(request.message):
         raise CodexServiceError("Slash commands must use the session command endpoint.")
 
     result = run_chat(
         codex_session_manager,
+        owner_id=owner_id,
         session_id=session_id,
         message=request.message,
         skill_names=request.skill_names,
@@ -64,12 +87,13 @@ def send_message(session_id: str, request: CodexChatRequest) -> CodexChatRespons
     return CodexChatResponse(**result.payload)
 
 
-def stream_message(session_id: str, request: CodexChatRequest):
+def stream_message(owner_id: str, session_id: str, request: CodexChatRequest):
     if is_command_message(request.message):
         raise CodexServiceError("Slash commands must use the session command endpoint.")
 
     return stream_chat(
         codex_session_manager,
+        owner_id=owner_id,
         session_id=session_id,
         message=request.message,
         skill_names=request.skill_names,
@@ -77,12 +101,13 @@ def stream_message(session_id: str, request: CodexChatRequest):
     )
 
 
-def run_command(session_id: str, request: CodexCommandRequest) -> CodexCommandResponse:
+def run_command(owner_id: str, session_id: str, request: CodexCommandRequest) -> CodexCommandResponse:
     if not is_command_message(request.command):
         raise CodexServiceError("Command endpoint only accepts slash commands.")
 
     payload = dispatch_command(
         codex_session_manager,
+        owner_id=owner_id,
         session_id=session_id,
         message=request.command,
     )

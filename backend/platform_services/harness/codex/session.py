@@ -2,9 +2,7 @@ import os
 import re
 import subprocess
 import threading
-import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
 from typing import Any
@@ -13,6 +11,7 @@ from openai_codex import AppServerConfig, ApprovalMode, Codex
 
 from core.config import CODEX_BIN, CODEX_SDK_MODEL, WORKSPACE_ROOT
 from platform_services.harness.codex.schemas import CodexApprovalMode
+from platform_services.harness.codex import store
 from platform_services.workspace import slugify_space_name
 
 
@@ -27,6 +26,7 @@ class CodexSession:
     """后端内存中的 Codex 会话元数据。"""
 
     id: str
+    owner_id: str
     space_id: str
     agent_id: str
     thread_id: str | None
@@ -51,6 +51,7 @@ class CodexThreadRunResult:
     session: CodexSession
     result: Any
     duration_ms: int
+    model: str
 
 
 class CodexSessionManager:
@@ -60,12 +61,12 @@ class CodexSessionManager:
         # 只保护本服务维护的内存状态；SDK 自己负责 app-server request/stream 并发路由。
         self._lock = threading.RLock()
         self._codex = None
-        self._sessions: dict[str, CodexSession] = {}
+        self._active_session_ids: set[str] = set()
 
-    def session_status(self) -> tuple[bool, list[CodexSession]]:
-        """返回 SDK client 是否已初始化，以及当前内存 session 列表。"""
+    def session_status(self) -> tuple[bool, set[str]]:
+        """返回 SDK client 是否已初始化，以及当前进程访问过的 session ID。"""
         with self._lock:
-            return self._codex is not None, list(self._sessions.values())
+            return self._codex is not None, set(self._active_session_ids)
 
     def runtime_version(self) -> str | None:
         """返回底层 CLI 版本号。"""
@@ -81,40 +82,32 @@ class CodexSessionManager:
         except Exception:
             return None
 
-    def list_sessions(self, *, space_id: str | None = None, agent_id: str | None = None) -> list[CodexSession]:
-        """按 space/agent 过滤当前内存中的 Harness sessions。"""
-        with self._lock:
-            sessions = list(self._sessions.values())
-            if space_id:
-                sessions = [session for session in sessions if session.space_id == space_id]
-            if agent_id:
-                sessions = [session for session in sessions if session.agent_id == agent_id]
-            sessions.sort(key=lambda session: session.updated_at, reverse=True)
-            return sessions
+    def list_sessions(self, *, owner_id: str, space_id: str | None = None, agent_id: str | None = None) -> list[CodexSession]:
+        """按 owner/space/agent 查询持久化 Workbench sessions。"""
+        return [_session_from_record(record) for record in store.list_sessions(owner_id, space_id=space_id, agent_id=agent_id)]
 
-    def create_session(self, *, space_id: str, agent_id: str = "codex", title: str | None = None) -> CodexSession:
-        """为指定 space/agent 创建一个新的 Harness session。"""
+    def create_session(self, *, owner_id: str, space_id: str, agent_id: str = "codex", title: str | None = None) -> CodexSession:
+        """为指定 owner/space/agent 创建一个持久化 Harness session。"""
         with self._lock:
             workspace = self.get_or_create_workspace(space_id)
-            now = _utc_now()
-            session = CodexSession(
-                id=uuid.uuid4().hex,
+            record = store.create_session(
+                owner_id=owner_id,
                 space_id=space_id,
                 agent_id=agent_id.strip() or "codex",
-                thread_id=None,
-                workspace_path=str(workspace),
                 title=title.strip() if title and title.strip() else None,
-                created_at=now,
-                updated_at=now,
+                workspace_path=str(workspace),
             )
-            self._sessions[session.id] = session
+            session = _session_from_record(record)
+            self._active_session_ids.add(session.id)
             return session
 
-    def get_session(self, session_id: str) -> CodexSession:
+    def get_session(self, owner_id: str, session_id: str) -> CodexSession:
         with self._lock:
-            session = self._sessions.get(session_id)
-            if session is None:
+            record = store.get_session(owner_id, session_id)
+            if record is None:
                 raise CodexServiceError(f"Harness session not found: {session_id}")
+            session = _session_from_record(record)
+            self._active_session_ids.add(session.id)
             return session
 
     def preload_client(self) -> None:
@@ -125,6 +118,7 @@ class CodexSessionManager:
     def run_thread(
         self,
         *,
+        owner_id: str,
         session_id: str,
         inputs: list[Any],
         approval_mode: CodexApprovalMode,
@@ -132,10 +126,10 @@ class CodexSessionManager:
         """向指定 session 的 thread 发送 inputs，并返回 SDK 原始结果。"""
         with self._lock:
             self._ensure_client()
-            session = self.get_session(session_id)
+            session = self.get_session(owner_id, session_id)
             workspace = Path(session.workspace_path)
             sdk_approval_mode = ApprovalMode.auto_review if approval_mode == "auto_review" else ApprovalMode.deny_all
-            thread = self._thread_for_session(session, approval_mode=sdk_approval_mode)
+            thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
 
         started = monotonic()
         result = thread.run(
@@ -145,13 +139,14 @@ class CodexSessionManager:
         )
         duration_ms = int((monotonic() - started) * 1000)
         with self._lock:
-            self._touch_session(session.id)
-            session = self.get_session(session.id)
-            return CodexThreadRunResult(session=session, result=result, duration_ms=duration_ms)
+            self._touch_session(owner_id, session.id)
+            session = self.get_session(owner_id, session.id)
+            return CodexThreadRunResult(session=session, result=result, duration_ms=duration_ms, model=model)
 
     def stream_thread(
         self,
         *,
+        owner_id: str,
         session_id: str,
         inputs: list[Any],
         approval_mode: CodexApprovalMode,
@@ -159,10 +154,10 @@ class CodexSessionManager:
         """向指定 session 的 thread 发送 inputs，并流式返回 SDK notifications。"""
         with self._lock:
             self._ensure_client()
-            session = self.get_session(session_id)
+            session = self.get_session(owner_id, session_id)
             workspace = Path(session.workspace_path)
             sdk_approval_mode = ApprovalMode.auto_review if approval_mode == "auto_review" else ApprovalMode.deny_all
-            thread = self._thread_for_session(session, approval_mode=sdk_approval_mode)
+            thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
             turn = thread.turn(
                 inputs,
                 cwd=str(workspace),
@@ -170,23 +165,25 @@ class CodexSessionManager:
             )
 
         started = monotonic()
+        yield {"model": model}
         for event in turn.stream():
             yield event
         duration_ms = int((monotonic() - started) * 1000)
         with self._lock:
-            self._touch_session(session.id)
-        yield {"duration_ms": duration_ms}
+            self._touch_session(owner_id, session.id)
+        yield {"duration_ms": duration_ms, "model": model}
 
-    def end_session(self, session_id: str | None = None) -> None:
-        """结束指定 session；不传 session_id 时清空所有 session 并关闭 SDK client。"""
+    def end_session(self, owner_id: str | None = None, session_id: str | None = None) -> None:
+        """结束指定 session；不传 session_id 时仅关闭 SDK client。"""
         with self._lock:
             if session_id is None:
                 self._close_client()
                 return
 
-            self._sessions.pop(session_id, None)
-            if not self._sessions:
-                self._close_client()
+            if owner_id is None:
+                raise CodexServiceError("owner_id is required to end a session")
+            store.end_session(owner_id, session_id)
+            self._active_session_ids.discard(session_id)
 
     def _ensure_client(self) -> None:
         """确保默认 SDK client 已初始化。"""
@@ -211,7 +208,7 @@ class CodexSessionManager:
         if self._codex is not None:
             self._codex.close()
         self._codex = None
-        self._sessions.clear()
+        self._active_session_ids.clear()
 
     def app_server_rpc(self, method: str, params: dict[str, Any] | None = None) -> Any:
         """调用 Codex app-server 原始 RPC；供本地 command 查询状态使用。"""
@@ -235,6 +232,12 @@ class CodexSessionManager:
             codex = self._codex
         return codex.models(include_hidden=include_hidden)
 
+    def current_model(self) -> str:
+        """读取 Codex 当前配置的模型；失败时回退到后端默认模型。"""
+        with self._lock:
+            self._ensure_client()
+            return self._current_model_unlocked()
+
     def read_thread(self, thread_id: str) -> Any:
         with self._lock:
             self._ensure_client()
@@ -242,10 +245,10 @@ class CodexSessionManager:
             thread = codex.thread_resume(thread_id)
         return thread.read()
 
-    def read_session_thread(self, session_id: str) -> Any:
+    def read_session_thread(self, owner_id: str, session_id: str) -> Any:
         with self._lock:
             self._ensure_client()
-            session = self.get_session(session_id)
+            session = self.get_session(owner_id, session_id)
             thread = self._thread_for_session(session, approval_mode=ApprovalMode.deny_all)
         return thread.read()
 
@@ -257,21 +260,37 @@ class CodexSessionManager:
 
     def _thread_for_session(self, session: CodexSession, *, approval_mode):
         workspace = Path(session.workspace_path)
+        model = self._current_model_unlocked()
         if session.thread_id:
-            return self._codex.thread_resume(
+            thread = self._codex.thread_resume(
                 session.thread_id,
-                model=CODEX_SDK_MODEL,
+                model=model,
                 cwd=str(workspace),
                 approval_mode=approval_mode,
             )
+            return thread, model
 
         thread = self._codex.thread_start(
-            model=CODEX_SDK_MODEL,
+            model=model,
             cwd=str(workspace),
             approval_mode=approval_mode,
         )
-        self._set_session_thread(session.id, thread.id)
-        return thread
+        self._set_session_thread(session.owner_id, session.id, thread.id)
+        return thread, model
+
+    def _current_model_unlocked(self) -> str:
+        client = getattr(self._codex, "_client", None)
+        request_raw = getattr(client, "_request_raw", None)
+        if callable(request_raw):
+            try:
+                config = request_raw("config/read", {})
+                values = config.get("config", {}) if isinstance(config, dict) else {}
+                model = values.get("model")
+                if isinstance(model, str) and model:
+                    return model
+            except Exception:
+                pass
+        return CODEX_SDK_MODEL
 
     def resolve_skill(self, space_id: str, raw_name: str) -> CodexSkill:
         """校验 skill 名称，并按 workspace 规则解析 skill 文件。"""
@@ -299,35 +318,36 @@ class CodexSessionManager:
             root / "shared" / "skills" / name / "SKILL.md",
         ]
 
-    def _touch_session(self, session_id: str) -> None:
-        session = self._sessions.get(session_id)
-        if session is None:
-            return
-        self._sessions[session_id] = CodexSession(
-            id=session.id,
-            space_id=session.space_id,
-            agent_id=session.agent_id,
-            thread_id=session.thread_id,
-            workspace_path=session.workspace_path,
-            title=session.title,
-            created_at=session.created_at,
-            updated_at=_utc_now(),
-        )
+    def _touch_session(self, owner_id: str, session_id: str) -> None:
+        store.touch_session(owner_id, session_id)
 
-    def _set_session_thread(self, session_id: str, thread_id: str) -> None:
-        session = self._sessions.get(session_id)
-        if session is None:
-            return
-        self._sessions[session_id] = CodexSession(
-            id=session.id,
-            space_id=session.space_id,
-            agent_id=session.agent_id,
-            thread_id=thread_id,
-            workspace_path=session.workspace_path,
-            title=session.title,
-            created_at=session.created_at,
-            updated_at=_utc_now(),
+    def _set_session_thread(self, owner_id: str, session_id: str, thread_id: str) -> None:
+        store.set_session_thread(owner_id, session_id, thread_id)
+        self._active_session_ids.add(session_id)
+
+    def record_message(
+        self,
+        *,
+        owner_id: str,
+        session_id: str,
+        role: str,
+        content: str,
+        status: str = "completed",
+        duration_ms: int | None = None,
+        raw_payload: Any | None = None,
+    ) -> dict:
+        """保存 Workbench 消息，并刷新 session 保留期。"""
+        message = store.create_message(
+            owner_id=owner_id,
+            session_id=session_id,
+            role=role,
+            content=content,
+            status=status,
+            duration_ms=duration_ms,
+            raw_payload=raw_payload,
         )
+        store.touch_session(owner_id, session_id)
+        return message
 
     def workspace_root(self) -> Path:
         """返回容器内 workspace 根目录。"""
@@ -346,8 +366,18 @@ class CodexSessionManager:
         return workspace
 
 
-def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+def _session_from_record(record: dict) -> CodexSession:
+    return CodexSession(
+        id=record["id"],
+        owner_id=record["owner_id"],
+        space_id=record["space_id"],
+        agent_id=record["agent_id"],
+        thread_id=record["thread_id"],
+        workspace_path=record["workspace_path"],
+        title=record["title"],
+        created_at=record["created_at"],
+        updated_at=record["updated_at"],
+    )
 
 
 codex_session_manager = CodexSessionManager()
