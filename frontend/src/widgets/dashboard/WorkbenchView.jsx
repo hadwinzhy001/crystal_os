@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Box, Button, Group, ScrollArea, Select, Stack, Text, Textarea, ThemeIcon, Tooltip } from '@mantine/core'
-import { IconPlus, IconRefresh, IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
+import { IconPlus, IconRefresh, IconSend2, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
 import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
@@ -116,11 +116,6 @@ export function ChatMessageGroup({ assistantName, group, runningEventId }) {
             : <ChatBubble assistantName={assistantName} isUser={isUser} message={message} key={message.id} />
         ))}
       </Stack>
-      {isUser ? (
-        <ThemeIcon className={styles.chatAvatarUser} variant="light">
-          <IconUser size={18} stroke={1.8} />
-        </ThemeIcon>
-      ) : null}
     </Group>
   )
 }
