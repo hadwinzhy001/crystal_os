@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import ensure_default_admin, router as auth_router
-from app.chat import router as chat_router
+from app.workbench import router as workbench_router
 from app.common import router as common_router
 from app.ocr import router as ocr_router
 from app.spaces import router as spaces_router
@@ -23,10 +23,10 @@ async def lifespan(app: FastAPI):
     run_migrations()
     ensure_default_admin()
     try:
-        # Harness chat 目前默认使用 Codex adapter，启动时预加载以避免首条消息承担 SDK/app-server 冷启动。
+        # Harness workbench 目前默认使用 Codex adapter，启动时预加载以避免首条消息承担 SDK/app-server 冷启动。
         codex_session_manager.preload_client()
     except Exception:
-        logger.exception("Harness chat runtime preload failed; first chat request will retry initialization.")
+        logger.exception("Harness workbench runtime preload failed; first workbench request will retry initialization.")
     yield
 
 
@@ -48,7 +48,7 @@ def health() -> dict:
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(common_router, prefix="/api/app")
-app.include_router(chat_router, prefix="/api/app")
+app.include_router(workbench_router, prefix="/api/app")
 app.include_router(spaces_router, prefix="/api/app")
 app.include_router(sources_router, prefix="/api/app")
 app.include_router(ocr_router, prefix="/api/platform")

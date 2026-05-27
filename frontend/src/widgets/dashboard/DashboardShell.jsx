@@ -17,7 +17,7 @@ function getDashboardRouteState(pathname) {
   const [section, id] = path.split('/').filter(Boolean)
 
   if (!section) return { activeView: 'home', selectedSpaceId: '' }
-  if (section === 'chat') return { activeView: 'chat', selectedSpaceId: '' }
+  if (section === 'workbench') return { activeView: 'workbench', selectedSpaceId: '' }
   if (section === 'sources') return { activeView: 'sources', selectedSpaceId: '' }
   if (['tasks', 'context', 'team', 'role', 'skill'].includes(section)) return { activeView: section, selectedSpaceId: '' }
   if (section === 'spaces' && id) return { activeView: 'space', selectedSpaceId: decodeURIComponent(id) }
@@ -26,11 +26,11 @@ function getDashboardRouteState(pathname) {
 }
 
 function getTopBarContent(activeView, selectedSpace, t) {
-  if (activeView === 'chat') {
+  if (activeView === 'workbench') {
     return {
       showGreetingIcon: false,
-      subtitle: t('chat.pageSubtitle'),
-      title: t('chat.pageTitle'),
+      subtitle: t('workbench.pageSubtitle'),
+      title: t('workbench.pageTitle'),
     }
   }
 

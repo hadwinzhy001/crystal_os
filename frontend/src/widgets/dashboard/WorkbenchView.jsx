@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Box, Button, Group, ScrollArea, Select, Stack, Text, Textarea, ThemeIcon, Tooltip } from '@mantine/core'
-import { IconLoader2, IconPlus, IconRefresh, IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
+import { IconPlus, IconRefresh, IconSend2, IconSparkles, IconUser } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import { DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../../entities/harness/useHarnessChat'
-import MarkdownContent from '../../shared/ui/MarkdownContent'
+import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
+import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 export function buildMessageGroups(messages) {
@@ -38,29 +38,82 @@ function ChatBubble({ assistantName, message, isUser }) {
 
   return (
     <Stack gap={5}>
-      {!isUser ? <Text className={styles.chatAuthor}>{assistantName}</Text> : null}
       <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
         <MarkdownContent content={message.content || '...'} />
       </Box>
-      {!isUser && message.meta ? <Text className={`${styles.chatAuthor} opacity-80`}>{message.meta}</Text> : null}
     </Stack>
   )
 }
 
-export function ChatMessageGroup({ assistantName, group }) {
+function ChatProgressRow({ isRunning, message }) {
+  const [title, ...detailLines] = String(message.content || '...').split('\n')
+  const details = detailLines.map((line) => line.trim()).filter(Boolean)
+  const [primaryDetail, ...nestedDetails] = details
+  const commandTitle = String(title || '').match(/^(Ran|Run|Failed|Declined)\s+(.+)$/)
+  const isCommandProgress = Boolean(commandTitle)
+  const dotClass = commandTitle?.[1] === 'Failed'
+    ? styles.chatProgressDotFailed
+    : commandTitle?.[1] === 'Ran'
+      ? styles.chatProgressDotSuccess
+      : styles.chatProgressDot
+
+  return (
+    <Box className={styles.chatProgressRow}>
+      <Box className={`${styles.chatProgressText} ${isRunning ? 'workbench-progress-shimmer' : ''}`}>
+        <Box className={styles.chatProgressTitle}>
+          <span className={dotClass} />
+          {commandTitle ? (
+            <span className={styles.chatProgressCommandTitle}>
+              <span>{commandTitle[1]}</span>
+              <InlineCode className={styles.chatProgressCommand}>{commandTitle[2]}</InlineCode>
+            </span>
+          ) : (
+            <MarkdownContent content={title || '...'} />
+          )}
+        </Box>
+        {primaryDetail ? (
+          <Box className={styles.chatProgressDetail}>
+            <span className={styles.chatProgressBranch}>└</span>
+            <Box className="min-w-0 flex-1">
+              <MarkdownContent content={primaryDetail} />
+            </Box>
+          </Box>
+        ) : null}
+        {nestedDetails.map((detail, index) => (
+          <Box className={isCommandProgress ? styles.chatProgressNestedDetail : styles.chatProgressDetail} key={`${message.id}-detail-${index}`}>
+            <span className={styles.chatProgressBranch}>└</span>
+            <Box className="min-w-0 flex-1">
+              <MarkdownContent content={detail} />
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  )
+}
+
+export function ChatMessageGroup({ assistantName, group, runningEventId }) {
   const isUser = group.role === 'user'
-  const hasAssistantMessage = group.messages.some((message) => message.role === 'assistant')
+  const assistantMeta = group.messages.find((message) => message.turnMeta)?.turnMeta || group.messages.find((message) => message.meta)?.meta || ''
 
   return (
     <Group className={`${styles.chatMessage} ${isUser ? styles.chatMessageUser : ''}`} align="flex-start">
       {!isUser ? (
         <ThemeIcon className={styles.chatAvatar} variant="light">
-          {hasAssistantMessage ? <IconSparkles size={18} stroke={1.8} /> : <IconLoader2 size={18} stroke={1.8} />}
+          <IconSparkles size={18} stroke={1.8} />
         </ThemeIcon>
       ) : null}
       <Stack className={styles.chatBubbleStack} gap={8}>
+        {!isUser ? (
+          <Group className={styles.chatAuthorLine} gap={8}>
+            <Text className={styles.chatAuthor}>{assistantName}</Text>
+            {assistantMeta ? <Text className={styles.chatMeta}>{assistantMeta}</Text> : null}
+          </Group>
+        ) : null}
         {group.messages.map((message) => (
-          <ChatBubble assistantName={assistantName} isUser={isUser} message={message} key={message.id} />
+          message.role === 'event'
+            ? <ChatProgressRow isRunning={message.id === runningEventId} message={message} key={message.id} />
+            : <ChatBubble assistantName={assistantName} isUser={isUser} message={message} key={message.id} />
         ))}
       </Stack>
       {isUser ? (
@@ -72,49 +125,51 @@ export function ChatMessageGroup({ assistantName, group }) {
   )
 }
 
-export function ChatTypingIndicator({ assistantName, label }) {
+export function ChatTypingIndicator({ assistantName }) {
   return (
     <Group className={styles.chatMessage} align="flex-start">
       <ThemeIcon className={styles.chatAvatar} variant="light">
         <IconSparkles size={18} stroke={1.8} />
       </ThemeIcon>
-      <Stack className={styles.chatBubbleStack} gap={5}>
-        <Text className={styles.chatAuthor}>{assistantName}</Text>
-        <Box className={`${styles.chatBubble} ${styles.chatBubbleAssistant}`}>
-          <span className="mr-2 text-dashboard-muted">{label}</span>
-          <span className={styles.chatTypingDot} />
-          <span className={styles.chatTypingDot} />
-          <span className={styles.chatTypingDot} />
-        </Box>
+      <Stack className={styles.chatBubbleStack} gap={8}>
+        <Group className={styles.chatAuthorLine} gap={8}>
+          <Text className={styles.chatAuthor}>{assistantName}</Text>
+        </Group>
+        <Group className={styles.chatThinkingRow} align="center">
+          <Box className={styles.chatThinkingDot} />
+        </Group>
       </Stack>
     </Group>
   )
 }
 
-export default function ChatView({ token, spaces = [] }) {
+export default function WorkbenchView({ token, spaces = [] }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
   const viewportRef = useRef(null)
   const {
     activeSessionId,
     messages,
-    resetChat,
+    resetWorkbench,
     responding,
     selectSession,
     selectSpace,
     sendMessage: sendHarnessMessage,
     sessions,
     spaceId,
-  } = useHarnessChat({
+  } = useHarnessWorkbench({
     token,
     initialSpaceId: spaces[0]?.id || DEFAULT_HARNESS_SPACE_ID,
   })
   const messageGroups = useMemo(() => buildMessageGroups(messages), [messages])
+  const runningEventId = useMemo(() => messages.findLast?.((message) => message.role === 'event' && message.status === 'running')?.id
+    || [...messages].reverse().find((message) => message.role === 'event' && message.status === 'running')?.id
+    || '', [messages])
   const assistantName = useMemo(
-    () => assistantLabelForSpace(spaces, spaceId, t('chat.assistantName'), (name) => t('chat.spaceAssistantName', { name })),
+    () => assistantLabelForSpace(spaces, spaceId, t('workbench.assistantName'), (name) => t('workbench.spaceAssistantName', { name })),
     [spaceId, spaces, t],
   )
-  const showTyping = responding && messages[messages.length - 1]?.role !== 'event'
+  const showTyping = responding && messages[messages.length - 1]?.role === 'user'
 
   const spaceOptions = useMemo(() => {
     const options = spaces.map((space) => ({ value: space.id, label: space.name || space.id }))
@@ -154,15 +209,15 @@ export default function ChatView({ token, spaces = [] }) {
   }
 
   return (
-    <Box component="section" className={styles.chatWorkspace} aria-label={t('nav.newChat')}>
+    <Box component="section" className={styles.chatWorkspace} aria-label={t('nav.workbench')}>
       <Box className={styles.chatShell}>
         <ScrollArea className={styles.chatScrollArea} viewportRef={viewportRef} type="never">
           {messages.length === 0 ? (
             <Stack className={styles.chatEmpty} gap={24} align="center">
-              <Text component="h1" className={styles.chatEmptyTitle}>{t('chat.emptyReadyTitle')}</Text>
+              <Text component="h1" className={styles.chatEmptyTitle}>{t('workbench.emptyReadyTitle')}</Text>
               <Group className={styles.chatEmptyComposer} align="center">
                 <Tooltip
-                  label={t('chat.addAttachment')}
+                  label={t('workbench.addAttachment')}
                   color="dark"
                   position="bottom"
                   classNames={{ tooltip: styles.chatEmptyAddTooltip }}
@@ -171,7 +226,7 @@ export default function ChatView({ token, spaces = [] }) {
                   withArrow
                 >
                   <ActionIcon
-                    aria-label={t('chat.addAttachment')}
+                    aria-label={t('workbench.addAttachment')}
                     className={styles.chatEmptyAddButton}
                     disabled={responding}
                     variant="subtle"
@@ -180,20 +235,20 @@ export default function ChatView({ token, spaces = [] }) {
                   </ActionIcon>
                 </Tooltip>
                 <Textarea
-                  aria-label={t('chat.composerLabel')}
+                  aria-label={t('workbench.composerLabel')}
                   autosize
                   className="min-w-0 flex-1"
                   classNames={{ input: styles.chatEmptyInput }}
                   disabled={responding}
                   maxRows={5}
                   minRows={1}
-                  placeholder={t('chat.emptyInputPlaceholder')}
+                  placeholder={t('workbench.emptyInputPlaceholder')}
                   value={draft}
                   onChange={(event) => setDraft(event.currentTarget.value)}
                   onKeyDown={handleKeyDown}
                 />
                 <ActionIcon
-                  aria-label={t('chat.send')}
+                  aria-label={t('workbench.send')}
                   className={styles.chatEmptySendButton}
                   disabled={!draft.trim() || responding}
                   onClick={sendMessage}
@@ -205,9 +260,9 @@ export default function ChatView({ token, spaces = [] }) {
           ) : (
             <Stack className={styles.chatMessages} gap={18}>
               {messageGroups.map((group) => (
-                <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} />
+                <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} runningEventId={runningEventId} />
               ))}
-              {showTyping ? <ChatTypingIndicator assistantName={assistantName} label={t('chat.processing')} /> : null}
+              {showTyping ? <ChatTypingIndicator assistantName={assistantName} /> : null}
             </Stack>
           )}
         </ScrollArea>
@@ -216,7 +271,7 @@ export default function ChatView({ token, spaces = [] }) {
           <Stack className={styles.chatComposerWrap} gap={10}>
             <Group gap={8} wrap="wrap">
               <Select
-                aria-label={t('chat.spaceLabel')}
+                aria-label={t('workbench.spaceLabel')}
                 data={spaceOptions}
                 disabled={responding}
                 value={spaceId}
@@ -228,8 +283,8 @@ export default function ChatView({ token, spaces = [] }) {
                 clearable
                 data={sessionOptions}
                 disabled={responding}
-                aria-label={t('chat.sessionLabel')}
-                placeholder={t('chat.newSession')}
+                aria-label={t('workbench.sessionLabel')}
+                placeholder={t('workbench.newSession')}
                 value={activeSessionId || null}
                 onChange={(value) => {
                   selectSession(value || '')
@@ -239,27 +294,27 @@ export default function ChatView({ token, spaces = [] }) {
                 leftSection={<IconRefresh size={16} stroke={1.8} />}
                 variant="light"
                 disabled={responding}
-                onClick={resetChat}
+                onClick={resetWorkbench}
               >
-                {t('chat.newChat')}
+                {t('workbench.newWorkbench')}
               </Button>
             </Group>
             <Group className={styles.chatComposer} align="flex-end">
               <Textarea
-                aria-label={t('chat.composerLabel')}
+                aria-label={t('workbench.composerLabel')}
                 autosize
                 className="min-w-0 flex-1"
                 classNames={{ input: styles.chatInput }}
                 disabled={responding}
                 maxRows={6}
                 minRows={1}
-                placeholder={t('chat.inputPlaceholder')}
+                placeholder={t('workbench.inputPlaceholder')}
                 value={draft}
                 onChange={(event) => setDraft(event.currentTarget.value)}
                 onKeyDown={handleKeyDown}
               />
               <ActionIcon
-                aria-label={t('chat.send')}
+                aria-label={t('workbench.send')}
                 className={styles.chatSendButton}
                 disabled={!draft.trim() || responding}
                 onClick={sendMessage}

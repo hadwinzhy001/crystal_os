@@ -64,7 +64,7 @@ export default function App() {
           <Route path="/500" element={<ErrorPage status="500" />} />
           <Route path="/" element={<DashboardRoute token={token} onLogout={logout} />} />
           <Route path="/dashboard/*" element={<DashboardRoute token={token} onLogout={logout} />} />
-          <Route path="/chat" element={<DashboardRoute token={token} onLogout={logout} />} />
+          <Route path="/workbench" element={<DashboardRoute token={token} onLogout={logout} />} />
           <Route path="/sources" element={<DashboardRoute token={token} onLogout={logout} />} />
           <Route path="/tasks" element={<DashboardRoute token={token} onLogout={logout} />} />
           <Route path="/context" element={<DashboardRoute token={token} onLogout={logout} />} />

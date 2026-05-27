@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
-import { HarnessRequestError, chatHarness, createHarnessSession, listHarnessSessions, streamHarnessChat } from './harnessApi'
+import i18n from '../../i18n'
+import { HarnessRequestError, workbenchHarness, createHarnessSession, listHarnessSessions, streamHarnessWorkbench } from './harnessApi'
 
 export const DEFAULT_HARNESS_AGENT_ID = 'harness'
 export const DEFAULT_HARNESS_APPROVAL_MODE = 'deny_all'
@@ -11,14 +12,19 @@ export function createHarnessMessageId(prefix) {
 }
 
 export function getHarnessErrorMessage(error) {
-  if (error?.status === 401 || error?.message === 'TOKEN_MISSING') return 'Login expired. Please sign in again.'
-  return error?.message || 'Harness request failed'
+  if (error?.status === 401 || error?.message === 'TOKEN_MISSING') return i18n.t('workbench.harness.loginExpired')
+  return error?.message || i18n.t('workbench.harness.requestFailed')
 }
 
 export function formatHarnessDuration(value) {
-  if (value === null || value === undefined) return 'streaming'
+  if (value === null || value === undefined) return i18n.t('workbench.harness.streaming')
   if (value < 1000) return `${value}ms`
   return `${(value / 1000).toFixed(1)}s`
+}
+
+export function formatHarnessTotalDuration(value) {
+  if (value === null || value === undefined) return ''
+  return i18n.t('workbench.harness.totalDuration', { duration: formatHarnessDuration(value) })
 }
 
 function formatHarnessItemAction(action, item) {
@@ -34,25 +40,125 @@ function formatHarnessItemAction(action, item) {
   return item?.query || ''
 }
 
+function webSearchTarget(action, item) {
+  if (action?.type === 'openPage') {
+    const url = action.url || item?.query || ''
+    try {
+      return new URL(url).hostname.replace(/^www\./, '')
+    } catch {
+      return url
+    }
+  }
+
+  if (action?.type === 'search') {
+    const queries = action.queries?.length ? action.queries : [action.query || item?.query].filter(Boolean)
+    const siteQuery = queries.find((query) => /(^|\s)site:/i.test(query))
+    const site = siteQuery?.match(/(?:^|\s)site:([^\s]+)/i)?.[1]
+    if (site) return site.replace(/^www\./, '')
+    return queries[0] || ''
+  }
+
+  return item?.query || ''
+}
+
+function shortText(value, maxLength = 80) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim()
+  if (text.length <= maxLength) return text
+  return `${text.slice(0, maxLength - 1)}...`
+}
+
+function itemStatus(item, state) {
+  const status = String(item?.status || '').toLowerCase()
+  if (['failed', 'declined', 'completed'].includes(status)) return status
+  return state === 'completed' ? 'completed' : 'running'
+}
+
+function statusKeyPrefix(base, item, state) {
+  const status = itemStatus(item, state)
+  if (status === 'failed') return `${base}Failed`
+  if (status === 'declined') return `${base}Declined`
+  if (status === 'completed') return `${base}Completed`
+  return `${base}Started`
+}
+
+function formatWebSearchItem(item, state) {
+  const target = webSearchTarget(item?.action, item)
+  if (item?.action?.type === 'openPage') {
+    return i18n.t(state === 'completed' ? 'workbench.harness.webPageCompleted' : 'workbench.harness.webPageStarted', { target }).trim()
+  }
+  return i18n.t(state === 'completed' ? 'workbench.harness.webSearchCompleted' : 'workbench.harness.webSearchStarted', { target }).trim()
+}
+
+function formatCommandExecutionItem(item, state) {
+  const lines = [i18n.t(`workbench.harness.${statusKeyPrefix('commandExecution', item, state)}`, {
+    command: item?.command || '',
+  }).trim()]
+  const output = item?.aggregatedOutput ?? item?.aggregated_output
+
+  if (output) {
+    lines.push(String(output).trim())
+  }
+
+  return lines.join('\n')
+}
+
+function formatFileChangeItem(item, state) {
+  const files = (item?.changes || []).map((change) => change?.path).filter(Boolean)
+  return i18n.t(`workbench.harness.${statusKeyPrefix('fileChange', item, state)}`, {
+    count: files.length,
+    files: shortText(files.join(', ')),
+  }).trim()
+}
+
+function formatMcpToolCallItem(item, state) {
+  return i18n.t(`workbench.harness.${statusKeyPrefix('mcpToolCall', item, state)}`, {
+    server: item?.server || '',
+    tool: item?.tool || '',
+  }).trim()
+}
+
+function formatDynamicToolCallItem(item, state) {
+  const tool = [item?.namespace, item?.tool].filter(Boolean).join('.')
+  return i18n.t(`workbench.harness.${statusKeyPrefix('dynamicToolCall', item, state)}`, {
+    tool,
+  }).trim()
+}
+
+function formatCollabAgentToolCallItem(item, state) {
+  return i18n.t(`workbench.harness.${statusKeyPrefix('collabAgentToolCall', item, state)}`, {
+    tool: item?.tool || '',
+  }).trim()
+}
+
 export function formatHarnessStreamItem(item, state = 'started') {
   const itemType = item?.type || 'item'
   const stateLabel = state === 'completed' ? 'completed' : 'started'
 
   if (itemType === 'webSearch') {
-    const actionText = formatHarnessItemAction(item.action, item)
-    const label = item.action?.type === 'openPage' ? 'Web page' : 'Web search'
-    return `${label} ${stateLabel}${actionText ? `\n${actionText}` : ''}`
+    return formatWebSearchItem(item, state)
   }
 
   if (itemType === 'reasoning') {
+    if (state === 'completed') return ''
     const summaries = (item.summary || []).map((summary) => summary?.text || summary).filter(Boolean)
     const content = (item.content || []).map((part) => part?.text || part).filter(Boolean)
     const text = [...summaries, ...content].join('\n')
-    return `Reasoning ${stateLabel}${text ? `\n${text}` : ''}`
+    return `${i18n.t(stateLabel === 'completed' ? 'workbench.harness.reasoningCompleted' : 'workbench.harness.reasoningStarted')}${text ? `\n${text}` : ''}`
   }
 
+  if (itemType === 'commandExecution') return formatCommandExecutionItem(item, state)
+  if (itemType === 'fileChange') return formatFileChangeItem(item, state)
+  if (itemType === 'mcpToolCall') return formatMcpToolCallItem(item, state)
+  if (itemType === 'dynamicToolCall') return formatDynamicToolCallItem(item, state)
+  if (itemType === 'collabAgentToolCall') return formatCollabAgentToolCallItem(item, state)
+  if (itemType === 'plan') return `${i18n.t(state === 'completed' ? 'workbench.harness.planCompleted' : 'workbench.harness.planStarted')}${item?.text ? `\n${item.text}` : ''}`
+  if (itemType === 'imageView') return i18n.t('workbench.harness.imageView', { path: item?.path || '' }).trim()
+  if (itemType === 'enteredReviewMode') return i18n.t('workbench.harness.enteredReviewMode').trim()
+  if (itemType === 'exitedReviewMode') return i18n.t('workbench.harness.exitedReviewMode').trim()
+  if (itemType === 'contextCompaction') return i18n.t('workbench.harness.contextCompaction').trim()
+
   const actionText = formatHarnessItemAction(item?.action, item)
-  return `${itemType} ${stateLabel}${actionText ? `\n${actionText}` : ''}`
+  return `${i18n.t(state === 'completed' ? 'workbench.harness.genericCompleted' : 'workbench.harness.genericStarted', { type: itemType }).trim()}${actionText ? `\n${actionText}` : ''}`
 }
 
 function formatHarnessReply(data) {
@@ -72,18 +178,18 @@ function imageDataUrlFromResult(result) {
 function formatImageGenerationContent(item, state = 'started') {
   const dataUrl = imageDataUrlFromResult(item?.result)
   if (dataUrl) {
-    return `图片已生成\n\n![Generated image](${dataUrl})`
+    return `${i18n.t('workbench.harness.imageGenerated')}\n\n![${i18n.t('workbench.harness.generatedImageAlt')}](${dataUrl})`
   }
 
   const status = item?.status || (state === 'completed' ? 'completed' : 'in_progress')
   if (state === 'completed' && !dataUrl) {
-    return `图片生成已结束，但没有收到可预览的图片数据。\n\n状态：${status}`
+    return `${i18n.t('workbench.harness.imageGenerationCompletedNoPreview')}\n\n${i18n.t('workbench.harness.imageGenerationStatus', { status })}`
   }
 
-  return `图片生成中\n\n已收到 imageGeneration 事件，生成过程可能需要 1-4 分钟。`
+  return i18n.t('workbench.harness.imageGenerationInProgress')
 }
 
-export function useHarnessChat({
+export function useHarnessWorkbench({
   token,
   initialSpaceId = DEFAULT_HARNESS_SPACE_ID,
   initialAgentId = DEFAULT_HARNESS_AGENT_ID,
@@ -138,7 +244,7 @@ export function useHarnessChat({
       setSessions(nextSessions)
       return nextSessions
     } catch (error) {
-      handleError(error, 'Harness sessions failed')
+      handleError(error, i18n.t('workbench.harness.sessionsFailed'))
       throw error
     }
   }, [agentId, handleError, spaceId, token])
@@ -164,7 +270,7 @@ export function useHarnessChat({
     }
   }, [refreshSessions, token])
 
-  const resetChat = useCallback(() => {
+  const resetWorkbench = useCallback(() => {
     setActiveSessionId('')
     setMessages([])
   }, [])
@@ -195,7 +301,7 @@ export function useHarnessChat({
   }, [activeSessionId, agentId, spaceId, token])
 
   const sendPlainMessage = useCallback(async (sessionId, content) => {
-    const data = await chatHarness(token, sessionId, {
+    const data = await workbenchHarness(token, sessionId, {
       message: content,
       skill_names: skillNames,
       approval_mode: approvalMode,
@@ -214,11 +320,58 @@ export function useHarnessChat({
     let streamError = ''
     let imageProgressEntry = null
     let imageProgressTimer = null
+    let turnProgressEntry = null
+    let turnStartedAtMs = Date.now()
+    let turnTimer = null
 
     const updateMeta = (elapsedMs) => (elapsedMs === null || elapsedMs === undefined ? '' : formatHarnessDuration(elapsedMs))
+    const currentTurnId = () => turnId || `turn-${turnStartedAtMs}`
+    const updateTurnMeta = (meta) => {
+      const activeTurnId = currentTurnId()
+      setMessages((current) => current.map((message) => (message.turnId === activeTurnId && message.role !== 'user' ? { ...message, turnMeta: meta } : message)))
+    }
+    const startTurnTimer = () => {
+      if (turnTimer) return
+      updateTurnMeta(formatHarnessDuration(0))
+      turnTimer = window.setInterval(() => updateTurnMeta(formatHarnessDuration(Date.now() - turnStartedAtMs)), 1000)
+    }
     const updateRunningMeta = (entry) => {
       if (!entry?.startedAtMs) return
       updateMessage(entry.id, { meta: formatHarnessDuration(Date.now() - entry.startedAtMs) })
+    }
+
+    const startTurnProgress = (content = i18n.t('workbench.harness.working'), itemId = null) => {
+      if (turnProgressEntry) {
+        turnProgressEntry.turnId = turnProgressEntry.turnId || turnId
+        turnProgressEntry.content = content || turnProgressEntry.content
+        if (itemId) streamItems.set(itemId, turnProgressEntry)
+        updateMessage(turnProgressEntry.id, {
+          content: turnProgressEntry.content,
+          status: 'running',
+          turnId: turnProgressEntry.turnId,
+        })
+        return turnProgressEntry
+      }
+
+      const entry = {
+        id: createHarnessMessageId('harness-turn-progress'),
+        phase: 'turnProgress',
+        content,
+        elapsedMs: null,
+        startedAtMs: Date.now(),
+        turnId,
+      }
+      turnProgressEntry = entry
+      if (itemId) streamItems.set(itemId, entry)
+      setMessages((current) => [...current, {
+        id: entry.id,
+        role: 'event',
+        content: entry.content,
+        meta: '',
+        status: 'running',
+        turnId: entry.turnId,
+      }])
+      return entry
     }
 
     const startImageProgress = (itemId) => {
@@ -243,7 +396,8 @@ export function useHarnessChat({
         id: entry.id,
         role: 'event',
         content: entry.content,
-        meta: 'streaming',
+        meta: i18n.t('workbench.harness.streaming'),
+        status: 'running',
         turnId: entry.turnId,
       }])
       imageProgressTimer = window.setInterval(() => updateRunningMeta(entry), 1000)
@@ -273,24 +427,30 @@ export function useHarnessChat({
         role,
         content: '',
         meta: updateMeta(entry.elapsedMs),
+        status: role === 'event' ? 'running' : undefined,
         turnId: entry.turnId,
       }])
       return entry
     }
 
-    const updateStreamItem = (entry, contentText, completedAtMs) => {
+    const updateStreamItem = (entry, contentText, completedAtMs, status = 'running') => {
       entry.content = contentText || entry.content
       entry.elapsedMs = entry.startedAtMs && completedAtMs ? Math.max(0, completedAtMs - entry.startedAtMs) : entry.elapsedMs
       entry.turnId = entry.turnId || turnId
       updateMessage(entry.id, {
         content: entry.content || '...',
         meta: updateMeta(entry.elapsedMs),
+        status,
         turnId: entry.turnId,
       })
     }
+    const removeStreamItem = (entry) => {
+      if (!entry?.id) return
+      setMessages((current) => current.filter((message) => message.id !== entry.id))
+    }
 
     try {
-      await streamHarnessChat(token, sessionId, {
+      await streamHarnessWorkbench(token, sessionId, {
         message: content,
         skill_names: skillNames,
         approval_mode: approvalMode,
@@ -301,6 +461,9 @@ export function useHarnessChat({
 
           if (method === 'turn/started') {
             turnId = payload.turn?.id || turnId
+            turnStartedAtMs = payload.started_at_ms || Date.now()
+            startTurnTimer()
+            startTurnProgress()
             return
           }
 
@@ -316,7 +479,24 @@ export function useHarnessChat({
             return
           }
 
+          if (method === 'item/started' && payload.item?.type === 'userMessage') {
+            startTurnProgress()
+            return
+          }
+
           if (method.startsWith('item/') && payload.item?.type === 'userMessage') {
+            return
+          }
+
+          if (method === 'item/started' && payload.item?.type === 'reasoning') {
+            const entry = startTurnProgress(formatHarnessStreamItem(payload.item, 'started'), payload.item.id)
+            entry.startedAtMs = payload.started_at_ms ?? entry.startedAtMs
+            entry.turnId = entry.turnId || turnId
+            updateMessage(entry.id, {
+              content: entry.content,
+              status: 'running',
+              turnId: entry.turnId,
+            })
             return
           }
 
@@ -326,7 +506,8 @@ export function useHarnessChat({
             entry.turnId = entry.turnId || turnId
             updateMessage(entry.id, {
               content: formatImageGenerationContent(payload.item, 'started'),
-              meta: updateMeta(entry.startedAtMs ? Date.now() - entry.startedAtMs : null) || 'streaming',
+              meta: updateMeta(entry.startedAtMs ? Date.now() - entry.startedAtMs : null) || i18n.t('workbench.harness.streaming'),
+              status: 'running',
               turnId: entry.turnId,
             })
             return
@@ -343,6 +524,7 @@ export function useHarnessChat({
             updateMessage(entry.id, {
               content: formatImageGenerationContent(payload.item, 'completed'),
               meta: updateMeta(entry.elapsedMs),
+              status: 'completed',
               turnId: entry.turnId,
             })
             return
@@ -364,17 +546,23 @@ export function useHarnessChat({
 
           if (method === 'item/completed' && payload.item?.type === 'agentMessage') {
             const entry = ensureStreamItem(payload.item.id, payload.item.phase || 'agentMessage')
-            updateStreamItem(entry, payload.item.text || entry.content, payload.completed_at_ms)
+            updateStreamItem(entry, payload.item.text || entry.content, payload.completed_at_ms, 'completed')
             return
           }
 
           if (method === 'item/completed' && payload.item) {
+            if (payload.item.type === 'reasoning') {
+              const entry = streamItems.get(payload.item.id) || turnProgressEntry
+              removeStreamItem(entry)
+              if (entry === turnProgressEntry) turnProgressEntry = null
+              return
+            }
             const entry = ensureStreamItem(payload.item.id, payload.item.type || 'item', 'event')
-            updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'completed'), payload.completed_at_ms)
+            updateStreamItem(entry, formatHarnessStreamItem(payload.item, 'completed'), payload.completed_at_ms, 'completed')
           }
         },
         onError: (data) => {
-          streamError = data?.message || 'Harness stream failed'
+          streamError = data?.message || i18n.t('workbench.harness.streamFailed')
         },
       })
     } finally {
@@ -382,6 +570,11 @@ export function useHarnessChat({
         window.clearInterval(imageProgressTimer)
         imageProgressTimer = null
       }
+      if (turnTimer) {
+        window.clearInterval(turnTimer)
+        turnTimer = null
+      }
+      updateTurnMeta(formatHarnessTotalDuration(Date.now() - turnStartedAtMs))
     }
     if (streamError) throw new HarnessRequestError(streamError)
   }, [approvalMode, skillNames, token, updateMessage])
@@ -402,7 +595,7 @@ export function useHarnessChat({
       }
       await refreshSessions()
     } catch (error) {
-      const message = handleError(error, 'Harness chat failed')
+      const message = handleError(error, i18n.t('workbench.harness.chatFailed'))
       setMessages((current) => [...current, { id: createHarnessMessageId('error'), role: 'error', content: message }])
     } finally {
       setResponding(false)
@@ -416,7 +609,7 @@ export function useHarnessChat({
     approvalMode,
     messages,
     refreshSessions,
-    resetChat,
+    resetWorkbench,
     responding,
     selectSession,
     selectSpace,

@@ -53,27 +53,27 @@ export function listHarnessSessions(token, filters = {}) {
   if (filters.space_id) params.set('space_id', filters.space_id)
   if (filters.agent_id) params.set('agent_id', filters.agent_id)
   const query = params.toString()
-  return requestHarness(`/chat/harness/sessions${query ? `?${query}` : ''}`, { token })
+  return requestHarness(`/workbench/harness/sessions${query ? `?${query}` : ''}`, { token })
 }
 
 export function createHarnessSession(token, payload) {
-  return requestHarness('/chat/harness/sessions', { token, method: 'POST', body: payload })
+  return requestHarness('/workbench/harness/sessions', { token, method: 'POST', body: payload })
 }
 
 export function endHarnessSession(token, sessionId) {
-  return requestHarness(`/chat/harness/sessions/${sessionId}`, { token, method: 'DELETE' })
+  return requestHarness(`/workbench/harness/sessions/${sessionId}`, { token, method: 'DELETE' })
 }
 
-export function chatHarness(token, sessionId, payload) {
-  return requestHarness(`/chat/harness/sessions/${sessionId}/messages`, { token, method: 'POST', body: payload })
+export function workbenchHarness(token, sessionId, payload) {
+  return requestHarness(`/workbench/harness/sessions/${sessionId}/messages`, { token, method: 'POST', body: payload })
 }
 
-export async function streamHarnessChat(token, sessionId, payload, handlers = {}) {
+export async function streamHarnessWorkbench(token, sessionId, payload, handlers = {}) {
   if (!token) {
     throw new HarnessRequestError('TOKEN_MISSING', 401)
   }
 
-  const path = `/chat/harness/sessions/${sessionId}/messages/stream`
+  const path = `/workbench/harness/sessions/${sessionId}/messages/stream`
   const url = `${API_BASE}/api/app${path}`
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -137,7 +137,7 @@ export async function streamHarnessChat(token, sessionId, payload, handlers = {}
 }
 
 export function runHarnessCommand(token, sessionId, payload) {
-  return requestHarness(`/chat/harness/sessions/${sessionId}/commands`, { token, method: 'POST', body: payload })
+  return requestHarness(`/workbench/harness/sessions/${sessionId}/commands`, { token, method: 'POST', body: payload })
 }
 
 async function flushSseBuffer(buffer, handlers, logContext) {

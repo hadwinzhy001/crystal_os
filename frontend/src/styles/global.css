@@ -22,6 +22,27 @@ input {
   font: inherit;
 }
 
+@keyframes thinkingPulse {
+  0%,
+  100% {
+    transform: scale(0.82);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes progressShimmer {
+  0% {
+    background-position: 0 0;
+  }
+
+  100% {
+    background-position: 240px 0;
+  }
+}
+
 @layer components {
   .ui-glass {
     backdrop-filter: blur(36px) saturate(1.75);
@@ -80,5 +101,62 @@ input {
   .ui-menu-item-danger[data-hovered] {
     background: rgba(255, 77, 87, 0.1);
     color: var(--dashboard-red);
+  }
+
+  .workbench-progress-shimmer :where(p, li) {
+    animation: progressShimmer 1.8s linear infinite;
+    background-image: repeating-linear-gradient(
+      90deg,
+      #64708f 0,
+      #64708f 92px,
+      #cfd4dd 120px,
+      #64708f 148px,
+      #64708f 240px
+    );
+    background-clip: text;
+    background-size: 240px 100%;
+    color: transparent;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .markdown-content :where(h1) {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .markdown-content :where(h2) {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  .markdown-content :where(h3) {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .markdown-content :where(h4) {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .markdown-content :where(h5) {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .markdown-content :where(em, i) {
+    font-synthesis: style;
+    font-style: italic;
   }
 }

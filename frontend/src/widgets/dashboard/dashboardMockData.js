@@ -1,7 +1,7 @@
 // TODO: 对应 tmp/prd/dashboard/00-overview.md 的“第一阶段先实现页面框架”，
 // 后端数据契约确定后用真实工作区、导航和任务数据替换这些 fixtures。
 export const primaryNavItems = [
-  { id: 'chat', labelKey: 'nav.newChat', icon: 'chat' },
+  { id: 'workbench', labelKey: 'nav.workbench', icon: 'chat' },
   { id: 'home', labelKey: 'nav.home', icon: 'home', active: true },
 ]
 

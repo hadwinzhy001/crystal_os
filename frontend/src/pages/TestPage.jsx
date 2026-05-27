@@ -20,8 +20,8 @@ import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconPhotoScan, IconRefresh, IconSend, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessChat } from '../entities/harness/useHarnessChat'
-import { buildMessageGroups, ChatMessageGroup, ChatTypingIndicator } from '../widgets/dashboard/ChatView'
+import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../entities/harness/useHarnessWorkbench'
+import { buildMessageGroups, ChatMessageGroup, ChatTypingIndicator } from '../widgets/dashboard/WorkbenchView'
 import MarkdownContent from '../shared/ui/MarkdownContent'
 import ThemeToggle from '../shared/ui/ThemeToggle'
 import { testPageStyles as styles } from './testPageStyles'
@@ -673,6 +673,103 @@ function greet(name) {
 \`\`\`
 `
 
+const HARNESS_MARKDOWN_FIXTURE = `# Harness Markdown Fixture
+
+这条消息用于检查工作台消息里的 markdown 渲染：**加粗**、*斜体*、\`inline code\`、裸 URL 自动链接，以及普通 [Markdown link](https://example.com/docs)。
+
+## Heading Level 2
+
+### Heading Level 3
+
+#### Heading Level 4
+
+##### Heading Level 5
+
+## Inline 样式
+
+普通文字、**加粗文字**、*斜体文字*、***粗斜体文字***、~~删除线文字~~、\`inline code\`。
+
+## 列表
+
+1. 第一条应该和编号在同一行。
+2. 第二条包含多行内容：  
+   第一行后面跟一个换行，缩进仍然应该稳定。
+3. 第三条包含子列表：
+   - 子项 A
+   - 子项 B
+
+## 表格
+
+| 类型 | 状态 | 说明 |
+| --- | --- | --- |
+| reasoning | running | 只在运行中显示跑马灯 |
+| webSearch | completed | 完成后保留普通文字 |
+| commandExecution | failed | 失败状态显示为普通进度行 |
+
+> 引用块用于检查边框、颜色和段落间距。长文本应该自然换行，不应该撑破工作台消息。
+
+\`\`\`tsx
+function MarkdownFixture({ status }) {
+  return status === 'running' ? <span>running</span> : <span>done</span>
+}
+\`\`\`
+
+![Markdown fixture image](https://placehold.co/640x260/png?text=Harness+Markdown)
+
+![Dashboard screenshot fixture](https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=960&auto=format&fit=crop&q=80)
+`
+
+const HARNESS_STYLE_FIXTURE_MESSAGES = [
+  {
+    id: 'fixture-user',
+    role: 'user',
+    content: '搜一下国内的AI新闻，今天的',
+  },
+  {
+    id: 'fixture-reasoning-started',
+    role: 'event',
+    content: 'Reasoning started',
+    status: 'completed',
+    turnId: 'fixture-turn',
+    turnMeta: '0ms',
+  },
+  {
+    id: 'fixture-assistant-draft',
+    role: 'assistant',
+    content: '我会查看今天国内 AI 相关新闻，优先看权威媒体和主流科技媒体的最新发布，再给你按重点汇总。',
+    turnId: 'fixture-turn',
+    turnMeta: '共 6.2s',
+  },
+  {
+    id: 'fixture-search-completed',
+    role: 'event',
+    content: 'Web search completed\n- 2026年5月26日 国内 AI 新闻 人工智能\n- site:36kr.com AI 2026年5月26日 中国 人工智能\n- site:stcn.com 人工智能 2026年5月26日',
+    status: 'completed',
+    turnId: 'fixture-turn',
+    turnMeta: '共 6.2s',
+  },
+  {
+    id: 'fixture-assistant-final',
+    role: 'assistant',
+    content: '今天值得关注的方向主要有三类：\n\n1. 政策和产业侧继续围绕算力、模型应用落地展开。\n2. 企业新闻集中在 AI 办公、智能硬件和行业模型。\n3. 媒体讨论重点仍是降本、开源模型和多模态能力。',
+    turnId: 'fixture-turn',
+    turnMeta: '共 6.2s',
+  },
+  {
+    id: 'fixture-markdown',
+    role: 'assistant',
+    content: HARNESS_MARKDOWN_FIXTURE,
+    turnId: 'fixture-markdown-turn',
+    turnMeta: '共 1.8s',
+  },
+  {
+    id: 'fixture-error',
+    role: 'error',
+    content: 'Harness stream failed: sample error state',
+    turnId: 'fixture-error-turn',
+  },
+]
+
 function HarnessTab() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -685,7 +782,7 @@ function HarnessTab() {
     approvalMode,
     messages,
     refreshSessions,
-    resetChat,
+    resetWorkbench,
     responding,
     selectSession,
     selectSpace,
@@ -698,7 +795,7 @@ function HarnessTab() {
     skillNames,
     spaceId,
     status,
-  } = useHarnessChat({
+  } = useHarnessWorkbench({
     token,
     initialAgentId: DEFAULT_HARNESS_AGENT_ID,
     initialApprovalMode: DEFAULT_HARNESS_APPROVAL_MODE,
@@ -714,10 +811,14 @@ function HarnessTab() {
     label: `${session.title || session.id.slice(0, 8)} · ${session.updated_at ? new Date(session.updated_at).toLocaleTimeString() : session.id.slice(0, 8)}`,
   })), [sessions])
   const messageGroups = useMemo(() => buildMessageGroups(messages), [messages])
+  const fixtureGroups = useMemo(() => buildMessageGroups(HARNESS_STYLE_FIXTURE_MESSAGES), [])
+  const runningEventId = useMemo(() => messages.findLast?.((item) => item.role === 'event' && item.status === 'running')?.id
+    || [...messages].reverse().find((item) => item.role === 'event' && item.status === 'running')?.id
+    || '', [messages])
   const assistantName = `${spaceId || DEFAULT_HARNESS_SPACE_ID} 助手`
-  const showTyping = responding && messages[messages.length - 1]?.role !== 'event'
+  const showTyping = responding && messages[messages.length - 1]?.role === 'user'
 
-  async function handleChat(mode = 'stream') {
+  async function handleWorkbench(mode = 'stream') {
     const content = message.trim()
     if (!content || responding) return
 
@@ -725,18 +826,72 @@ function HarnessTab() {
     await sendMessage(content, { mode })
   }
 
+  const harnessWorkbenchPanel = (
+    <Paper className={styles.chatPanel}>
+      <Stack className={styles.chatShell} gap={0}>
+        <Group className={styles.chatHeader}>
+          <Stack gap={2}>
+            <Text className={styles.panelTitle}>Harness Workbench</Text>
+            <Text className={styles.panelSubtitle}>Normal and streaming modes share the same message/session state.</Text>
+          </Stack>
+          <Button color="gray" variant="light" size="xs" onClick={() => setMessages([])} disabled={!messages.length || responding}>
+            Clear
+          </Button>
+        </Group>
+
+        <ScrollArea className={styles.chatMessages}>
+          <Stack className="min-h-full justify-end px-1 py-1" gap={18}>
+            {messages.length ? (
+              <>
+                {messageGroups.map((group) => (
+                  <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} runningEventId={runningEventId} />
+                ))}
+                {showTyping ? <ChatTypingIndicator assistantName={assistantName} /> : null}
+              </>
+            ) : (
+              <Paper className={styles.emptyChat}>
+                <Text className={styles.panelSubtitle}>Start a session, then send a normal or streaming message.</Text>
+              </Paper>
+            )}
+          </Stack>
+        </ScrollArea>
+
+        <Stack className={styles.composer} gap={10}>
+          <Textarea
+            value={message}
+            minRows={3}
+            maxRows={8}
+            autosize
+            onChange={(event) => setMessage(event.currentTarget.value)}
+            placeholder="Say hi to Harness..."
+          />
+          <Group className={styles.composerActions}>
+            <Button variant="light" leftSection={<IconSend size={16} />} onClick={() => handleWorkbench('plain')} loading={responding}>
+              Normal Workbench
+            </Button>
+            <Button leftSection={<IconSend size={16} />} onClick={() => handleWorkbench('stream')} loading={responding}>
+              Stream Workbench
+            </Button>
+          </Group>
+        </Stack>
+      </Stack>
+    </Paper>
+  )
+
   return (
     <Stack gap={16}>
+      {harnessWorkbenchPanel}
+
       <Paper className={styles.dbPanel}>
         <Group className={styles.panelHeader}>
           <Stack gap={2}>
             <Text className={styles.panelTitle}>Harness Sessions</Text>
-            <Text className={styles.panelSubtitle}>This test tab uses the same shared Harness chat hook as /chat.</Text>
+            <Text className={styles.panelSubtitle}>This test tab uses the same shared Harness workbench hook as /workbench.</Text>
             <Text className={styles.panelSubtitle}>Runtime Version: {status?.runtime_version || '-'}</Text>
           </Stack>
           <Group gap={8}>
             <Button variant="light" onClick={refreshSessions} loading={responding}>Refresh</Button>
-            <Button onClick={resetChat} loading={responding}>New Session</Button>
+            <Button onClick={resetWorkbench} loading={responding}>New Session</Button>
           </Group>
         </Group>
 
@@ -751,7 +906,7 @@ function HarnessTab() {
             value={agentId}
             onChange={(event) => {
               setAgentId(event.currentTarget.value || DEFAULT_HARNESS_AGENT_ID)
-              resetChat()
+              resetWorkbench()
             }}
           />
           <Select
@@ -759,7 +914,7 @@ function HarnessTab() {
             data={sessionOptions}
             value={activeSessionId}
             onChange={(value) => selectSession(value || '')}
-            placeholder="New chat will create one"
+            placeholder="New workbench session will create one"
             clearable
           />
           <Select
@@ -793,62 +948,33 @@ function HarnessTab() {
       <Paper className={styles.dbPanel}>
         <Stack gap={10}>
           <Stack gap={2}>
-            <Text className={styles.panelTitle}>Markdown Preview</Text>
-            <Text className={styles.panelSubtitle}>Static renderer check for chat markdown and code output.</Text>
+            <Text className={styles.panelTitle}>Harness Style Fixture</Text>
+            <Text className={styles.panelSubtitle}>Static workbench states for UI debugging without sending a request.</Text>
           </Stack>
-          <Paper className={styles.chatBubble}>
-            <MarkdownContent content={MARKDOWN_PREVIEW} />
+          <Paper className={styles.chatPanel}>
+            <Stack className={styles.chatShell} gap={0}>
+              <ScrollArea className={styles.chatMessages}>
+                <Stack className="min-h-full justify-end px-1 py-1" gap={18}>
+                  {fixtureGroups.map((group) => (
+                    <ChatMessageGroup assistantName={`${DEFAULT_HARNESS_SPACE_ID} 助手`} group={group} key={group.id} runningEventId="" />
+                  ))}
+                  <ChatTypingIndicator assistantName={`${DEFAULT_HARNESS_SPACE_ID} 助手`} />
+                </Stack>
+              </ScrollArea>
+            </Stack>
           </Paper>
         </Stack>
       </Paper>
 
-      <Paper className={styles.chatPanel}>
-        <Stack className={styles.chatShell} gap={0}>
-          <Group className={styles.chatHeader}>
-            <Stack gap={2}>
-              <Text className={styles.panelTitle}>Harness Chat</Text>
-              <Text className={styles.panelSubtitle}>Normal and streaming modes share the same message/session state.</Text>
-            </Stack>
-            <Button color="gray" variant="light" size="xs" onClick={() => setMessages([])} disabled={!messages.length || responding}>
-              Clear
-            </Button>
-          </Group>
-
-          <ScrollArea className={styles.chatMessages}>
-            <Stack className="min-h-full justify-end px-1 py-1" gap={18}>
-              {messages.length ? (
-                <>
-                  {messageGroups.map((group) => (
-                    <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} />
-                  ))}
-                  {showTyping ? <ChatTypingIndicator assistantName={assistantName} /> : null}
-                </>
-              ) : (
-                <Paper className={styles.emptyChat}>
-                  <Text className={styles.panelSubtitle}>Start a session, then send a normal or streaming message.</Text>
-                </Paper>
-              )}
-            </Stack>
-          </ScrollArea>
-
-          <Stack className={styles.composer} gap={10}>
-            <Textarea
-              value={message}
-              minRows={3}
-              maxRows={8}
-              autosize
-              onChange={(event) => setMessage(event.currentTarget.value)}
-              placeholder="Say hi to Harness..."
-            />
-            <Group className={styles.composerActions}>
-              <Button variant="light" leftSection={<IconSend size={16} />} onClick={() => handleChat('plain')} loading={responding}>
-                Normal Chat
-              </Button>
-              <Button leftSection={<IconSend size={16} />} onClick={() => handleChat('stream')} loading={responding}>
-                Stream Chat
-              </Button>
-            </Group>
+      <Paper className={styles.dbPanel}>
+        <Stack gap={10}>
+          <Stack gap={2}>
+            <Text className={styles.panelTitle}>Markdown Preview</Text>
+            <Text className={styles.panelSubtitle}>Static renderer check for workbench markdown and code output.</Text>
           </Stack>
+          <Paper className={styles.chatBubble}>
+            <MarkdownContent content={MARKDOWN_PREVIEW} />
+          </Paper>
         </Stack>
       </Paper>
     </Stack>
