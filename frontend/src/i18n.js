@@ -373,7 +373,8 @@ const resources = {
         addInput: 'Add Input',
         searchPlaceholder: 'Search file name...',
         selectAll: 'Select all visible inputs',
-        total: '{{count}} items',
+        total_one: 'Total {{count}} Item',
+        total_other: 'Total {{count}} Items',
         pageSize: '{{count}} / page',
         pageSizeLabel: 'Rows per page',
         filters: {

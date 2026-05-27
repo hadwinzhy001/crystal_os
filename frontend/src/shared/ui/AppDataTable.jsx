@@ -4,13 +4,13 @@ export const appDataTableStyles = {
   shell: 'ui-glass ui-scrollbar w-full rounded-[8px] border border-dashboard-border bg-dashboard-card shadow-dashboard',
   table: 'w-full min-w-0 text-[13px] text-dashboard-textSoft',
   headerRow: 'border-b border-dashboard-border bg-dashboard-card',
-  headerCell: 'px-2 py-3 text-left text-[12px] font-normal text-[#52617a]',
-  row: 'border-b border-[#edf2fa] transition-colors duration-150 last:border-b-0 hover:!bg-dashboard-hover',
-  selectedRow: 'border-b border-[#edf2fa] bg-[#eef5ff] last:border-b-0',
+  headerCell: 'px-2 py-3 text-left text-[12px] font-normal text-dashboard-muted',
+  row: 'border-b border-dashboard-border transition-colors duration-150 last:border-b-0 hover:!bg-dashboard-hover',
+  selectedRow: 'border-b border-dashboard-border bg-dashboard-active last:border-b-0',
   cell: 'px-2 py-4 text-[13px] font-normal',
-  actionIcon: 'text-[#52617a]',
+  actionIcon: 'text-dashboard-muted',
   footer: 'mt-auto justify-end gap-3 pb-1 max-[720px]:items-start',
-  pageSizeInput: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-1.5 text-[13px] font-normal text-dashboard-text',
+  pageSizeInput: 'rounded-[7px] border border-dashboard-border bg-dashboard-control py-1.5 text-[13px] font-normal text-dashboard-text placeholder:text-dashboard-muted',
 }
 
 export function AppDataTableShell({ children, className = '' }) {

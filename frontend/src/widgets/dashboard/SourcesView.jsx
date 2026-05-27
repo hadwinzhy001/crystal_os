@@ -50,6 +50,7 @@ import { workspaceStyles as styles } from './workspaceStyles'
 
 const PAGE_SIZE_OPTIONS = ['15', '20', '30']
 const INPUT_MODES = ['file', 'url', 'text']
+const sourceControlInput = 'rounded-[7px] border border-dashboard-border bg-dashboard-control py-2 text-[13px] font-normal text-dashboard-text shadow-[0_8px_20px_rgba(30,44,80,0.04)] placeholder:text-dashboard-muted'
 const SUPPORTED_FILE_TYPES = [
   '.pdf',
   '.doc',
@@ -669,7 +670,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
             <TextInput
               className="w-[420px] max-w-full max-[640px]:w-full"
               classNames={{
-                input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text shadow-[0_8px_20px_rgba(30,44,80,0.04)] placeholder:text-[#8a98b3]',
+                input: sourceControlInput,
               }}
               leftSection={<IconSearch size={17} stroke={2} />}
               placeholder={t('sources.searchPlaceholder')}
@@ -679,11 +680,11 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                 setPage(1)
               }}
             />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.status} value={statusFilter} onChange={(value) => { setStatusFilter(value || 'all'); setPage(1) }} />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.category} value={categoryFilter} onChange={(value) => { setCategoryFilter(value || 'all'); setPage(1) }} />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: 'rounded-[7px] border border-[#e1e8f4] bg-white/90 py-2 text-[13px] font-normal text-dashboard-text' }} data={selectData.space} nothingFoundMessage={t('common.noResults')} searchable value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.status} value={statusFilter} onChange={(value) => { setStatusFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.category} value={categoryFilter} onChange={(value) => { setCategoryFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.space} nothingFoundMessage={t('common.noResults')} searchable value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
             <Tooltip label={t('common.refresh')}>
-              <ActionIcon className="h-10 w-10 rounded-[7px] border border-[#e1e8f4] bg-white/90 text-[#42526e] shadow-[0_8px_20px_rgba(30,44,80,0.04)]" variant="subtle" loading={loading} onClick={loadSources}>
+              <ActionIcon className="h-10 w-10 rounded-[7px] border border-dashboard-border bg-dashboard-control text-dashboard-textSoft shadow-[0_8px_20px_rgba(30,44,80,0.04)]" variant="subtle" loading={loading} onClick={loadSources}>
                 <IconRefresh size={17} stroke={2} />
               </ActionIcon>
             </Tooltip>
@@ -739,15 +740,15 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                         <SourceIcon source={source} />
                         {getSourceType(source) === 'link' ? (
                           <Tooltip label={source.filename} openDelay={250} multiline>
-                            <Text className="min-w-0 truncate text-[13px] font-normal text-[#26344d]">{source.filename}</Text>
+                            <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
                           </Tooltip>
                         ) : (
-                          <Text className="min-w-0 truncate text-[13px] font-normal text-[#26344d]">{source.filename}</Text>
+                          <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
                         )}
                       </Group>
                     </AppDataTableCell>
-                    <AppDataTableCell className="text-[#52617a]" nowrap>{source.category}</AppDataTableCell>
-                    <AppDataTableCell className="text-[#34435c]" nowrap>{source.space}</AppDataTableCell>
+                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.category}</AppDataTableCell>
+                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.space}</AppDataTableCell>
                     <AppDataTableCell>
                       <Group gap={7} wrap="nowrap">
                         <Box className={`h-1.5 w-1.5 rounded-full ${sourceStatusDot(source.status)}`} />
@@ -756,8 +757,8 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                         </Text>
                       </Group>
                     </AppDataTableCell>
-                    <AppDataTableCell className="text-[#52617a]" nowrap>{source.uploaded_at}</AppDataTableCell>
-                    <AppDataTableCell className="text-[#34435c]" nowrap>{formatSize(source.size)}</AppDataTableCell>
+                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.uploaded_at}</AppDataTableCell>
+                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{formatSize(source.size)}</AppDataTableCell>
                     <AppDataTableCell>
                       <AppDataTableActions
                         actions={rowActions}
@@ -785,7 +786,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
           pageSize={pageSize}
           pageSizeData={PAGE_SIZE_OPTIONS.map((option) => ({ value: option, label: t('sources.pageSize', { count: option }) }))}
           totalPages={totalPages}
-          totalText={<Text className="text-[13px] font-normal text-[#60708c]">{t('sources.total', { count: filteredRows.length })}</Text>}
+          totalText={<Text className="text-[13px] font-normal text-dashboard-muted">{t('sources.total', { count: filteredRows.length })}</Text>}
           onPageChange={setPage}
           onPageSizeChange={(value) => {
             setPageSize(value || '15')

@@ -193,22 +193,22 @@ const components = {
   },
   table({ children }) {
     return (
-      <div className="ui-scrollbar overflow-x-auto rounded-lg border border-slate-200">
-        <table className="min-w-full border-collapse text-left text-sm">{children}</table>
+      <div className="ui-scrollbar overflow-x-auto rounded-lg border-[1.5px] border-slate-200 bg-white text-slate-950">
+        <table className="min-w-full border-collapse text-left text-sm text-slate-950">{children}</table>
       </div>
     )
   },
   tbody({ children }) {
-    return <tbody className="divide-y divide-slate-100">{children}</tbody>
+    return <tbody className="divide-y-[1.5px] divide-slate-100">{children}</tbody>
   },
   td({ children }) {
-    return <td className="border-r border-slate-100 px-3 py-2 align-top last:border-r-0">{children}</td>
+    return <td className="border-r-[1.5px] border-slate-100 px-3 py-2 align-top last:border-r-0">{children}</td>
   },
   th({ children }) {
-    return <th className="border-r border-slate-200 bg-slate-50 px-3 py-2 font-semibold last:border-r-0">{children}</th>
+    return <th className="border-r-[1.5px] border-slate-200 bg-slate-50 px-3 py-2 font-semibold text-slate-950 last:border-r-0">{children}</th>
   },
   thead({ children }) {
-    return <thead className="border-b border-slate-200">{children}</thead>
+    return <thead className="border-b-[1.5px] border-slate-200">{children}</thead>
   },
   ul({ children }) {
     return <ul className="my-0 list-disc space-y-1 pl-5">{children}</ul>
