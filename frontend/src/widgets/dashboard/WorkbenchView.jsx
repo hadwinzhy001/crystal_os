@@ -53,20 +53,19 @@ function TokenUsage({ usage }) {
   const estimatedCost = Number.isFinite(usage.costEstimate?.total_cost)
     ? `$${usage.costEstimate.total_cost.toFixed(4)}`
     : ''
+  const estimatedCurrency = usage.costEstimate?.currency || ''
   const estimatedCostLabel = estimatedCost ? t('workbench.estimatedCost', { amount: estimatedCost }) : ''
+  const estimatedCostSummary = estimatedCost
+    ? t('workbench.estimatedCost', { amount: [estimatedCost, estimatedCurrency].filter(Boolean).join(' ') })
+    : ''
 
   return (
     <details className={styles.chatUsage}>
       <summary className={styles.chatUsageSummary}>
-        {[t('workbench.tokenUsage'), total, estimatedCostLabel].filter(Boolean).join(' · ')}
+        {[t('workbench.tokenUsage'), total, estimatedCostSummary || estimatedCostLabel].filter(Boolean).join(' · ')}
       </summary>
       {usage.model ? <Box className={styles.chatUsageId}>model: {usage.model}</Box> : null}
       {usage.id ? <Box className={styles.chatUsageId}>id: {usage.id}</Box> : null}
-      {Number.isFinite(usage.costEstimate?.total_cost) ? (
-        <Box className={styles.chatUsageId}>
-          {t('workbench.estimatedCost', { amount: `${estimatedCost} ${usage.costEstimate.currency || 'USD'}` })}
-        </Box>
-      ) : null}
       <Box component="dl" className={styles.chatUsageGrid}>
         {rows.map(([label, value]) => (
           <Box className={styles.chatUsageRow} key={label}>
@@ -79,14 +78,14 @@ function TokenUsage({ usage }) {
   )
 }
 
-function ChatBubble({ assistantName, message, isUser }) {
+function ChatBubble({ assistantName, message, isUser, showUsage = true }) {
   const isError = message.role === 'error'
 
   return (
     <Stack gap={5}>
       <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
         <MarkdownContent content={message.content || '...'} />
-        {!isUser && !isError ? <TokenUsage usage={message.usage} /> : null}
+        {!isUser && !isError && showUsage ? <TokenUsage usage={message.usage} /> : null}
       </Box>
     </Stack>
   )
@@ -142,6 +141,9 @@ function ChatProgressRow({ isRunning, message }) {
 export function ChatMessageGroup({ assistantName, group, runningEventId }) {
   const isUser = group.role === 'user'
   const assistantMeta = group.messages.find((message) => message.turnMeta)?.turnMeta || group.messages.find((message) => message.meta)?.meta || ''
+  const lastUsageMessageId = !isUser
+    ? [...group.messages].reverse().find((message) => message.role !== 'event' && message.role !== 'error')?.id
+    : ''
 
   return (
     <Group className={`${styles.chatMessage} ${isUser ? styles.chatMessageUser : ''}`} align="flex-start">
@@ -160,7 +162,7 @@ export function ChatMessageGroup({ assistantName, group, runningEventId }) {
         {group.messages.map((message) => (
           message.role === 'event'
             ? <ChatProgressRow isRunning={message.id === runningEventId} message={message} key={message.id} />
-            : <ChatBubble assistantName={assistantName} isUser={isUser} message={message} key={message.id} />
+            : <ChatBubble assistantName={assistantName} isUser={isUser} message={message} showUsage={message.id === lastUsageMessageId} key={message.id} />
         ))}
       </Stack>
     </Group>
