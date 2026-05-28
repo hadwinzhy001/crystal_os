@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActionIcon, Box, Button, Group, ScrollArea, Select, Stack, Text, Textarea, ThemeIcon, Tooltip } from '@mantine/core'
-import { IconPlus, IconRefresh, IconSend2, IconSparkles } from '@tabler/icons-react'
+import { Box, Button, Group, ScrollArea, Select, Stack, Text, ThemeIcon } from '@mantine/core'
+import { IconRefresh, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
+import AIChatComposer from '../../shared/ui/AIChatComposer'
 import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
 import { AddInputModal } from './SourcesView'
 import { workspaceStyles as styles } from './workspaceStyles'
@@ -274,13 +275,6 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
     await sendHarnessMessage(content, { mode: 'stream' })
   }
 
-  function handleKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      sendMessage()
-    }
-  }
-
   return (
     <Box component="section" className={styles.chatWorkspace} aria-label={t('nav.workbench')}>
       <AddInputModal
@@ -294,48 +288,19 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
           {messages.length === 0 ? (
             <Stack className={styles.chatEmpty} gap={24} align="center">
               <Text component="h1" className={styles.chatEmptyTitle}>{t('workbench.emptyReadyTitle')}</Text>
-              <Group className={styles.chatEmptyComposer} align="center">
-                <Tooltip
-                  label={t('workbench.addAttachment')}
-                  color="dark"
-                  position="bottom"
-                  classNames={{ tooltip: styles.chatEmptyAddTooltip }}
-                  offset={6}
-                  arrowSize={6}
-                  withArrow
-                >
-                  <ActionIcon
-                    aria-label={t('workbench.addAttachment')}
-                    className={styles.chatEmptyAddButton}
-                    disabled={responding || !onUploadSource}
-                    variant="subtle"
-                    onClick={() => setAddInputOpened(true)}
-                  >
-                    <IconPlus size={22} stroke={1.8} />
-                  </ActionIcon>
-                </Tooltip>
-                <Textarea
-                  aria-label={t('workbench.composerLabel')}
-                  autosize
-                  className="min-w-0 flex-1"
-                  classNames={{ input: styles.chatEmptyInput }}
-                  disabled={responding}
-                  maxRows={5}
-                  minRows={1}
-                  placeholder={t('workbench.emptyInputPlaceholder')}
-                  value={draft}
-                  onChange={(event) => setDraft(event.currentTarget.value)}
-                  onKeyDown={handleKeyDown}
-                />
-                <ActionIcon
-                  aria-label={t('workbench.send')}
-                  className={styles.chatEmptySendButton}
-                  disabled={!draft.trim() || responding}
-                  onClick={sendMessage}
-                >
-                  <IconSend2 size={18} stroke={1.9} />
-                </ActionIcon>
-              </Group>
+              <AIChatComposer
+                addLabel={t('workbench.addAttachment')}
+                addTooltipPosition="top"
+                className={styles.chatEmptyComposer}
+                disabled={responding}
+                placeholder={t('workbench.emptyInputPlaceholder')}
+                sendLabel={t('workbench.send')}
+                textareaLabel={t('workbench.composerLabel')}
+                value={draft}
+                onAddInput={onUploadSource ? () => setAddInputOpened(true) : null}
+                onChange={(event) => setDraft(event.currentTarget.value)}
+                onSubmit={sendMessage}
+              />
             </Stack>
           ) : (
             <Stack className={styles.chatMessages} gap={18}>
@@ -379,48 +344,17 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
                 {t('workbench.newWorkbench')}
               </Button>
             </Group>
-            <Group className={styles.chatComposer} align="flex-end">
-              <Tooltip
-                label={t('workbench.addAttachment')}
-                color="dark"
-                position="top"
-                classNames={{ tooltip: styles.chatEmptyAddTooltip }}
-                offset={6}
-                arrowSize={6}
-                withArrow
-              >
-                <ActionIcon
-                  aria-label={t('workbench.addAttachment')}
-                  className={styles.chatAddButton}
-                  disabled={responding || !onUploadSource}
-                  variant="subtle"
-                  onClick={() => setAddInputOpened(true)}
-                >
-                  <IconPlus size={22} stroke={1.8} />
-                </ActionIcon>
-              </Tooltip>
-              <Textarea
-                aria-label={t('workbench.composerLabel')}
-                autosize
-                className="min-w-0 flex-1"
-                classNames={{ input: styles.chatInput }}
-                disabled={responding}
-                maxRows={6}
-                minRows={1}
-                placeholder={t('workbench.inputPlaceholder')}
-                value={draft}
-                onChange={(event) => setDraft(event.currentTarget.value)}
-                onKeyDown={handleKeyDown}
-              />
-              <ActionIcon
-                aria-label={t('workbench.send')}
-                className={styles.chatSendButton}
-                disabled={!draft.trim() || responding}
-                onClick={sendMessage}
-              >
-                <IconSend2 size={18} stroke={1.9} />
-              </ActionIcon>
-            </Group>
+            <AIChatComposer
+              addLabel={t('workbench.addAttachment')}
+              disabled={responding}
+              placeholder={t('workbench.inputPlaceholder')}
+              sendLabel={t('workbench.send')}
+              textareaLabel={t('workbench.composerLabel')}
+              value={draft}
+              onAddInput={onUploadSource ? () => setAddInputOpened(true) : null}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+              onSubmit={sendMessage}
+            />
           </Stack>
         ) : null}
       </Box>
