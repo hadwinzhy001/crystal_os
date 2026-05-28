@@ -84,8 +84,10 @@ function statusKeyPrefix(base, item, state) {
 function formatWebSearchItem(item, state) {
   const target = webSearchTarget(item?.action, item)
   if (item?.action?.type === 'openPage') {
+    if (!target) return i18n.t(state === 'completed' ? 'workbench.harness.webPageCompletedNoTarget' : 'workbench.harness.webPageStartedNoTarget').trim()
     return i18n.t(state === 'completed' ? 'workbench.harness.webPageCompleted' : 'workbench.harness.webPageStarted', { target }).trim()
   }
+  if (!target) return i18n.t(state === 'completed' ? 'workbench.harness.webSearchCompletedNoTarget' : 'workbench.harness.webSearchStartedNoTarget').trim()
   return i18n.t(state === 'completed' ? 'workbench.harness.webSearchCompleted' : 'workbench.harness.webSearchStarted', { target }).trim()
 }
 
