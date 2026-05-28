@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 ARG CODEX_BUILD_PROXY_URL=
-ARG CODEX_CLI_VERSION=0.133.0
+ARG CODEX_CLI_VERSION=0.134.0
 
 ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ENV PIP_DEFAULT_TIMEOUT=120
@@ -40,7 +40,14 @@ RUN if [ -n "$CODEX_BUILD_PROXY_URL" ]; then \
     fi \
     && pip install --no-cache-dir --index-url "$CODEX_RUNTIME_INDEX_URL" "openai-codex-cli-bin==${CODEX_CLI_VERSION}"
 
+RUN codex_bin="$(python -c 'from codex_cli_bin import bundled_codex_path; print(bundled_codex_path())')" \
+    && codex_path_dir="$(python -c 'from codex_cli_bin import bundled_path_dir; print(bundled_path_dir())')" \
+    && ln -sf "$codex_bin" /usr/local/bin/codex \
+    && if [ -x "$codex_path_dir/rg" ]; then ln -sf "$codex_path_dir/rg" /usr/local/bin/rg; fi
+
 COPY codex/sdk/python /tmp/codex-sdk-python
+
+RUN python -c 'import os, pathlib, re; v = os.environ["CODEX_CLI_VERSION"]; p = pathlib.Path("/tmp/codex-sdk-python/pyproject.toml"); s = p.read_text(); s = re.sub(r"(?m)^version = \"[^\"]+\"$", f"version = \"{v}\"", s, count=1); s = re.sub(r"openai-codex-cli-bin==[^\"]+", f"openai-codex-cli-bin=={v}", s); p.write_text(s)'
 
 RUN pip install --no-cache-dir --no-deps /tmp/codex-sdk-python \
     && rm -rf /tmp/codex-sdk-python

@@ -188,9 +188,14 @@ function usageFromPayload(payload) {
     || payload?.raw_payload?.id
     || ''
   const model = payload?.model || payload?.result?.model || payload?.raw_payload?.model || ''
+  const costEstimate = payload?.cost_estimate
+    || payload?.costEstimate
+    || payload?.result?.cost_estimate
+    || payload?.raw_payload?.cost_estimate
+    || null
 
-  if (!id && !last) return null
-  return { id, last, model }
+  if (!id && !last && !model && !costEstimate) return null
+  return { id, last, model, costEstimate }
 }
 
 function extractHarnessUsage(value) {
@@ -205,7 +210,13 @@ function extractHarnessUsage(value) {
       || usageFromPayload(event?.payload)
       || usageFromPayload(event?.payload?.turn)
       || usageFromPayload(event?.payload?.item)
-    if (nestedUsage) return { ...nestedUsage, model: nestedUsage.model || payload?.model || '' }
+    if (nestedUsage) {
+      return {
+        ...nestedUsage,
+        model: nestedUsage.model || payload?.model || '',
+        costEstimate: nestedUsage.costEstimate || payload?.cost_estimate || null,
+      }
+    }
   }
 
   return null
@@ -411,7 +422,20 @@ export function useHarnessWorkbench({
     const updateTurnUsage = (usage) => {
       if (!usage) return
       const activeTurnId = currentTurnId()
-      setMessages((current) => current.map((message) => (message.turnId === activeTurnId && message.role === 'assistant' ? { ...message, usage } : message)))
+      setMessages((current) => current.map((message) => {
+        if (message.turnId !== activeTurnId || message.role !== 'assistant') return message
+        return {
+          ...message,
+          usage: {
+            ...(message.usage || {}),
+            ...usage,
+            last: usage.last || message.usage?.last,
+            costEstimate: usage.costEstimate || message.usage?.costEstimate,
+            model: usage.model || message.usage?.model,
+            id: usage.id || message.usage?.id,
+          },
+        }
+      }))
     }
     const startTurnTimer = () => {
       if (turnTimer) return
@@ -647,6 +671,9 @@ export function useHarnessWorkbench({
         },
         onError: (data) => {
           streamError = data?.message || i18n.t('workbench.harness.streamFailed')
+        },
+        onDuration: (data) => {
+          updateTurnUsage(extractHarnessUsage(data))
         },
       })
     } finally {

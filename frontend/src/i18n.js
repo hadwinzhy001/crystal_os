@@ -56,6 +56,7 @@ const resources = {
         emptySubtitle: 'Ask the assistant to inspect sources, reason through work, or draft the next action.',
         emptyTitle: 'Work with the assistant',
         inputPlaceholder: 'Ask anything...',
+        estimatedCost: 'Est. {{amount}}',
         newWorkbench: 'New workbench',
         newSession: 'New session',
         pageSubtitle: 'Create or continue work in the current Workbench.',
@@ -66,6 +67,7 @@ const resources = {
         sessionLabel: 'Harness session',
         spaceAssistantName: '{{name}} assistant',
         spaceLabel: 'Workbench space',
+        tokenUsage: 'Token usage',
         userName: 'You',
         markdown: {
           copyCode: 'Copy code',
@@ -602,6 +604,7 @@ const resources = {
         emptySubtitle: '让助手检查资料、推理工作流，或起草下一步行动。',
         emptyTitle: '和助手协作',
         inputPlaceholder: '输入任何问题...',
+        estimatedCost: '预估 {{amount}}',
         newWorkbench: '新建工作台',
         newSession: '新会话',
         pageSubtitle: '在当前工作台创建或继续工作。',
@@ -612,6 +615,7 @@ const resources = {
         sessionLabel: 'Harness 会话',
         spaceAssistantName: '{{name}} 助手',
         spaceLabel: '工作台空间',
+        tokenUsage: 'Token usage',
         userName: '你',
         markdown: {
           copyCode: '复制代码',

@@ -4,6 +4,7 @@ import { IconPlus, IconRefresh, IconSend2, IconSparkles } from '@tabler/icons-re
 import { useTranslation } from 'react-i18next'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
 import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
+import { AddInputModal } from './SourcesView'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 export function buildMessageGroups(messages) {
@@ -34,6 +35,7 @@ function assistantLabelForSpace(spaces, spaceId, fallback, formatSpaceAssistant)
 }
 
 function TokenUsage({ usage }) {
+  const { t } = useTranslation()
   const last = usage?.last || null
   if (!last || typeof last !== 'object') return null
 
@@ -48,14 +50,23 @@ function TokenUsage({ usage }) {
   if (!rows.length) return null
 
   const total = Number.isFinite(last.total_tokens) ? last.total_tokens.toLocaleString() : ''
+  const estimatedCost = Number.isFinite(usage.costEstimate?.total_cost)
+    ? `$${usage.costEstimate.total_cost.toFixed(4)}`
+    : ''
+  const estimatedCostLabel = estimatedCost ? t('workbench.estimatedCost', { amount: estimatedCost }) : ''
 
   return (
     <details className={styles.chatUsage}>
       <summary className={styles.chatUsageSummary}>
-        {total ? `Token usage · ${total}` : 'Token usage'}
+        {[t('workbench.tokenUsage'), total, estimatedCostLabel].filter(Boolean).join(' · ')}
       </summary>
       {usage.model ? <Box className={styles.chatUsageId}>model: {usage.model}</Box> : null}
       {usage.id ? <Box className={styles.chatUsageId}>id: {usage.id}</Box> : null}
+      {Number.isFinite(usage.costEstimate?.total_cost) ? (
+        <Box className={styles.chatUsageId}>
+          {t('workbench.estimatedCost', { amount: `${estimatedCost} ${usage.costEstimate.currency || 'USD'}` })}
+        </Box>
+      ) : null}
       <Box component="dl" className={styles.chatUsageGrid}>
         {rows.map(([label, value]) => (
           <Box className={styles.chatUsageRow} key={label}>
@@ -174,10 +185,13 @@ export function ChatTypingIndicator({ assistantName }) {
   )
 }
 
-export default function WorkbenchView({ token, spaces = [] }) {
+export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
   const { t } = useTranslation()
+  const [addInputOpened, setAddInputOpened] = useState(false)
   const [draft, setDraft] = useState('')
+  const [typingVisible, setTypingVisible] = useState(false)
   const viewportRef = useRef(null)
+  const typingStartedAtRef = useRef(0)
   const {
     activeSessionId,
     messages,
@@ -192,15 +206,22 @@ export default function WorkbenchView({ token, spaces = [] }) {
     token,
     initialSpaceId: spaces[0]?.id || DEFAULT_HARNESS_SPACE_ID,
   })
-  const messageGroups = useMemo(() => buildMessageGroups(messages), [messages])
-  const runningEventId = useMemo(() => messages.findLast?.((message) => message.role === 'event' && message.status === 'running')?.id
-    || [...messages].reverse().find((message) => message.role === 'event' && message.status === 'running')?.id
-    || '', [messages])
+  const visibleMessages = useMemo(() => {
+    if (!typingVisible) return messages
+    const latestUserIndex = messages.findLastIndex?.((message) => message.role === 'user')
+      ?? messages.map((message) => message.role).lastIndexOf('user')
+    if (latestUserIndex < 0) return messages
+    return messages.slice(0, latestUserIndex + 1)
+  }, [messages, typingVisible])
+  const messageGroups = useMemo(() => buildMessageGroups(visibleMessages), [visibleMessages])
+  const runningEventId = useMemo(() => visibleMessages.findLast?.((message) => message.role === 'event' && message.status === 'running')?.id
+    || [...visibleMessages].reverse().find((message) => message.role === 'event' && message.status === 'running')?.id
+    || '', [visibleMessages])
   const assistantName = useMemo(
     () => assistantLabelForSpace(spaces, spaceId, t('workbench.assistantName'), (name) => t('workbench.spaceAssistantName', { name })),
     [spaceId, spaces, t],
   )
-  const showTyping = responding && messages[messages.length - 1]?.role === 'user'
+  const shouldShowTyping = responding && messages[messages.length - 1]?.role === 'user'
 
   const spaceOptions = useMemo(() => {
     const options = spaces.map((space) => ({ value: space.id, label: space.name || space.id }))
@@ -217,7 +238,26 @@ export default function WorkbenchView({ token, spaces = [] }) {
 
   useEffect(() => {
     viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, responding])
+  }, [messages, responding, typingVisible])
+
+  useEffect(() => {
+    let timeoutId
+    if (shouldShowTyping) {
+      typingStartedAtRef.current = Date.now()
+      setTypingVisible(true)
+      return undefined
+    }
+
+    if (!typingVisible) return undefined
+
+    const elapsedMs = Date.now() - typingStartedAtRef.current
+    const remainingMs = Math.max(0, 1000 - elapsedMs)
+    timeoutId = window.setTimeout(() => {
+      setTypingVisible(false)
+    }, remainingMs)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [shouldShowTyping, typingVisible])
 
   useEffect(() => {
     if (!spaces.length || spaceId !== DEFAULT_HARNESS_SPACE_ID) return
@@ -241,6 +281,12 @@ export default function WorkbenchView({ token, spaces = [] }) {
 
   return (
     <Box component="section" className={styles.chatWorkspace} aria-label={t('nav.workbench')}>
+      <AddInputModal
+        opened={addInputOpened}
+        spaces={spaces}
+        onClose={() => setAddInputOpened(false)}
+        onSubmitFile={onUploadSource}
+      />
       <Box className={styles.chatShell}>
         <ScrollArea className={styles.chatScrollArea} viewportRef={viewportRef} type="never">
           {messages.length === 0 ? (
@@ -259,8 +305,9 @@ export default function WorkbenchView({ token, spaces = [] }) {
                   <ActionIcon
                     aria-label={t('workbench.addAttachment')}
                     className={styles.chatEmptyAddButton}
-                    disabled={responding}
+                    disabled={responding || !onUploadSource}
                     variant="subtle"
+                    onClick={() => setAddInputOpened(true)}
                   >
                     <IconPlus size={22} stroke={1.8} />
                   </ActionIcon>
@@ -293,7 +340,7 @@ export default function WorkbenchView({ token, spaces = [] }) {
               {messageGroups.map((group) => (
                 <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} runningEventId={runningEventId} />
               ))}
-              {showTyping ? <ChatTypingIndicator assistantName={assistantName} /> : null}
+              {typingVisible ? <ChatTypingIndicator assistantName={assistantName} /> : null}
             </Stack>
           )}
         </ScrollArea>
@@ -331,6 +378,25 @@ export default function WorkbenchView({ token, spaces = [] }) {
               </Button>
             </Group>
             <Group className={styles.chatComposer} align="flex-end">
+              <Tooltip
+                label={t('workbench.addAttachment')}
+                color="dark"
+                position="top"
+                classNames={{ tooltip: styles.chatEmptyAddTooltip }}
+                offset={6}
+                arrowSize={6}
+                withArrow
+              >
+                <ActionIcon
+                  aria-label={t('workbench.addAttachment')}
+                  className={styles.chatAddButton}
+                  disabled={responding || !onUploadSource}
+                  variant="subtle"
+                  onClick={() => setAddInputOpened(true)}
+                >
+                  <IconPlus size={22} stroke={1.8} />
+                </ActionIcon>
+              </Tooltip>
               <Textarea
                 aria-label={t('workbench.composerLabel')}
                 autosize

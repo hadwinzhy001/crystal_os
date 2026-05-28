@@ -61,6 +61,7 @@ class CodexChatResponse(BaseModel):
     items: list[Any] = Field(default_factory=list)
     usage: Any | None = None
     model: str | None = None
+    cost_estimate: Any | None = None
 
 
 class CodexCommandRequest(BaseModel):

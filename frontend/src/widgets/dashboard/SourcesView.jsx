@@ -190,7 +190,7 @@ function normalizeSource(source, index, spaceNameById = {}) {
   }
 }
 
-function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
+export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
   const fileInputRef = useRef(null)
   const [activeMode, setActiveMode] = useState('file')
   const [analysisRequirement, setAnalysisRequirement] = useState('')

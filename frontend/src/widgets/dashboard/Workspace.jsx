@@ -27,7 +27,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'workbench') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <WorkbenchView token={token} spaces={spaces} />
+        <WorkbenchView token={token} spaces={spaces} onUploadSource={onUploadSource} />
       </Suspense>
     )
   }

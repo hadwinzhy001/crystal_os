@@ -148,7 +148,7 @@ export function InlineCode({ children, className = '', ...props }) {
   return (
     <code
       {...props}
-      className={`${className} rounded bg-slate-100 px-1 py-0.5 text-[0.92em] text-slate-900`}
+      className={`${className} rounded-[6px] bg-slate-200 px-[3px] py-[1px] text-[0.92em] text-slate-900`}
     >
       {children}
     </code>

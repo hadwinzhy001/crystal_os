@@ -9,6 +9,7 @@ from openai_codex import SkillInput, TextInput
 
 from platform_services.harness.codex.schemas import CodexApprovalMode
 from platform_services.harness.codex.session import CodexServiceError
+from platform_services.model_pricing import attach_cost_estimate
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ def run_chat(
     payload = _sdk_result_payload(run_result.result)
     payload["duration_ms"] = run_result.duration_ms
     payload["model"] = run_result.model
+    attach_cost_estimate(payload, provider="openai", model=run_result.model)
     session_manager.record_message(
         owner_id=owner_id,
         session_id=session_id,
@@ -107,6 +109,10 @@ def _stream_chat_events(
             if isinstance(event, dict) and "duration_ms" in event:
                 duration_ms = event.get("duration_ms")
                 model = event.get("model") or model
+                duration_payload = {"events": events, "model": model}
+                attach_cost_estimate(duration_payload, provider="openai", model=model)
+                if duration_payload.get("cost_estimate"):
+                    event["cost_estimate"] = duration_payload["cost_estimate"]
                 yield _sse("duration", event)
             else:
                 payload = _to_serializable(event)
@@ -114,13 +120,15 @@ def _stream_chat_events(
                 events.append(payload)
                 final_response = _final_response_from_stream_event(payload) or final_response
                 yield _sse("notification", payload)
+        raw_payload = {"events": events, "model": model}
+        attach_cost_estimate(raw_payload, provider="openai", model=model)
         session_manager.record_message(
             owner_id=owner_id,
             session_id=session_id,
             role="assistant",
             content=final_response,
             duration_ms=duration_ms,
-            raw_payload={"events": events, "model": model},
+            raw_payload=raw_payload,
         )
     except CodexServiceError as error:
         session_manager.record_message(owner_id=owner_id, session_id=session_id, role="error", content=str(error), status="failed")
