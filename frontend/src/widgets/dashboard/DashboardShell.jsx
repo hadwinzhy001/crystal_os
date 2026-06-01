@@ -63,6 +63,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   const [spaces, setSpaces] = useState([])
   const [spacesLoading, setSpacesLoading] = useState(true)
   const [spacesError, setSpacesError] = useState('')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const { activeView, selectedSpaceId } = getDashboardRouteState(location.pathname)
   // 对应 tmp/prd/dashboard/01-shell-layout.md：Shell 只负责稳定页面骨架，背景沿用产品统一视觉。
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
@@ -296,9 +297,11 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   return (
     <ProductAppShell
       backgroundImage={bgImage}
+      sidebarCollapsed={sidebarCollapsed}
       sidebar={(
         <Sidebar
           activeView={activeView}
+          collapsed={sidebarCollapsed}
           spaces={spaces}
           spacesError={spacesError}
           spacesLoading={spacesLoading}
@@ -315,6 +318,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           onSelectSpace={(spaceId) => {
             navigate(`/spaces/${encodeURIComponent(spaceId)}`)
           }}
+          onToggleCollapsed={() => setSidebarCollapsed((current) => !current)}
         />
       )}
     >

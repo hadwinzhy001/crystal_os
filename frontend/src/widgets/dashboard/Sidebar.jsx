@@ -23,6 +23,7 @@ import {
   IconChevronRight,
   IconDots,
   IconHelpCircle,
+  IconLayoutSidebar,
   IconLogout,
   IconPalette,
   IconPencil,
@@ -48,13 +49,14 @@ function renderDashboardIcon(item) {
   return <DashboardIcon name={item.icon} />
 }
 
-function DashboardNavItem({ item, onClick }) {
+function DashboardNavItem({ collapsed = false, item, onClick }) {
   const { t } = useTranslation()
 
   return (
     <ProductNavItem
       active={item.active}
       badge={item.badge}
+      collapsed={collapsed}
       colorClass={item.color ? styles[item.color] : ''}
       icon={renderDashboardIcon(item)}
       label={item.labelKey ? t(item.labelKey) : item.label}
@@ -64,12 +66,13 @@ function DashboardNavItem({ item, onClick }) {
   )
 }
 
-function NavSection({ items, label, onSelect }) {
+function NavSection({ collapsed = false, items, label, onSelect }) {
   const { t } = useTranslation()
 
   return (
     <ProductNavSection
       ariaLabel={label}
+      collapsed={collapsed}
       items={items}
       onSelect={onSelect}
       renderIcon={renderDashboardIcon}
@@ -79,7 +82,7 @@ function NavSection({ items, label, onSelect }) {
   )
 }
 
-function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRenameChange, onRenameSubmit, onSelect }) {
+function SpaceItem({ collapsed = false, editing, item, onCancelRename, onDelete, onRename, onRenameChange, onRenameSubmit, onSelect }) {
   const [menuOpened, setMenuOpened] = useState(false)
   const inputRef = useRef(null)
   const menuCloseTimer = useRef(null)
@@ -116,7 +119,7 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
 
   if (editing) {
     return (
-      <Box className={styles.spaceItem}>
+      <Box className={`${styles.spaceItem} ${collapsed ? styles.spaceItemCollapsed : ''}`}>
         <Box className={`${styles.inlineRenameItem} ${item.active ? styles.active : ''}`}>
           <ThemeIcon className={`${styles.navIcon} ${item.color ? styles[item.color] : ''}`} variant="light">
             <DashboardIcon name={item.icon} />
@@ -137,46 +140,48 @@ function SpaceItem({ editing, item, onCancelRename, onDelete, onRename, onRename
   }
 
   return (
-    <Box className={styles.spaceItem}>
-      <DashboardNavItem item={item} onClick={() => onSelect(item)} />
-      <Menu
-        opened={menuOpened}
-        position="right-start"
-        shadow="md"
-        width={180}
-        onChange={setMenuOpened}
-      >
-        <Menu.Target>
-          <ActionIcon
-            className={styles.spaceMenuButton}
-            variant="subtle"
-            aria-label={t('sidebar.openActions', { name: item.label })}
+    <Box className={`${styles.spaceItem} ${collapsed ? styles.spaceItemCollapsed : ''}`}>
+      <DashboardNavItem collapsed={collapsed} item={item} onClick={() => onSelect(item)} />
+      {!collapsed ? (
+        <Menu
+          opened={menuOpened}
+          position="right-start"
+          shadow="md"
+          width={180}
+          onChange={setMenuOpened}
+        >
+          <Menu.Target>
+            <ActionIcon
+              className={styles.spaceMenuButton}
+              variant="subtle"
+              aria-label={t('sidebar.openActions', { name: item.label })}
+              onMouseEnter={openMenu}
+              onMouseLeave={closeMenuSoon}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <IconDots size={18} stroke={1.8} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown
+            className={styles.spaceMenu}
             onMouseEnter={openMenu}
             onMouseLeave={closeMenuSoon}
-            onClick={(event) => event.stopPropagation()}
           >
-            <IconDots size={18} stroke={1.8} />
-          </ActionIcon>
-        </Menu.Target>
-        <Menu.Dropdown
-          className={styles.spaceMenu}
-          onMouseEnter={openMenu}
-          onMouseLeave={closeMenuSoon}
-        >
-          <Menu.Item className={styles.menuItem} leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
-            {t('sidebar.renameProject')}
-          </Menu.Item>
-          <Menu.Divider />
-          <Menu.Item className={styles.menuItemDanger} color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
-            {t('sidebar.deleteProject')}
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
+            <Menu.Item className={styles.menuItem} leftSection={<IconPencil size={16} stroke={1.8} />} onClick={() => onRename(item)}>
+              {t('sidebar.renameProject')}
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item className={styles.menuItemDanger} color="red" leftSection={<IconTrash size={16} stroke={1.8} />} onClick={() => onDelete(item)}>
+              {t('sidebar.deleteProject')}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      ) : null}
     </Box>
   )
 }
 
-function SpaceSection({ items, onDelete, onRename, onSelect }) {
+function SpaceSection({ collapsed = false, items, onDelete, onRename, onSelect }) {
   const [editingSpaceId, setEditingSpaceId] = useState('')
   const [editName, setEditName] = useState('')
   const [renaming, setRenaming] = useState(false)
@@ -219,6 +224,7 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
     return (
       <SpaceItem
         editing={editingSpaceId === item.id}
+        collapsed={collapsed}
         item={{
           ...item,
           editName,
@@ -247,11 +253,11 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
           withinPortal
         >
           <HoverCard.Target>
-            <UnstyledButton className={styles.moreSpacesTrigger} type="button">
+            <UnstyledButton className={`${styles.moreSpacesTrigger} ${collapsed ? styles.moreSpacesTriggerCollapsed : ''}`} type="button">
               <ThemeIcon className={styles.navIcon} variant="light">
                 <IconDots size={20} stroke={1.8} />
               </ThemeIcon>
-              <Text className={styles.navLabel}>{t('nav.more')}</Text>
+              <Text className={`${styles.navLabel} ${collapsed ? styles.navLabelCollapsed : ''}`}>{t('nav.more')}</Text>
             </UnstyledButton>
           </HoverCard.Target>
           <HoverCard.Dropdown className={styles.moreSpacesPanel}>
@@ -401,6 +407,7 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
 
 export default function Sidebar({
   activeView = 'home',
+  collapsed = false,
   spaces = [],
   spacesError = '',
   spacesLoading = false,
@@ -413,6 +420,7 @@ export default function Sidebar({
   onSelectHome,
   onSelectSpace,
   onSelectSystem,
+  onToggleCollapsed,
 }) {
   const [createOpened, setCreateOpened] = useState(false)
   const [deleteSpace, setDeleteSpace] = useState(null)
@@ -428,7 +436,7 @@ export default function Sidebar({
   }))
 
   return (
-    <Paper component="aside" className={styles.sidebar} radius={0} shadow="none">
+    <Paper component="aside" className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`} radius={0} shadow="none">
       <SpaceCreateModal
         opened={createOpened}
         onClose={() => setCreateOpened(false)}
@@ -442,27 +450,37 @@ export default function Sidebar({
         onConfirm={() => deleteSpace ? onDeleteSpace(deleteSpace.id) : undefined}
       />
 
-      <Group className={styles.brand}>
-        <img src={logoImage} alt="Crystal OS" className={styles.brandLogo} />
-        <Text component="strong" className={styles.brandText}>Crystal OS</Text>
+      <Group className={`${styles.brand} ${collapsed ? styles.brandCollapsed : ''}`}>
+        <img src={logoImage} alt="Crystal OS" className={`${styles.brandLogo} ${collapsed ? styles.brandLogoCollapsed : ''}`} />
+        {!collapsed ? <Text component="strong" className={styles.brandText}>Crystal OS</Text> : null}
+        <Tooltip disabled={!collapsed} label={t('sidebar.expandSidebar')} position="right">
+          <ActionIcon
+            aria-label={collapsed ? t('sidebar.expandSidebar') : t('sidebar.collapseSidebar')}
+            className={`${styles.sidebarToggleButton} ${collapsed ? styles.sidebarToggleButtonCollapsed : ''}`}
+            variant="subtle"
+            onClick={onToggleCollapsed}
+          >
+            <IconLayoutSidebar size={20} stroke={1.8} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
 
       <ScrollArea className={styles.navScrollArea} type="never">
-        <NavSection items={primaryItems} label={t('nav.primary')} onSelect={(item) => onSelectHome(item.id)} />
+        <NavSection collapsed={collapsed} items={primaryItems} label={t('nav.primary')} onSelect={(item) => onSelectHome(item.id)} />
 
         <UnstyledButton
-          className={`${styles.navItem} ${activeView === 'sources' ? styles.active : ''}`}
+          className={`${styles.navItem} ${collapsed ? styles.navItemCollapsed : ''} ${activeView === 'sources' ? styles.active : ''}`}
           type="button"
           onClick={onSelectSources}
         >
           <ThemeIcon className={styles.navIcon} variant="light">
             <IconUpload size={18} stroke={1.8} />
           </ThemeIcon>
-          <Text className={styles.navLabel}>{t('nav.sources')}</Text>
+          <Text className={`${styles.navLabel} ${collapsed ? styles.navLabelCollapsed : ''}`}>{t('nav.sources')}</Text>
         </UnstyledButton>
 
-        <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>{t('nav.spaces')}</Text>
+        <Group className={`${styles.sectionHeader} ${collapsed ? styles.sectionHeaderCollapsed : ''}`}>
+          <Text className={`${styles.sectionTitle} ${collapsed ? styles.sectionTitleCollapsed : ''}`}>{t('nav.spaces')}</Text>
           <ActionIcon
             className={styles.addSpaceButton}
             variant="subtle"
@@ -472,31 +490,34 @@ export default function Sidebar({
             <IconPlus size={16} stroke={1.8} />
           </ActionIcon>
         </Group>
-        {spacesLoading ? <Text className={styles.navState}>{t('common.loading')}</Text> : null}
-        {spacesError ? <Text className={styles.navState}>{spacesError}</Text> : null}
+        {spacesLoading ? <Text className={`${styles.navState} ${collapsed ? styles.navStateCollapsed : ''}`}>{t('common.loading')}</Text> : null}
+        {spacesError ? <Text className={`${styles.navState} ${collapsed ? styles.navStateCollapsed : ''}`}>{spacesError}</Text> : null}
         {!spacesLoading && !spacesError && spaceItems.length === 0 ? (
-          <Text className={styles.navState}>{t('sidebar.noSpaces')}</Text>
+          <Text className={`${styles.navState} ${collapsed ? styles.navStateCollapsed : ''}`}>{t('sidebar.noSpaces')}</Text>
         ) : null}
         <SpaceSection
+          collapsed={collapsed}
           items={spaceItems}
           onDelete={setDeleteSpace}
           onRename={onRenameSpace}
           onSelect={(item) => onSelectSpace(item.id)}
         />
 
-        <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>{t('nav.system')}</Text>
+        <Group className={`${styles.sectionHeader} ${collapsed ? styles.sectionHeaderCollapsed : ''}`}>
+          <Text className={`${styles.sectionTitle} ${collapsed ? styles.sectionTitleCollapsed : ''}`}>{t('nav.system')}</Text>
         </Group>
         <NavSection
+          collapsed={collapsed}
           items={systemNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
           label={t('nav.system')}
           onSelect={(item) => onSelectSystem(item.id)}
         />
 
-        <Group className={styles.sectionHeader}>
-          <Text className={styles.sectionTitle}>{t('nav.agent')}</Text>
+        <Group className={`${styles.sectionHeader} ${collapsed ? styles.sectionHeaderCollapsed : ''}`}>
+          <Text className={`${styles.sectionTitle} ${collapsed ? styles.sectionTitleCollapsed : ''}`}>{t('nav.agent')}</Text>
         </Group>
         <NavSection
+          collapsed={collapsed}
           items={agentNavItems.map((item) => ({ ...item, active: activeView === item.id }))}
           label={t('nav.agent')}
           onSelect={(item) => onSelectSystem(item.id)}
@@ -507,7 +528,7 @@ export default function Sidebar({
       <Box className={styles.userDock}>
         <Menu position="top-start" shadow="md" width={276}>
           <Menu.Target>
-            <UnstyledButton className={styles.userProfile} aria-label={t('sidebar.accountMenu')}>
+            <UnstyledButton className={`${styles.userProfile} ${collapsed ? styles.userProfileCollapsed : ''}`} aria-label={t('sidebar.accountMenu')}>
               <ThemeIcon className={styles.avatarIcon} variant="light">
                 <IconUser size={19} stroke={1.8} />
               </ThemeIcon>
