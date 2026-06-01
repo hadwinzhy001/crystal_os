@@ -39,7 +39,7 @@ export default function ErrorPage({ status = '500' }) {
             </Button>
             {isBadRequest || isNotFound ? (
               <Button
-                className="h-11 rounded-[8px] border border-[#dbe4f2] bg-white px-5 text-[14px] font-normal text-[#34435c]"
+                className="h-11 rounded-[8px] border border-[#dbe4f2] bg-white px-5 text-[14px] font-normal text-[#34435c] hover:!bg-white"
                 leftSection={<IconArrowLeft size={16} stroke={1.9} />}
                 variant="default"
                 onClick={navigateBack}

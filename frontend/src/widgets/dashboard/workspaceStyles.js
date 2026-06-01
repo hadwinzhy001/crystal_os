@@ -8,7 +8,7 @@ export const workspaceStyles = {
   workspace: `grid min-h-0 grid-cols-workspace gap-[18px] overflow-hidden ${pageFrame} max-[1280px]:grid-cols-[minmax(0,1fr)_300px] max-[1024px]:grid-cols-1 max-[1024px]:overflow-auto`,
   contentColumn: 'flex h-full min-h-0 min-w-0 flex-col gap-3.5 overflow-hidden pr-0.5 max-[1024px]:overflow-hidden',
   spaceWorkspace: `min-h-0 overflow-hidden ${pageFrame} max-[1024px]:overflow-auto`,
-  backButton: `h-[34px] rounded-[9px] text-[13px] text-dashboard-textSoft ${globalInteraction.action}`,
+  backButton: 'h-[34px] rounded-[9px] text-[13px] text-dashboard-textSoft transition-colors duration-150 ease-out hover:!bg-transparent hover:!text-dashboard-primary',
   spaceStatus: `${dashboardText.meta} capitalize`,
   spaceBody: 'min-h-0 items-center justify-center p-8 text-center',
   spaceIcon: 'h-[58px] w-[58px] rounded-[10px] bg-dashboard-icon text-dashboard-primary',

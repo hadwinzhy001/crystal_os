@@ -387,7 +387,7 @@ function NotificationsTab() {
       </SimpleGrid>
 
       <Group className={styles.footer}>
-        <Button variant="subtle" onClick={navigateBack}>{t('common.backToApp')}</Button>
+        <Button className="hover:!bg-transparent" variant="subtle" onClick={navigateBack}>{t('common.backToApp')}</Button>
         <Button variant="subtle" color="red" onClick={() => notifications.cleanQueue()}>{t('common.clearQueue')}</Button>
       </Group>
     </Stack>
