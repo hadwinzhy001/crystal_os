@@ -1,13 +1,13 @@
 services:
   backend-base:
     profiles: ["build-base"]
-    image: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.134.0}
+    image: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.135.0}
     build:
       context: ..
       dockerfile: Crystal_OS/backend/build/Dockerfile.base
       args:
         CODEX_BUILD_PROXY_URL: ${CODEX_BUILD_PROXY_URL:-}
-        CODEX_CLI_VERSION: ${CODEX_CLI_VERSION:-0.134.0}
+        CODEX_CLI_VERSION: ${CODEX_CLI_VERSION:-0.135.0}
       extra_hosts:
         - "host.docker.internal:host-gateway"
 
@@ -35,7 +35,7 @@ services:
       context: ./backend
       dockerfile: build/Dockerfile
       args:
-        BACKEND_BASE_IMAGE: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.134.0}
+        BACKEND_BASE_IMAGE: crystal-os-codex-base:${BACKEND_BASE_TAG:-codex-0.135.0}
       extra_hosts:
         - "host.docker.internal:host-gateway"
     container_name: crystal_os_backend
