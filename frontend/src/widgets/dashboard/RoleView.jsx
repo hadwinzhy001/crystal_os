@@ -27,7 +27,7 @@ export default function RoleView() {
           </Stack>
         </Group>
 
-        <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing={14}>
+        <SimpleGrid minColWidth="260px" spacing={14}>
           {coreRoleCards.map((role) => (
             <AppCard
               key={role.id}

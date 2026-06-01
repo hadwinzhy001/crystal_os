@@ -302,6 +302,7 @@ function DatabaseTab() {
           <Select
             className={styles.tableSelect}
             data={tableOptions}
+            loading={loading}
             value={selectedTable}
             onChange={(value) => setSelectedTable(value || '')}
             searchable
@@ -345,6 +346,7 @@ function DatabaseTab() {
 
         <Textarea
           classNames={{ input: styles.sqlInput }}
+          loading={loading}
           value={sql}
           autosize
           minRows={5}
@@ -368,7 +370,7 @@ function NotificationsTab() {
 
   return (
     <Stack gap={24}>
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing={14}>
+      <SimpleGrid minColWidth="220px" spacing={14}>
         {notificationCases.map((item) => (
           <Paper className={styles.caseCard} key={item.label}>
             <Stack gap={10}>
@@ -526,42 +528,48 @@ function OCRTab() {
           </Group>
         </Group>
 
-        <SimpleGrid cols={{ base: 1, md: 3 }} spacing={12}>
+        <SimpleGrid minColWidth="220px" spacing={12}>
           <Select
             label={t('test.ocr.provider')}
             data={OCR_PROVIDER_OPTIONS}
+            loading={loading}
             value={provider}
             onChange={(value) => setProvider(value || 'paddleocr')}
           />
           <TextInput
             label={t('test.ocr.defaultProvider')}
+            loading={loading}
             value={capabilities?.default_provider || '-'}
             readOnly
           />
           <TextInput
             label={t('test.ocr.platformStatus')}
+            loading={loading}
             value={capabilities?.running ? 'running' : 'idle'}
             readOnly
           />
         </SimpleGrid>
 
         {provider === 'paddleocr' ? (
-          <SimpleGrid cols={{ base: 1, md: 3 }} spacing={12} mt={12}>
+          <SimpleGrid minColWidth="220px" spacing={12} mt={12}>
             <Select
               label={t('test.ocr.detectionModel')}
               data={PADDLEOCR_DET_MODEL_OPTIONS}
+              loading={loading}
               value={textDetectionModel}
               onChange={(value) => setTextDetectionModel(value || 'PP-OCRv5_mobile_det')}
             />
             <Select
               label={t('test.ocr.recognitionModel')}
               data={PADDLEOCR_REC_MODEL_OPTIONS}
+              loading={loading}
               value={textRecognitionModel}
               onChange={(value) => setTextRecognitionModel(value || 'PP-OCRv5_mobile_rec')}
             />
             <Select
               label={t('test.ocr.detectionSize')}
               data={PADDLEOCR_DET_SIZE_OPTIONS}
+              loading={loading}
               value={textDetLimitSideLen}
               onChange={(value) => setTextDetLimitSideLen(value || '1280')}
             />
@@ -577,7 +585,7 @@ function OCRTab() {
         </Paper>
       </Paper>
 
-      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={16}>
+      <SimpleGrid minColWidth="340px" spacing={16}>
         <Paper className={styles.dbPanel}>
           <Stack gap={12}>
             <Text className={styles.panelTitle}>{t('test.ocr.input')}</Text>
@@ -585,6 +593,7 @@ function OCRTab() {
               accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff"
               clearable
               label={t('test.ocr.image')}
+              loading={loading}
               placeholder={t('test.ocr.imagePlaceholder')}
               value={file}
               onChange={setFile}
@@ -616,6 +625,7 @@ function OCRTab() {
             </Stack>
             <Textarea
               classNames={{ input: styles.ocrOutput }}
+              loading={loading}
               value={result?.text || ''}
               minRows={14}
               autosize
@@ -625,6 +635,7 @@ function OCRTab() {
             <Textarea
               classNames={{ input: styles.ocrRawOutput }}
               label={t('test.ocr.rawOutput')}
+              loading={loading}
               value={rawResultJson}
               minRows={10}
               autosize
@@ -894,14 +905,16 @@ function HarnessTab() {
           </Group>
         </Group>
 
-        <SimpleGrid cols={{ base: 1, md: 2, xl: 4 }} spacing={12}>
+        <SimpleGrid minColWidth="220px" spacing={12}>
           <TextInput
             label="Space ID"
+            loading={responding}
             value={spaceId}
             onChange={(event) => selectSpace(event.currentTarget.value)}
           />
           <TextInput
             label="Agent ID"
+            loading={responding}
             value={agentId}
             onChange={(event) => {
               setAgentId(event.currentTarget.value || DEFAULT_HARNESS_AGENT_ID)
@@ -911,6 +924,7 @@ function HarnessTab() {
           <Select
             label="Session"
             data={sessionOptions}
+            loading={responding}
             value={activeSessionId}
             onChange={(value) => selectSession(value || '')}
             placeholder="New workbench session will create one"
@@ -919,6 +933,7 @@ function HarnessTab() {
           <Select
             label="Approval"
             data={[{ value: 'deny_all', label: 'deny_all' }, { value: 'auto_review', label: 'auto_review' }]}
+            loading={responding}
             value={approvalMode}
             onChange={(value) => setApprovalMode(value || DEFAULT_HARNESS_APPROVAL_MODE)}
           />
@@ -928,6 +943,7 @@ function HarnessTab() {
             value={skillNames}
             onChange={setSkillNames}
             clearable
+            withPillsReorder
           />
         </SimpleGrid>
 
@@ -994,7 +1010,7 @@ export default function TestPage() {
           <ThemeToggle />
         </Group>
 
-        <Tabs defaultValue="notifications" classNames={{ tab: styles.tab, panel: styles.tabPanel }}>
+        <Tabs defaultValue="notifications" keepMounted classNames={{ tab: styles.tab, panel: styles.tabPanel }}>
           <Tabs.List>
             <Tabs.Tab value="notifications">{t('test.tabs.notifications')}</Tabs.Tab>
             <Tabs.Tab value="database">{t('test.tabs.database')}</Tabs.Tab>

@@ -339,6 +339,7 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
             input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
             wrapper: 'h-full',
           }}
+          loading={submitting}
           placeholder={t('sources.addModal.urlPlaceholder')}
           value={urlValue}
           onChange={(event) => setUrlValue(event.currentTarget.value)}
@@ -352,6 +353,7 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
           input: 'h-full rounded-[8px] border border-[#dbe4f2] text-[14px]',
           wrapper: 'h-full',
         }}
+        loading={submitting}
         placeholder={t('sources.addModal.textPlaceholder')}
         value={textValue}
         onChange={(event) => setTextValue(event.currentTarget.value)}
@@ -382,6 +384,7 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
         <Tabs
           value={activeMode}
           onChange={(value) => setActiveMode(value || 'file')}
+          keepMounted
           classNames={{
             list: 'grid grid-cols-3 rounded-[8px] bg-white before:hidden max-[640px]:grid-cols-1',
             tab: 'relative -ml-px min-h-[86px] rounded-none border border-[#e2e8f3] bg-white px-4 text-left text-[#34435c] transition first:ml-0 first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-[#f8fbff] data-[active=true]:z-10 data-[active=true]:border-[#2f73ff] data-[active=true]:bg-[#f6f9ff] data-[active=true]:text-[#1167ff] max-[640px]:-mt-px max-[640px]:ml-0 max-[640px]:first:mt-0 max-[640px]:first:rounded-l-[8px] max-[640px]:first:rounded-r-[8px] max-[640px]:last:rounded-l-[8px]',
@@ -410,11 +413,15 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
               )
             })}
           </Tabs.List>
-        </Tabs>
 
-        <Box className={activeMode === 'file' && filePreviews.length ? 'h-[260px]' : 'h-[216px]'}>
-          {modeContent[activeMode]}
-        </Box>
+          <Box className={activeMode === 'file' && filePreviews.length ? 'h-[260px]' : 'h-[216px]'}>
+            {INPUT_MODES.map((mode) => (
+              <Tabs.Panel className="h-full" key={mode} value={mode}>
+                {modeContent[mode]}
+              </Tabs.Panel>
+            ))}
+          </Box>
+        </Tabs>
 
         <Stack gap={8}>
           <Text className="text-[15px] font-normal text-[#1f2d44]">{t('sources.addModal.spaceLabel')}</Text>
@@ -423,6 +430,7 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
               className="w-1/2 min-w-[240px] max-[640px]:w-full"
               classNames={{ input: 'h-12 rounded-[8px] border border-[#dbe4f2] bg-white text-[15px] text-[#26344d]' }}
               data={spaceOptions}
+              loading={submitting}
               nothingFoundMessage={t('common.noResults')}
               rightSection={<IconChevronDown size={17} stroke={1.9} />}
               searchable
@@ -439,6 +447,7 @@ export function AddInputModal({ onClose, onSubmitFile, opened, spaces }) {
             minRows={4}
             maxLength={200}
             classNames={{ input: 'rounded-[8px] border border-[#dbe4f2] pr-14 text-[14px] text-[#26344d] placeholder:text-[#9aa6bb]' }}
+            loading={submitting}
             placeholder={t('sources.addModal.requirementPlaceholder')}
             value={analysisRequirement}
             onChange={(event) => setAnalysisRequirement(event.currentTarget.value)}
@@ -649,6 +658,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                 input: sourceControlInput,
               }}
               leftSection={<IconSearch size={17} stroke={2} />}
+              loading={loading}
               placeholder={t('sources.searchPlaceholder')}
               value={query}
               onChange={(event) => {
@@ -656,9 +666,9 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
                 setPage(1)
               }}
             />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.status} value={statusFilter} onChange={(value) => { setStatusFilter(value || 'all'); setPage(1) }} />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.category} value={categoryFilter} onChange={(value) => { setCategoryFilter(value || 'all'); setPage(1) }} />
-            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.space} nothingFoundMessage={t('common.noResults')} searchable value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.status} loading={loading} value={statusFilter} onChange={(value) => { setStatusFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.category} loading={loading} value={categoryFilter} onChange={(value) => { setCategoryFilter(value || 'all'); setPage(1) }} />
+            <Select className="w-[150px] max-[640px]:w-full" classNames={{ input: sourceControlInput }} data={selectData.space} loading={loading} nothingFoundMessage={t('common.noResults')} searchable value={spaceFilter} onChange={(value) => { setSpaceFilter(value || 'all'); setPage(1) }} />
             <Tooltip label={t('common.refresh')}>
               <ActionIcon className="h-10 w-10 rounded-[7px] border border-dashboard-border bg-dashboard-control text-dashboard-textSoft shadow-[0_8px_20px_rgba(30,44,80,0.04)]" variant="subtle" loading={loading} onClick={loadSources}>
                 <IconRefresh size={17} stroke={2} />

@@ -65,7 +65,7 @@ export default function CoreView() {
           </Stack>
         </Group>
 
-        <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing={14}>
+        <SimpleGrid minColWidth="260px" spacing={14}>
           {coreTaskCards.map((task) => <CoreTaskCard task={task} key={task.id} />)}
         </SimpleGrid>
       </Stack>
