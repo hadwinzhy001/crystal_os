@@ -1,6 +1,7 @@
 import { Children, isValidElement, useState } from 'react'
 import { ActionIcon, Modal } from '@mantine/core'
 import { IconArrowsMaximize, IconCheck, IconCopy, IconExternalLink } from '@tabler/icons-react'
+import { DataTable } from 'mantine-datatable'
 import ReactMarkdown from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
@@ -29,6 +30,66 @@ function textFromChildren(children) {
 
 function stripWhitespaceChildren(children) {
   return Children.toArray(children).filter((child) => typeof child !== 'string' || child.trim())
+}
+
+function markdownNodeName(node) {
+  if (!isValidElement(node)) return ''
+  if (typeof node.type === 'string') return node.type
+  return node.type?.name || ''
+}
+
+function collectMarkdownTableRows(children) {
+  const rows = []
+
+  function walk(node) {
+    if (!isValidElement(node)) return
+    if (markdownNodeName(node) === 'tr') {
+      const cells = []
+      Children.toArray(node.props.children).forEach((child) => {
+        const name = markdownNodeName(child)
+        if (name === 'th' || name === 'td') {
+          cells.push({
+            content: child.props.children,
+            text: textFromChildren(child.props.children),
+          })
+        }
+      })
+      if (cells.length) rows.push(cells)
+      return
+    }
+
+    Children.toArray(node.props.children).forEach(walk)
+  }
+
+  Children.toArray(children).forEach(walk)
+  return rows
+}
+
+function MarkdownDataTable({ children }) {
+  const rows = collectMarkdownTableRows(children)
+  if (!rows.length) return null
+
+  const [header, ...bodyRows] = rows
+  const columnCount = Math.max(...rows.map((row) => row.length))
+  const columns = Array.from({ length: columnCount }, (_, index) => ({
+    accessor: `column_${index}`,
+    title: header?.[index]?.content || `Column ${index + 1}`,
+    render: (record) => record.cells[index]?.content || '',
+  }))
+  const records = bodyRows.map((row, rowIndex) => ({ id: rowIndex, cells: row }))
+
+  return (
+    <DataTable
+      idAccessor="id"
+      className="rounded-lg border-[1.5px] border-slate-200 bg-white text-slate-950"
+      columns={columns}
+      highlightOnHover
+      noRecordsText=""
+      records={records}
+      withColumnBorders
+      withTableBorder
+    />
+  )
 }
 
 function ImageBlock({ alt, src }) {
@@ -192,23 +253,7 @@ const components = {
     return <CodeBlock {...props}>{children}</CodeBlock>
   },
   table({ children }) {
-    return (
-      <div className="ui-scrollbar overflow-x-auto rounded-lg border-[1.5px] border-slate-200 bg-white text-slate-950">
-        <table className="min-w-full border-collapse text-left text-sm text-slate-950">{children}</table>
-      </div>
-    )
-  },
-  tbody({ children }) {
-    return <tbody className="divide-y-[1.5px] divide-slate-100">{children}</tbody>
-  },
-  td({ children }) {
-    return <td className="border-r-[1.5px] border-slate-100 px-3 py-2 align-top last:border-r-0">{children}</td>
-  },
-  th({ children }) {
-    return <th className="border-r-[1.5px] border-slate-200 bg-slate-50 px-3 py-2 font-semibold text-slate-950 last:border-r-0">{children}</th>
-  },
-  thead({ children }) {
-    return <thead className="border-b-[1.5px] border-slate-200">{children}</thead>
+    return <MarkdownDataTable>{children}</MarkdownDataTable>
   },
   ul({ children }) {
     return <ul className="my-0 list-disc space-y-1 pl-5">{children}</ul>

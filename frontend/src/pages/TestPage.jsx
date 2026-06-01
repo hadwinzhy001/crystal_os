@@ -10,7 +10,6 @@ import {
   SimpleGrid,
   Stack,
   Tabs,
-  Table,
   Text,
   TextInput,
   Textarea,
@@ -18,6 +17,7 @@ import {
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconAlertTriangle, IconCheck, IconDatabase, IconInfoCircle, IconLoader2, IconPhotoScan, IconRefresh, IconSend, IconX } from '@tabler/icons-react'
+import { DataTable } from 'mantine-datatable'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../entities/harness/useHarnessWorkbench'
@@ -199,28 +199,25 @@ function ResultTable({ columns = [], rows = [] }) {
     return <Text className={styles.emptyState}>{t('test.database.noColumns')}</Text>
   }
 
+  const records = rows.map((row, rowIndex) => ({ id: rowIndex, values: row }))
+
   return (
     <ScrollArea className={styles.tableScroll} type="auto" offsetScrollbars scrollbarSize={8}>
-      <Table className={styles.dataTable} striped highlightOnHover withTableBorder withColumnBorders>
-        <Table.Thead>
-          <Table.Tr>
-            {columns.map((column) => <Table.Th key={column}>{column}</Table.Th>)}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.length ? rows.map((row, rowIndex) => (
-            <Table.Tr key={rowIndex}>
-              {columns.map((column) => (
-                <Table.Td key={column}><ValueCell value={row[column]} /></Table.Td>
-              ))}
-            </Table.Tr>
-          )) : (
-            <Table.Tr>
-              <Table.Td colSpan={columns.length}>{t('common.noRows')}</Table.Td>
-            </Table.Tr>
-          )}
-        </Table.Tbody>
-      </Table>
+      <DataTable
+        idAccessor="id"
+        className={styles.dataTable}
+        columns={columns.map((column, index) => ({
+          accessor: `column_${index}`,
+          title: column,
+          render: ({ values }) => <ValueCell value={values[column]} />,
+        }))}
+        highlightOnHover
+        noRecordsText={t('common.noRows')}
+        records={records}
+        striped
+        withColumnBorders
+        withTableBorder
+      />
     </ScrollArea>
   )
 }

@@ -8,7 +8,6 @@ import {
   Modal,
   Select,
   Stack,
-  Table,
   Tabs,
   Text,
   TextInput,
@@ -32,20 +31,11 @@ import {
   IconX,
   IconUpload,
 } from '@tabler/icons-react'
+import { DataTable } from 'mantine-datatable'
 import { useTranslation } from 'react-i18next'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import { createSpaceSelectOptions } from '../../entities/space/spaceSelectOptions'
-import {
-  AppDataTable,
-  AppDataTableActions,
-  AppDataTableCell,
-  AppDataTableHeaderCell,
-  AppDataTableHeaderRow,
-  AppDataTablePagination,
-  AppDataTableRow,
-  AppDataTableShell,
-} from '../../shared/ui/AppDataTable'
-import { dashboardText } from '../../shared/ui/uiTokens'
+import { AppDataTableActions } from '../../shared/ui/AppDataTable'
 import { workspaceStyles as styles } from './workspaceStyles'
 
 const PAGE_SIZE_OPTIONS = ['15', '20', '30']
@@ -537,21 +527,7 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSizeValue))
   const boundedPage = Math.min(page, totalPages)
   const visibleRows = filteredRows.slice((boundedPage - 1) * pageSizeValue, boundedPage * pageSizeValue)
-  const visibleIds = visibleRows.map((source) => source.id)
-  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id))
-
-  function toggleSource(id) {
-    setSelectedIds((current) => (
-      current.includes(id) ? current.filter((sourceId) => sourceId !== id) : [...current, id]
-    ))
-  }
-
-  function toggleVisibleSources() {
-    setSelectedIds((current) => {
-      if (allVisibleSelected) return current.filter((id) => !visibleIds.includes(id))
-      return Array.from(new Set([...current, ...visibleIds]))
-    })
-  }
+  const selectedRecords = rows.filter((source) => selectedIds.includes(source.id))
 
   function requestDeleteSource(source) {
     setDeleteRequest({
@@ -692,106 +668,104 @@ export default function SourcesView({ onDeleteSource, onDeleteSources, onDownloa
           )}
         </Group>
 
-        <AppDataTableShell className="max-h-full min-h-0 min-w-0 max-w-full self-start overflow-x-hidden overflow-y-auto">
-          <AppDataTable className="!min-w-0 table-fixed">
-            <Table.Thead>
-              <AppDataTableHeaderRow>
-                <AppDataTableHeaderCell className="w-[52px] px-4 whitespace-nowrap">
-                  <Checkbox size="xs" checked={allVisibleSelected} onChange={toggleVisibleSources} aria-label={t('sources.selectAll')} />
-                </AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[33%]">{t('sources.table.name')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[12%] whitespace-nowrap">{t('sources.table.category')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[14%] whitespace-nowrap">{t('sources.table.space')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[10%] whitespace-nowrap">{t('sources.table.status')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[13%] whitespace-nowrap">{t('sources.table.uploaded')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[9%] whitespace-nowrap">{t('sources.table.size')}</AppDataTableHeaderCell>
-                <AppDataTableHeaderCell className="w-[9%] whitespace-nowrap px-2">{t('sources.table.actions')}</AppDataTableHeaderCell>
-              </AppDataTableHeaderRow>
-            </Table.Thead>
-            <Table.Tbody>
-              {visibleRows.length ? visibleRows.map((source) => {
-                const selected = selectedIds.includes(source.id)
-                const rowActions = [
-                  {
-                    icon: <IconDownload size={15} stroke={1.9} />,
-                    key: 'download',
-                    label: t('sources.actions.download'),
-                    menuIcon: <IconDownload size={14} />,
-                    onClick: () => handleDownloadSingle(source),
-                  },
-                  {
-                    className: 'text-[#d94848]',
-                    color: 'red',
-                    icon: <IconTrash size={15} stroke={1.9} />,
-                    key: 'delete',
-                    label: t('sources.actions.delete'),
-                    menuIcon: <IconTrash size={14} />,
-                    onClick: () => requestDeleteSource(source),
-                  },
-                ]
-
-                return (
-                  <AppDataTableRow key={source.id} selected={selected}>
-                    <AppDataTableCell className="px-4">
-                      <Checkbox size="xs" checked={selected} onChange={() => toggleSource(source.id)} aria-label={source.filename} />
-                    </AppDataTableCell>
-                    <AppDataTableCell className="min-w-0">
-                      <Group className="min-w-0" gap={9} wrap="nowrap">
-                        <SourceIcon source={source} />
-                        {getSourceType(source) === 'link' ? (
-                          <Tooltip label={source.filename} openDelay={250} multiline>
-                            <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
-                          </Tooltip>
-                        ) : (
-                          <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
-                        )}
-                      </Group>
-                    </AppDataTableCell>
-                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.category}</AppDataTableCell>
-                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.space}</AppDataTableCell>
-                    <AppDataTableCell>
-                      <Group gap={7} wrap="nowrap">
-                        <Box className={`h-1.5 w-1.5 rounded-full ${sourceStatusDot(source.status)}`} />
-                        <Text className={`text-[12px] font-normal ${sourceStatusColor(source.status)}`}>
-                          {t(`sources.status.${source.status}`)}
-                        </Text>
-                      </Group>
-                    </AppDataTableCell>
-                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{source.uploaded_at}</AppDataTableCell>
-                    <AppDataTableCell className="text-dashboard-textSoft" nowrap>{formatSize(source.size)}</AppDataTableCell>
-                    <AppDataTableCell>
-                      <AppDataTableActions
-                        actions={rowActions}
-                        inlineActions={[]}
-                        menuLabel={t('sources.actions.more')}
-                        menuTrigger={<IconDots size={17} stroke={2} />}
-                      />
-                    </AppDataTableCell>
-                  </AppDataTableRow>
-                )
-              }) : (
-                <Table.Tr>
-                  <AppDataTableCell align="center" className="py-10" colSpan={8}>
-                    <Text className={dashboardText.sectionDescription}>{loading ? t('sources.loading') : t('sources.empty')}</Text>
-                  </AppDataTableCell>
-                </Table.Tr>
-              )}
-            </Table.Tbody>
-          </AppDataTable>
-        </AppDataTableShell>
-
-        <AppDataTablePagination
-          label={t('sources.pageSizeLabel')}
+        <DataTable
+          idAccessor="id"
+          className="ui-glass min-h-0 min-w-0 rounded-[8px] border border-dashboard-border bg-dashboard-card shadow-dashboard"
+          classNames={{
+            header: 'bg-dashboard-card',
+            pagination: 'border-t border-dashboard-border bg-transparent',
+            table: 'text-[13px] text-dashboard-textSoft',
+          }}
+          columns={[
+            {
+              accessor: 'filename',
+              title: t('sources.table.name'),
+              width: '33%',
+              render: (source) => (
+                <Group className="min-w-0" gap={9} wrap="nowrap">
+                  <SourceIcon source={source} />
+                  {getSourceType(source) === 'link' ? (
+                    <Tooltip label={source.filename} openDelay={250} multiline>
+                      <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
+                    </Tooltip>
+                  ) : (
+                    <Text className="min-w-0 truncate text-[13px] font-normal text-dashboard-text">{source.filename}</Text>
+                  )}
+                </Group>
+              ),
+            },
+            { accessor: 'category', title: t('sources.table.category'), width: '12%', noWrap: true },
+            { accessor: 'space', title: t('sources.table.space'), width: '14%', noWrap: true },
+            {
+              accessor: 'status',
+              title: t('sources.table.status'),
+              width: '10%',
+              render: (source) => (
+                <Group gap={7} wrap="nowrap">
+                  <Box className={`h-1.5 w-1.5 rounded-full ${sourceStatusDot(source.status)}`} />
+                  <Text className={`text-[12px] font-normal ${sourceStatusColor(source.status)}`}>
+                    {t(`sources.status.${source.status}`)}
+                  </Text>
+                </Group>
+              ),
+            },
+            { accessor: 'uploaded_at', title: t('sources.table.uploaded'), width: '13%', noWrap: true },
+            {
+              accessor: 'size',
+              title: t('sources.table.size'),
+              width: '9%',
+              noWrap: true,
+              render: (source) => formatSize(source.size),
+            },
+            {
+              accessor: 'actions',
+              title: t('sources.table.actions'),
+              width: '9%',
+              render: (source) => (
+                <AppDataTableActions
+                  actions={[
+                    {
+                      icon: <IconDownload size={15} stroke={1.9} />,
+                      key: 'download',
+                      label: t('sources.actions.download'),
+                      menuIcon: <IconDownload size={14} />,
+                      onClick: () => handleDownloadSingle(source),
+                    },
+                    {
+                      className: 'text-[#d94848]',
+                      color: 'red',
+                      icon: <IconTrash size={15} stroke={1.9} />,
+                      key: 'delete',
+                      label: t('sources.actions.delete'),
+                      menuIcon: <IconTrash size={14} />,
+                      onClick: () => requestDeleteSource(source),
+                    },
+                  ]}
+                  inlineActions={[]}
+                  menuLabel={t('sources.actions.more')}
+                  menuTrigger={<IconDots size={17} stroke={2} />}
+                />
+              ),
+            },
+          ]}
+          fetching={loading}
+          height="100%"
+          highlightOnHover
+          noRecordsText={loading ? t('sources.loading') : t('sources.empty')}
           page={boundedPage}
-          pageSize={pageSize}
-          pageSizeData={PAGE_SIZE_OPTIONS.map((option) => ({ value: option, label: t('sources.pageSize', { count: option }) }))}
-          totalPages={totalPages}
-          totalText={<Text className="text-[13px] font-normal text-dashboard-muted">{t('sources.total', { count: filteredRows.length })}</Text>}
+          paginationText={({ totalRecords }) => t('sources.total', { count: totalRecords })}
+          records={visibleRows}
+          recordsPerPage={pageSizeValue}
+          recordsPerPageLabel={t('sources.pageSizeLabel')}
+          recordsPerPageOptions={PAGE_SIZE_OPTIONS.map(Number)}
+          selectedRecords={selectedRecords}
+          totalRecords={filteredRows.length}
           onPageChange={setPage}
-          onPageSizeChange={(value) => {
-            setPageSize(value || '15')
+          onRecordsPerPageChange={(value) => {
+            setPageSize(String(value || 15))
             setPage(1)
           }}
+          onSelectedRecordsChange={(records) => setSelectedIds(records.map((source) => source.id))}
         />
       </Box>
     </Box>
