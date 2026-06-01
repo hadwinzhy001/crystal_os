@@ -18,7 +18,7 @@ export default function SpaceEmptyView({ space, onBack }) {
             leftSection={<IconChevronLeft size={16} stroke={1.8} />}
             onClick={onBack}
           >
-            {t('common.home')}
+            {t('common.goBack')}
           </Button>
         )}
         rightSection={<Text className={styles.spaceStatus}>{space.status}</Text>}

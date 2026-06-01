@@ -23,7 +23,7 @@ function WorkspaceFallback() {
   )
 }
 
-export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, token = '', onBackHome, onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onUploadSource }) {
+export default function Workspace({ activeView = 'home', loading = false, spaces = [], selectedSpace = null, token = '', onDeleteSource, onDeleteSources, onDownloadSource, onDownloadSources, onListSources, onNavigateBack, onUploadSource }) {
   if (activeView === 'workbench') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
@@ -36,7 +36,6 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
     return (
       <Suspense fallback={<WorkspaceFallback />}>
         <SourcesView
-          onBack={onBackHome}
           onDownloadSource={onDownloadSource}
           onDownloadSources={onDownloadSources}
           onDeleteSource={onDeleteSource}
@@ -92,7 +91,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (selectedSpace) {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <SpaceEmptyView space={selectedSpace} onBack={onBackHome} />
+        <SpaceEmptyView space={selectedSpace} onBack={onNavigateBack} />
       </Suspense>
     )
   }

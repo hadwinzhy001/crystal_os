@@ -10,6 +10,7 @@ import bgDarkImage from '../../assets/app-bg-dark.webp'
 import bgLightImage from '../../assets/app-bg-light.webp'
 import { SourceRequestError, deleteSource, getSourceDownloadUrl, listSources, uploadSource } from '../../entities/source/sourcesApi'
 import { SpaceRequestError, createSpace, deleteSpace, listSpaces, renameSpace } from '../../entities/space/spacesApi'
+import useNavigateBack from '../../shared/navigation/useNavigateBack'
 import ProductAppShell from '../../shared/shell/ProductAppShell'
 
 function getDashboardRouteState(pathname) {
@@ -58,6 +59,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigateBack = useNavigateBack()
   const [spaces, setSpaces] = useState([])
   const [spacesLoading, setSpacesLoading] = useState(true)
   const [spacesError, setSpacesError] = useState('')
@@ -323,7 +325,7 @@ export default function DashboardShell({ loading = false, token, onLogout }) {
           spaces={spaces}
           selectedSpace={selectedSpace}
           token={token}
-          onBackHome={() => navigate('/')}
+          onNavigateBack={navigateBack}
           onListSources={handleListSources}
           onDownloadSource={handleDownloadSource}
           onDownloadSources={handleDownloadSources}

@@ -24,6 +24,7 @@ import { DEFAULT_HARNESS_AGENT_ID, DEFAULT_HARNESS_APPROVAL_MODE, DEFAULT_HARNES
 import { buildMessageGroups, ChatMessageGroup, ChatTypingIndicator } from '../widgets/dashboard/WorkbenchView'
 import MarkdownContent from '../shared/ui/MarkdownContent'
 import ThemeToggle from '../shared/ui/ThemeToggle'
+import useNavigateBack from '../shared/navigation/useNavigateBack'
 import { testPageStyles as styles } from './testPageStyles'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
@@ -362,6 +363,7 @@ function DatabaseTab() {
 
 function NotificationsTab() {
   const { t } = useTranslation()
+  const navigateBack = useNavigateBack()
   const notificationCases = getNotificationCases(t)
 
   return (
@@ -383,7 +385,7 @@ function NotificationsTab() {
       </SimpleGrid>
 
       <Group className={styles.footer}>
-        <Button component="a" href="/" variant="subtle">{t('common.backToApp')}</Button>
+        <Button variant="subtle" onClick={navigateBack}>{t('common.backToApp')}</Button>
         <Button variant="subtle" color="red" onClick={() => notifications.cleanQueue()}>{t('common.clearQueue')}</Button>
       </Group>
     </Stack>

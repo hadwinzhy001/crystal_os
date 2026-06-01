@@ -1,13 +1,14 @@
 import { Box, Button, Card, Group, Stack, Text, Title, useComputedColorScheme } from '@mantine/core'
 import { IconAlertTriangle, IconArrowLeft, IconHome, IconRefresh } from '@tabler/icons-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import bgDarkImage from '../assets/app-bg-dark.webp'
 import bgLightImage from '../assets/app-bg-light.webp'
+import useNavigateBack from '../shared/navigation/useNavigateBack'
 
 export default function ErrorPage({ status = '500' }) {
   const colorScheme = useComputedColorScheme('light')
-  const navigate = useNavigate()
+  const navigateBack = useNavigateBack()
   const { t } = useTranslation()
   const bgImage = colorScheme === 'dark' ? bgDarkImage : bgLightImage
   const isBadRequest = status === '400'
@@ -41,7 +42,7 @@ export default function ErrorPage({ status = '500' }) {
                 className="h-11 rounded-[8px] border border-[#dbe4f2] bg-white px-5 text-[14px] font-normal text-[#34435c]"
                 leftSection={<IconArrowLeft size={16} stroke={1.9} />}
                 variant="default"
-                onClick={() => navigate(-1)}
+                onClick={navigateBack}
               >
                 {t('errors.goBack')}
               </Button>
