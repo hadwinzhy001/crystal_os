@@ -26,7 +26,7 @@ Crystal_OS/
   frontend/                React + Vite 前端
   db/init/                 PostgreSQL 初始化入口
   crystal-os-workspace/    Codex/Workbench 挂载 workspace
-  docker-compose.yml       本地完整运行环境
+  docker-compose.yml       默认本地 dev 运行环境
 ```
 
 `backend-base` 镜像的 build context 是仓库上一级目录，并会复制 sibling `codex/sdk/python`。推荐本地目录保持如下结构：
@@ -74,7 +74,7 @@ Codex 认证默认通过 Compose 挂载本机 auth 文件：
 
 如果你的机器路径不同，需要调整 `docker-compose.yml` 里的 backend volume。也可以通过 `OPENAI_API_KEY` 注入，由后端启动时调用 SDK 登录。
 
-## 本地启动
+## 本地启动（默认 Dev Docker）
 
 首次启动先构建 Codex backend base 镜像：
 
@@ -82,11 +82,19 @@ Codex 认证默认通过 Compose 挂载本机 auth 文件：
 docker compose --profile build-base build backend-base
 ```
 
-启动完整环境：
+启动默认开发环境：
 
 ```bash
 docker compose up -d --build
 ```
+
+默认 Compose 使用 dev Docker：
+
+- Frontend 使用 `frontend/Dockerfile` 的 `dev` target 启动 `pnpm dev`，并挂载 `./frontend:/app`。修改前端代码后由 Vite HMR 直接生效。
+- Backend 使用 `backend/build/Dockerfile` 的 `dev` target 启动 `uvicorn --reload`，并挂载 `./backend:/app`。修改 Python 代码后服务自动 reload。
+- Frontend dev server 会把 `/api` 代理到 Compose 内的 `http://backend:8000`。
+- `frontend_node_modules` 使用 Docker volume 保存容器内依赖，避免宿主机 bind mount 覆盖镜像里的 `node_modules`。
+- Dev 和 prod 共用同一个 Dockerfile，Compose 只切换 build target，避免依赖和基础镜像配置漂移。
 
 访问地址：
 
@@ -128,6 +136,13 @@ docker compose exec backend bash
 docker compose exec backend codex --version
 ```
 
+如果修改了前端依赖、后端依赖、Codex 版本或基础系统依赖，需要重建对应镜像：
+
+```bash
+docker compose build backend frontend
+docker compose up -d
+```
+
 重建 Codex base 镜像：
 
 ```bash
@@ -135,7 +150,24 @@ docker compose --profile build-base build backend-base
 docker compose build backend
 ```
 
-前端本地开发：
+## 生产镜像构建
+
+默认 Compose 不再构建 nginx 静态前端镜像。需要验证生产构建时使用 `prod` profile；它会使用同一组 Dockerfile 的 `prod` target：
+
+```bash
+docker compose --profile prod build backend-prod frontend-prod
+```
+
+本地运行生产镜像可指定 prod 服务，端口默认避开 dev 服务：
+
+```bash
+docker compose --profile prod up -d postgres backend-prod frontend-prod
+```
+
+- Production Frontend: http://localhost:8080
+- Production Backend API: http://localhost:8001
+
+也可以继续直接在宿主机跑前端：
 
 ```bash
 cd frontend
