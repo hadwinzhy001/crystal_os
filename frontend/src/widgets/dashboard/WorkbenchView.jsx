@@ -444,7 +444,10 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
     () => assistantLabelForSpace(spaces, spaceId, t('workbench.assistantName'), (name) => t('workbench.spaceAssistantName', { name })),
     [spaceId, spaces, t],
   )
-  const activeSpaceName = useMemo(() => spaceLabelForId(spaces, activeSession?.space_id || spaceId), [activeSession?.space_id, spaceId, spaces])
+  const activeSpaceName = useMemo(
+    () => (activeSession ? spaceLabelForId(spaces, activeSession.space_id) : ''),
+    [activeSession, spaces],
+  )
   const shouldShowTyping = responding && messages[messages.length - 1]?.role === 'user'
 
   useEffect(() => {
