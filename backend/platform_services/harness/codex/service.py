@@ -41,6 +41,7 @@ def _session_response(session, running: bool = False) -> CodexSessionResponse:
         state=_session_state(session, running),
         last_message=session.last_message_content,
         last_message_at=session.last_message_at,
+        first_user_message=session.first_user_message_content,
         last_user_message_at=session.last_user_message_at,
     )
 

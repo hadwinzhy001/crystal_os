@@ -28,6 +28,7 @@ class CodexSessionResponse(BaseModel):
     state: CodexSessionState = "succeeded"
     last_message: str | None = None
     last_message_at: str | None = None
+    first_user_message: str | None = None
     last_user_message_at: str | None = None
 
 

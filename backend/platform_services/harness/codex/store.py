@@ -29,7 +29,8 @@ def serialize_session_row(row) -> dict:
         "last_message_status": row[15] if len(row) > 15 else None,
         "last_message_content": row[16] if len(row) > 16 else None,
         "last_message_at": _isoformat(row[17]) if len(row) > 17 and row[17] else None,
-        "last_user_message_at": _isoformat(row[18]) if len(row) > 18 and row[18] else None,
+        "first_user_message_content": row[18] if len(row) > 18 else None,
+        "last_user_message_at": _isoformat(row[19]) if len(row) > 19 and row[19] else None,
     }
 
 
@@ -76,6 +77,7 @@ def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str |
                        latest.status,
                        latest.content,
                        latest.created_at,
+                       first_user.content,
                        latest_user.created_at
                 FROM workbench_sessions
                 LEFT JOIN LATERAL (
@@ -85,6 +87,14 @@ def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str |
                     ORDER BY created_at DESC
                     LIMIT 1
                 ) latest ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT content
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                      AND role = 'user'
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                ) first_user ON TRUE
                 LEFT JOIN LATERAL (
                     SELECT created_at
                     FROM workbench_messages
@@ -121,7 +131,7 @@ def create_session(
                 INSERT INTO workbench_sessions (owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::text, NULL::timestamptz
                 """,
                 (owner_id, space_id, agent_id, thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title),
             )
@@ -163,6 +173,7 @@ def get_session(owner_id: str, session_id: str) -> dict | None:
                        latest.status,
                        latest.content,
                        latest.created_at,
+                       first_user.content,
                        latest_user.created_at
                 FROM workbench_sessions
                 LEFT JOIN LATERAL (
@@ -172,6 +183,14 @@ def get_session(owner_id: str, session_id: str) -> dict | None:
                     ORDER BY created_at DESC
                     LIMIT 1
                 ) latest ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT content
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                      AND role = 'user'
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                ) first_user ON TRUE
                 LEFT JOIN LATERAL (
                     SELECT created_at
                     FROM workbench_messages
@@ -199,7 +218,7 @@ def touch_session(owner_id: str, session_id: str) -> dict | None:
                 WHERE id = %s
                   AND owner_id = %s
                 RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::text, NULL::timestamptz
                 """,
                 (session_id, owner_id),
             )
@@ -220,7 +239,7 @@ def set_session_thread(owner_id: str, session_id: str, thread_id: str) -> dict |
                 WHERE id = %s
                   AND owner_id = %s
                 RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::text, NULL::timestamptz
                 """,
                 (thread_id, session_id, owner_id),
             )

@@ -43,6 +43,7 @@ class CodexSession:
     last_message_status: str | None = None
     last_message_content: str | None = None
     last_message_at: str | None = None
+    first_user_message_content: str | None = None
     last_user_message_at: str | None = None
 
 
@@ -649,6 +650,7 @@ def _session_from_record(record: dict) -> CodexSession:
         last_message_status=record.get("last_message_status"),
         last_message_content=record.get("last_message_content"),
         last_message_at=record.get("last_message_at"),
+        first_user_message_content=record.get("first_user_message_content"),
         last_user_message_at=record.get("last_user_message_at"),
     )
 

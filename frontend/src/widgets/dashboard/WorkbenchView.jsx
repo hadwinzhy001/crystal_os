@@ -64,14 +64,23 @@ function formatRelativeSessionTime(value) {
   return formatSessionTime(value)
 }
 
+const DEFAULT_SESSION_TITLES = new Set(['New chat', '新聊天'])
+
+function isDefaultSessionTitle(title, fallbackTitle = '') {
+  const value = String(title || '').trim()
+  return !value || value === fallbackTitle || DEFAULT_SESSION_TITLES.has(value)
+}
+
 function isEmptySession(session, defaultTitle = '') {
   const title = String(session?.title || '').trim()
-  return (!title || title === defaultTitle) && !session?.last_message && !session?.last_message_at
+  return isDefaultSessionTitle(title, defaultTitle) && !session?.first_user_message && !session?.last_message && !session?.last_message_at
 }
 
 function sessionTitle(session, fallbackTitle = '') {
   if (!session) return ''
-  return session.title || session.last_message || (isEmptySession(session, fallbackTitle) ? fallbackTitle : session.id?.slice(0, 8)) || ''
+  const title = String(session.title || '').trim()
+  if (!isDefaultSessionTitle(title, fallbackTitle)) return title
+  return session.first_user_message || session.last_message || (isEmptySession(session, fallbackTitle) ? fallbackTitle : session.id?.slice(0, 8)) || ''
 }
 
 function sessionState(session) {
@@ -117,6 +126,7 @@ function WorkbenchSessionModule({
         session.agent_id,
         session.id,
         session.thread_id,
+        session.first_user_message,
       ].filter(Boolean).join(' ').toLowerCase()
       return haystack.includes(needle)
     })
