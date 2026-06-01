@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     run_migrations()
     ensure_default_admin()
     try:
-        # Harness workbench 目前默认使用 Codex adapter，启动时预加载以避免首条消息承担 SDK/app-server 冷启动。
+        # Codex app-server 按用户隔离，启动阶段只保留兼容入口；实际 client 在首个用户请求时懒加载。
         codex_session_manager.preload_client()
     except Exception:
         logger.exception("Harness workbench runtime preload failed; first workbench request will retry initialization.")

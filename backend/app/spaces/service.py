@@ -1,5 +1,11 @@
 from database.connection import get_conn
-from platform_services.workspace import slugify_space_name
+from platform_services.workspace import (
+    default_space_cwd,
+    normalize_codex_approval_mode,
+    normalize_codex_sandbox,
+    normalize_space_cwd,
+    slugify_space_name,
+)
 
 
 def serialize_space(row):
@@ -9,10 +15,14 @@ def serialize_space(row):
         "name": row[1],
         "slug": row[2],
         "description": row[3],
-        "icon": row[4],
-        "status": row[5],
-        "created_at": row[6].isoformat(),
-        "updated_at": row[7].isoformat(),
+        "codex_cwd": row[4],
+        "codex_sandbox": row[5],
+        "codex_approval_mode": row[6],
+        "codex_memory_enabled": bool(row[7]),
+        "icon": row[8],
+        "status": row[9],
+        "created_at": row[10].isoformat(),
+        "updated_at": row[11].isoformat(),
     }
 
 
@@ -44,7 +54,7 @@ def list_user_spaces(owner_id: str):
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, name, slug, description, icon, status, created_at, updated_at
+                SELECT id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
                 FROM spaces
                 WHERE owner_id = %s
                 ORDER BY created_at ASC
@@ -54,18 +64,41 @@ def list_user_spaces(owner_id: str):
             return [serialize_space(row) for row in cur.fetchall()]
 
 
-def create_user_space(owner_id: str, name: str, description: str, icon: str):
+def create_user_space(
+    owner_id: str,
+    name: str,
+    description: str,
+    icon: str,
+    codex_cwd: str | None = None,
+    codex_sandbox: str = "workspace_write",
+    codex_approval_mode: str = "deny_all",
+    codex_memory_enabled: bool = True,
+):
     """创建 Space，并在用户范围内生成唯一 slug。"""
     with get_conn() as conn:
         with conn.cursor() as cur:
             slug = make_unique_space_slug(cur, owner_id, name)
+            sandbox = normalize_codex_sandbox(codex_sandbox)
+            approval_mode = normalize_codex_approval_mode(codex_approval_mode)
             cur.execute(
                 """
-                INSERT INTO spaces (owner_id, name, slug, description, icon)
-                VALUES (%s, %s, %s, %s, %s)
-                RETURNING id, name, slug, description, icon, status, created_at, updated_at
+                INSERT INTO spaces (owner_id, name, slug, description, icon, codex_sandbox, codex_approval_mode, codex_memory_enabled)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
                 """,
-                (owner_id, name, slug, description, icon),
+                (owner_id, name, slug, description, icon, sandbox, approval_mode, codex_memory_enabled),
+            )
+            space_id = str(cur.fetchone()[0])
+            cwd = normalize_space_cwd(owner_id, space_id, codex_cwd or default_space_cwd(owner_id, space_id))
+            cur.execute(
+                """
+                UPDATE spaces
+                SET codex_cwd = %s
+                WHERE id = %s
+                  AND owner_id = %s
+                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
+                """,
+                (cwd, space_id, owner_id),
             )
             row = cur.fetchone()
         conn.commit()
@@ -85,7 +118,7 @@ def update_user_space(owner_id: str, space_id: str, name: str):
                     updated_at = NOW()
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, name, slug, description, icon, status, created_at, updated_at
+                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
                 """,
                 (name, slug, space_id, owner_id),
             )

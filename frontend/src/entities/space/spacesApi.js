@@ -40,11 +40,19 @@ export async function listSpaces(token) {
   return data.spaces
 }
 
-export async function createSpace(token, { name, description = '', icon = 'folder' }) {
+export async function createSpace(token, {
+  name,
+  description = '',
+  icon = 'folder',
+  codex_cwd = '',
+  codex_sandbox = 'workspace_write',
+  codex_approval_mode = 'deny_all',
+  codex_memory_enabled = true,
+}) {
   return requestSpaces('/spaces', {
     token,
     method: 'POST',
-    body: { name, description, icon },
+    body: { name, description, icon, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled },
   })
 }
 

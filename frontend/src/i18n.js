@@ -232,6 +232,11 @@ const resources = {
         signOut: 'Sign out',
         newSpace: 'New Space',
         projectSpaceName: 'Project space name',
+        codexApprovalMode: 'Approval mode',
+        codexCwd: 'Codex cwd',
+        codexCwdPlaceholder: 'Leave blank for an isolated default cwd',
+        codexMemory: 'Enable Codex memory',
+        codexSandbox: 'Sandbox',
         spaceIcon: 'Space icon',
         spaceNameRequired: 'Please enter a Space name',
         spaceCreateFailed: 'Space creation failed',
@@ -493,7 +498,29 @@ const resources = {
       },
       space: {
         aria: '{{name}} space',
+        approvalMode: {
+          auto_review: 'Auto review',
+          deny_all: 'Deny all',
+        },
         emptyDescription: 'This Space has not connected any content modules yet.',
+        info: {
+          approvalMode: 'Approval',
+          codexCwd: 'Codex cwd',
+          id: 'Space ID',
+          memory: 'Memory',
+          sandbox: 'Sandbox',
+          slug: 'Slug',
+          unset: 'Unset',
+        },
+        memory: {
+          disabled: 'Disabled',
+          enabled: 'Enabled',
+        },
+        sandbox: {
+          full_access: 'Full access',
+          read_only: 'Read only',
+          workspace_write: 'Workspace write',
+        },
       },
       spaceIcons: {
         folder: 'Folder',
@@ -827,6 +854,11 @@ const resources = {
         signOut: '退出登录',
         newSpace: '新建空间',
         projectSpaceName: '项目空间名称',
+        codexApprovalMode: '审批模式',
+        codexCwd: 'Codex cwd',
+        codexCwdPlaceholder: '留空则使用隔离的默认 cwd',
+        codexMemory: '启用 Codex memory',
+        codexSandbox: '沙盒',
         spaceIcon: '空间图标',
         spaceNameRequired: '请输入 Space 名称',
         spaceCreateFailed: 'Space 创建失败',
@@ -1087,7 +1119,29 @@ const resources = {
       },
       space: {
         aria: '{{name}} space',
+        approvalMode: {
+          auto_review: '自动审批',
+          deny_all: '全部拒绝',
+        },
         emptyDescription: '这个 Space 还没有接入内容模块。',
+        info: {
+          approvalMode: '审批',
+          codexCwd: 'Codex cwd',
+          id: 'Space ID',
+          memory: 'Memory',
+          sandbox: '沙盒',
+          slug: 'Slug',
+          unset: '未设置',
+        },
+        memory: {
+          disabled: '关闭',
+          enabled: '开启',
+        },
+        sandbox: {
+          full_access: '完全访问',
+          read_only: '只读',
+          workspace_write: '工作区可写',
+        },
       },
       spaceIcons: {
         folder: 'Folder',

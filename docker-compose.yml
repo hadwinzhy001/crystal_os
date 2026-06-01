@@ -60,7 +60,7 @@ services:
     volumes:
       - ./crystal-os-workspace:/workspace
       - ../model:/app/model
-      - /home/zheng/.codex/auth.json:/root/.codex/auth.json:ro
+      - /home/zheng/.codex/auth.json:/workspace/.codex-auth.json:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

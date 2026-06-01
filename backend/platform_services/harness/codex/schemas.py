@@ -19,6 +19,8 @@ class CodexSessionResponse(BaseModel):
     agent_id: str
     thread_id: str | None = None
     workspace_path: str
+    sandbox: str = "workspace_write"
+    approval_mode: str = "deny_all"
     title: str | None = None
     created_at: str
     updated_at: str
@@ -26,6 +28,7 @@ class CodexSessionResponse(BaseModel):
     state: CodexSessionState = "succeeded"
     last_message: str | None = None
     last_message_at: str | None = None
+    last_user_message_at: str | None = None
 
 
 class CodexSessionListResponse(BaseModel):

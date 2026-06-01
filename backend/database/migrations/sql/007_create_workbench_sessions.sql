@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS workbench_sessions (
   agent_id VARCHAR(80) NOT NULL DEFAULT 'codex',
   codex_thread_id TEXT,
   workspace_path TEXT NOT NULL,
+  sandbox VARCHAR(32) NOT NULL DEFAULT 'workspace_write',
+  approval_mode VARCHAR(32) NOT NULL DEFAULT 'deny_all',
+  memory_enabled BOOLEAN NOT NULL DEFAULT TRUE,
   title TEXT,
   status VARCHAR(32) NOT NULL DEFAULT 'active',
   expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '3 months',
@@ -39,6 +42,7 @@ COMMENT ON COLUMN workbench_sessions.space_id IS '会话所属 Space ID；每个
 COMMENT ON COLUMN workbench_sessions.agent_id IS '会话使用的 Agent ID';
 COMMENT ON COLUMN workbench_sessions.codex_thread_id IS '底层 Codex thread ID，用于恢复会话';
 COMMENT ON COLUMN workbench_sessions.workspace_path IS '底层 Codex cwd 路径';
+COMMENT ON COLUMN workbench_sessions.memory_enabled IS '创建会话时捕获的 Codex memory 开关';
 COMMENT ON COLUMN workbench_sessions.title IS '会话标题';
 COMMENT ON COLUMN workbench_sessions.status IS '会话状态';
 COMMENT ON COLUMN workbench_sessions.expires_at IS '会话保留到期时间，默认 3 个月';

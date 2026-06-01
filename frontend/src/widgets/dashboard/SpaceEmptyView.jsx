@@ -6,6 +6,14 @@ import { workspaceStyles as styles } from './workspaceStyles'
 
 export default function SpaceEmptyView({ space, onBack }) {
   const { t } = useTranslation()
+  const infoRows = [
+    [t('space.info.id'), space.id],
+    [t('space.info.slug'), space.slug],
+    [t('space.info.codexCwd'), space.codex_cwd || t('space.info.unset')],
+    [t('space.info.sandbox'), t(`space.sandbox.${space.codex_sandbox || 'workspace_write'}`)],
+    [t('space.info.approvalMode'), t(`space.approvalMode.${space.codex_approval_mode || 'deny_all'}`)],
+    [t('space.info.memory'), t(space.codex_memory_enabled === false ? 'space.memory.disabled' : 'space.memory.enabled')],
+  ]
 
   return (
     <Box component="section" className={styles.spaceWorkspace} aria-label={t('space.aria', { name: space.name })}>
@@ -33,6 +41,14 @@ export default function SpaceEmptyView({ space, onBack }) {
           <Text className={styles.spaceDescription}>
             {space.description || t('space.emptyDescription')}
           </Text>
+          <Box component="dl" className={styles.spaceInfoGrid}>
+            {infoRows.map(([label, value]) => (
+              <Box className={styles.spaceInfoRow} key={label}>
+                <Text component="dt" className={styles.spaceInfoLabel}>{label}</Text>
+                <Text component="dd" className={styles.spaceInfoValue}>{value}</Text>
+              </Box>
+            ))}
+          </Box>
           {/* TODO: 先不要实现 context 映射；后续确认 Space 与 context 的关系后，再在这里加载对应上下文。 */}
           <Button className={styles.spacePrimaryAction} leftSection={<IconPlus size={18} stroke={1.8} />}>
             {t('common.sources')}

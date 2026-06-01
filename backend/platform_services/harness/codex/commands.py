@@ -52,7 +52,7 @@ class CodexCommandDispatcher:
         return command_hit
 
     def _rpc(self, method: str, params: dict[str, Any] | None = None) -> Any:
-        return _to_serializable(self.session_manager.app_server_rpc(method, params))
+        return _to_serializable(self.session_manager.app_server_rpc(self.owner_id, method, params))
 
     def _rpc_or_error(self, method: str, params: dict[str, Any] | None = None) -> Any:
         try:
@@ -91,9 +91,9 @@ class CodexCommandDispatcher:
 
     def _status_payload(self, session_id: str) -> dict[str, Any]:
         session = self.session_manager.get_session(self.owner_id, session_id)
-        account = _to_serializable(self.session_manager.account(refresh_token=False))
+        account = _to_serializable(self.session_manager.account(self.owner_id, refresh_token=False))
         rate_limits = self._rpc("account/rateLimits/read", {})
-        models = _to_serializable(self.session_manager.models(include_hidden=False))
+        models = _to_serializable(self.session_manager.models(self.owner_id, include_hidden=False))
         config = self._rpc("config/read", {})
         thread = self._read_thread_status(session.id)
 
@@ -319,7 +319,7 @@ class CodexCommandDispatcher:
     def _sessions_payload(self, session_id: str) -> dict[str, Any]:
         session = self.session_manager.get_session(self.owner_id, session_id)
         loaded_threads = self._rpc("thread/loaded/list", {})
-        listed_threads = _to_serializable(self.session_manager.list_threads(limit=50, use_state_db_only=True))
+        listed_threads = _to_serializable(self.session_manager.list_threads(self.owner_id, limit=50, use_state_db_only=True))
         return {
             "cwd": session.workspace_path,
             "loaded_thread_ids": loaded_threads.get("data", []) if isinstance(loaded_threads, dict) else [],
@@ -345,7 +345,7 @@ class CodexCommandDispatcher:
 
     def _model_payload(self, session_id: str) -> dict[str, Any]:
         config = self._rpc("config/read", {})
-        models = _to_serializable(self.session_manager.models(include_hidden=False))
+        models = _to_serializable(self.session_manager.models(self.owner_id, include_hidden=False))
         config_values = config.get("config", {}) if isinstance(config, dict) else {}
         configured_model = config_values.get("model") or CODEX_SDK_MODEL
         return {

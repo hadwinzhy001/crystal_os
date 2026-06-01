@@ -26,7 +26,19 @@ def create_space(space: SpaceCreate, current_user: dict = Depends(get_current_us
     if icon not in SPACE_ICONS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unsupported space icon")
 
-    return create_user_space(current_user["id"], name, space.description.strip(), icon)
+    try:
+        return create_user_space(
+            current_user["id"],
+            name,
+            space.description.strip(),
+            icon,
+            codex_cwd=space.codex_cwd,
+            codex_sandbox=space.codex_sandbox,
+            codex_approval_mode=space.codex_approval_mode,
+            codex_memory_enabled=space.codex_memory_enabled,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
 
 
 @router.patch("/{space_id}")

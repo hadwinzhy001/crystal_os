@@ -32,6 +32,8 @@ def _session_response(session, running: bool = False) -> CodexSessionResponse:
         agent_id=session.agent_id,
         thread_id=session.thread_id,
         workspace_path=session.workspace_path,
+        sandbox=session.sandbox,
+        approval_mode=session.approval_mode,
         title=session.title,
         created_at=session.created_at,
         updated_at=session.updated_at,
@@ -39,11 +41,12 @@ def _session_response(session, running: bool = False) -> CodexSessionResponse:
         state=_session_state(session, running),
         last_message=session.last_message_content,
         last_message_at=session.last_message_at,
+        last_user_message_at=session.last_user_message_at,
     )
 
 
 def list_sessions(*, owner_id: str, space_id: str | None = None, agent_id: str | None = None) -> CodexSessionListResponse:
-    client_running, active_session_ids = codex_session_manager.session_status()
+    client_running, active_session_ids = codex_session_manager.session_status(owner_id)
     sessions = codex_session_manager.list_sessions(owner_id=owner_id, space_id=space_id, agent_id=agent_id)
     return CodexSessionListResponse(
         client_running=client_running,

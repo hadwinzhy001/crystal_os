@@ -17,15 +17,19 @@ def serialize_session_row(row) -> dict:
         "agent_id": row[3],
         "thread_id": row[4],
         "workspace_path": row[5],
-        "title": row[6],
-        "status": row[7],
-        "expires_at": _isoformat(row[8]),
-        "created_at": _isoformat(row[9]),
-        "updated_at": _isoformat(row[10]),
-        "last_message_role": row[11] if len(row) > 11 else None,
-        "last_message_status": row[12] if len(row) > 12 else None,
-        "last_message_content": row[13] if len(row) > 13 else None,
-        "last_message_at": _isoformat(row[14]) if len(row) > 14 and row[14] else None,
+        "sandbox": row[6] if len(row) > 6 else "workspace_write",
+        "approval_mode": row[7] if len(row) > 7 else "deny_all",
+        "memory_enabled": bool(row[8]) if len(row) > 8 else True,
+        "title": row[9],
+        "status": row[10],
+        "expires_at": _isoformat(row[11]),
+        "created_at": _isoformat(row[12]),
+        "updated_at": _isoformat(row[13]),
+        "last_message_role": row[14] if len(row) > 14 else None,
+        "last_message_status": row[15] if len(row) > 15 else None,
+        "last_message_content": row[16] if len(row) > 16 else None,
+        "last_message_at": _isoformat(row[17]) if len(row) > 17 and row[17] else None,
+        "last_user_message_at": _isoformat(row[18]) if len(row) > 18 and row[18] else None,
     }
 
 
@@ -60,6 +64,9 @@ def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str |
                        workbench_sessions.agent_id,
                        workbench_sessions.codex_thread_id,
                        workbench_sessions.workspace_path,
+                       workbench_sessions.sandbox,
+                       workbench_sessions.approval_mode,
+                       workbench_sessions.memory_enabled,
                        workbench_sessions.title,
                        workbench_sessions.status,
                        workbench_sessions.expires_at,
@@ -68,7 +75,8 @@ def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str |
                        latest.role,
                        latest.status,
                        latest.content,
-                       latest.created_at
+                       latest.created_at,
+                       latest_user.created_at
                 FROM workbench_sessions
                 LEFT JOIN LATERAL (
                     SELECT role, status, content, created_at
@@ -77,6 +85,14 @@ def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str |
                     ORDER BY created_at DESC
                     LIMIT 1
                 ) latest ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT created_at
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                      AND role = 'user'
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ) latest_user ON TRUE
                 WHERE {' AND '.join(clauses)}
                 ORDER BY workbench_sessions.updated_at DESC
                 """,
@@ -91,6 +107,9 @@ def create_session(
     space_id: str,
     agent_id: str,
     workspace_path: str,
+    sandbox: str,
+    approval_mode: str,
+    memory_enabled: bool,
     title: str | None,
     thread_id: str | None = None,
 ) -> dict:
@@ -99,12 +118,12 @@ def create_session(
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO workbench_sessions (owner_id, space_id, agent_id, codex_thread_id, workspace_path, title)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
+                INSERT INTO workbench_sessions (owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
                 """,
-                (owner_id, space_id, agent_id, thread_id, workspace_path, title),
+                (owner_id, space_id, agent_id, thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title),
             )
             row = cur.fetchone()
         conn.commit()
@@ -132,6 +151,9 @@ def get_session(owner_id: str, session_id: str) -> dict | None:
                        workbench_sessions.agent_id,
                        workbench_sessions.codex_thread_id,
                        workbench_sessions.workspace_path,
+                       workbench_sessions.sandbox,
+                       workbench_sessions.approval_mode,
+                       workbench_sessions.memory_enabled,
                        workbench_sessions.title,
                        workbench_sessions.status,
                        workbench_sessions.expires_at,
@@ -140,7 +162,8 @@ def get_session(owner_id: str, session_id: str) -> dict | None:
                        latest.role,
                        latest.status,
                        latest.content,
-                       latest.created_at
+                       latest.created_at,
+                       latest_user.created_at
                 FROM workbench_sessions
                 LEFT JOIN LATERAL (
                     SELECT role, status, content, created_at
@@ -149,6 +172,14 @@ def get_session(owner_id: str, session_id: str) -> dict | None:
                     ORDER BY created_at DESC
                     LIMIT 1
                 ) latest ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT created_at
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                      AND role = 'user'
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ) latest_user ON TRUE
                 WHERE {' AND '.join(clauses)}
                 """,
                 params,
@@ -167,8 +198,8 @@ def touch_session(owner_id: str, session_id: str) -> dict | None:
                     expires_at = NOW() + INTERVAL '3 months'
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
                 """,
                 (session_id, owner_id),
             )
@@ -188,8 +219,8 @@ def set_session_thread(owner_id: str, session_id: str, thread_id: str) -> dict |
                     expires_at = NOW() + INTERVAL '3 months'
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
-                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, sandbox, approval_mode, memory_enabled, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz
                 """,
                 (thread_id, session_id, owner_id),
             )

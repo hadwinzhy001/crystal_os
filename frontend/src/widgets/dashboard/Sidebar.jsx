@@ -9,7 +9,9 @@ import {
   Modal,
   Paper,
   ScrollArea,
+  Select,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -266,6 +268,10 @@ function SpaceSection({ items, onDelete, onRename, onSelect }) {
 function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [codexCwd, setCodexCwd] = useState('')
+  const [codexSandbox, setCodexSandbox] = useState('workspace_write')
+  const [codexApprovalMode, setCodexApprovalMode] = useState('deny_all')
+  const [codexMemoryEnabled, setCodexMemoryEnabled] = useState(true)
   const [selectedIcon, setSelectedIcon] = useState(spaceIconOptions[0].value)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -283,9 +289,21 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
     setError('')
 
     try {
-      await onCreateSpace({ name: trimmedName, description, icon: selectedIcon })
+      await onCreateSpace({
+        name: trimmedName,
+        description,
+        icon: selectedIcon,
+        codex_cwd: codexCwd.trim(),
+        codex_sandbox: codexSandbox,
+        codex_approval_mode: codexApprovalMode,
+        codex_memory_enabled: codexMemoryEnabled,
+      })
       setName('')
       setDescription('')
+      setCodexCwd('')
+      setCodexSandbox('workspace_write')
+      setCodexApprovalMode('deny_all')
+      setCodexMemoryEnabled(true)
       setSelectedIcon(spaceIconOptions[0].value)
       onClose()
     } catch {
@@ -333,6 +351,44 @@ function SpaceCreateModal({ opened, onClose, onCreateSpace }) {
           disabled={submitting}
           minRows={3}
           onChange={(event) => setDescription(event.currentTarget.value)}
+        />
+        <TextInput
+          label={t('sidebar.codexCwd')}
+          placeholder={t('sidebar.codexCwdPlaceholder')}
+          value={codexCwd}
+          disabled={submitting}
+          onChange={(event) => setCodexCwd(event.currentTarget.value)}
+        />
+        <Group grow align="flex-start">
+          <Select
+            label={t('sidebar.codexSandbox')}
+            data={[
+              { value: 'workspace_write', label: t('space.sandbox.workspace_write') },
+              { value: 'read_only', label: t('space.sandbox.read_only') },
+              { value: 'full_access', label: t('space.sandbox.full_access') },
+            ]}
+            value={codexSandbox}
+            disabled={submitting}
+            allowDeselect={false}
+            onChange={(value) => setCodexSandbox(value || 'workspace_write')}
+          />
+          <Select
+            label={t('sidebar.codexApprovalMode')}
+            data={[
+              { value: 'deny_all', label: t('space.approvalMode.deny_all') },
+              { value: 'auto_review', label: t('space.approvalMode.auto_review') },
+            ]}
+            value={codexApprovalMode}
+            disabled={submitting}
+            allowDeselect={false}
+            onChange={(value) => setCodexApprovalMode(value || 'deny_all')}
+          />
+        </Group>
+        <Switch
+          checked={codexMemoryEnabled}
+          disabled={submitting}
+          label={t('sidebar.codexMemory')}
+          onChange={(event) => setCodexMemoryEnabled(event.currentTarget.checked)}
         />
         <Group className={styles.formActions}>
           <Button type="submit" loading={submitting}>{t('common.create')}</Button>

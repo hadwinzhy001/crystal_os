@@ -34,7 +34,7 @@ def run_chat(
     # Chat 层只负责把用户请求翻译成 SDK inputs；session/thread 细节留给 manager。
     session = session_manager.get_session(owner_id, session_id)
     session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
-    inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
+    inputs = _build_inputs(session_manager, owner_id, session.space_id, message, skill_names)
     recovery_inputs = _build_recovery_inputs(session_manager, session, owner_id, skill_names)
     run_result = session_manager.run_thread(
         owner_id=owner_id,
@@ -73,7 +73,7 @@ def stream_chat(
     """向指定 Harness session 发送一轮消息，并以 SSE 形式流式输出 SDK notifications。"""
     session = session_manager.get_session(owner_id, session_id)
     session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
-    inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
+    inputs = _build_inputs(session_manager, owner_id, session.space_id, message, skill_names)
     recovery_inputs = _build_recovery_inputs(session_manager, session, owner_id, skill_names)
     return _stream_chat_events(
         session_manager,
@@ -182,13 +182,14 @@ def _iter_with_heartbeat(events, *, interval_seconds: int = 15):
 
 def _build_inputs(
     session_manager,
+    owner_id: str,
     space_id: str,
     message: str,
     skill_names: list[str],
 ):
     inputs = []
     for raw_name in skill_names:
-        skill = session_manager.resolve_skill(space_id, raw_name)
+        skill = session_manager.resolve_skill(owner_id, space_id, raw_name)
         inputs.append(SkillInput(name=skill.name, path=str(skill.path)))
 
     inputs.append(TextInput(text=message.strip()))
@@ -198,7 +199,7 @@ def _build_inputs(
 def _build_recovery_inputs(session_manager, session, owner_id: str, skill_names: list[str]) -> list[Any]:
     inputs = []
     for raw_name in skill_names:
-        skill = session_manager.resolve_skill(session.space_id, raw_name)
+        skill = session_manager.resolve_skill(owner_id, session.space_id, raw_name)
         inputs.append(SkillInput(name=skill.name, path=str(skill.path)))
 
     messages = store.list_messages(owner_id, session.workbench_id)

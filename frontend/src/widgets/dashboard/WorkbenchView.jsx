@@ -156,7 +156,7 @@ function WorkbenchSessionModule({
             const isActive = session.id === activeSessionId
             const state = sessionState(session)
             const spaceLabel = spaceLabelForSession(spaces, session)
-            const timeLabel = formatRelativeSessionTime(session.last_message_at || session.updated_at || session.created_at)
+            const timeLabel = formatRelativeSessionTime(session.last_user_message_at || session.last_message_at || session.updated_at || session.created_at)
             return (
               <Group className={`${styles.sessionListItem} ${isActive ? styles.sessionListItemActive : ''}`} gap={12} key={session.id} wrap="nowrap">
                 <Box className={`${styles.sessionStateDot} ${styles[`sessionStateDot${state[0].toUpperCase()}${state.slice(1)}`]}`} />
