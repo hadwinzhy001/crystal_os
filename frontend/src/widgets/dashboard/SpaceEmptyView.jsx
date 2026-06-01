@@ -1,4 +1,4 @@
-import { Box, Button, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Box, Button, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core'
 import { IconBox, IconChevronLeft, IconPlus } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
@@ -19,15 +19,16 @@ export default function SpaceEmptyView({ space, onBack }) {
     <Box component="section" className={styles.spaceWorkspace} aria-label={t('space.aria', { name: space.name })}>
       <AppCard
         className="h-full"
+        headerClassName={styles.spaceHeader}
         leftSection={(
-          <Button
+          <UnstyledButton
             className={styles.backButton}
-            variant="subtle"
-            leftSection={<IconChevronLeft size={16} stroke={1.8} />}
+            type="button"
             onClick={onBack}
           >
-            {t('common.goBack')}
-          </Button>
+            <IconChevronLeft className={styles.backIcon} size={16} stroke={1.8} />
+            <Text component="span" className={styles.backLabel}>{t('common.goBack')}</Text>
+          </UnstyledButton>
         )}
         rightSection={<Text className={styles.spaceStatus}>{space.status}</Text>}
         title={space.name}
