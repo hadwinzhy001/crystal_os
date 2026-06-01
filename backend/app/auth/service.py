@@ -34,6 +34,32 @@ def get_user_by_username(username: str):
             }
 
 
+def create_user(username: str, password: str):
+    """创建普通激活用户；用户名由路由层做格式校验后传入。"""
+    normalized_username = username.strip().lower()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM users WHERE username = %s", (normalized_username,))
+            if cur.fetchone():
+                return None
+            cur.execute(
+                """
+                INSERT INTO users (username, password_hash, is_active)
+                VALUES (%s, %s, TRUE)
+                RETURNING id, username, password_hash, is_active
+                """,
+                (normalized_username, pwd_context.hash(password)),
+            )
+            row = cur.fetchone()
+        conn.commit()
+    return {
+        "id": str(row[0]),
+        "username": row[1],
+        "password_hash": row[2],
+        "is_active": row[3],
+    }
+
+
 def ensure_default_admin():
     """迁移创建用户表后，补齐本地开发默认管理员。"""
     with get_conn() as conn:

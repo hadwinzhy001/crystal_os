@@ -26,3 +26,24 @@ export async function login({ username, password }) {
 
   return response.json()
 }
+
+export async function register({ username, password }) {
+  const url = `${API_BASE}/api/auth/register`
+  const method = 'POST'
+  const headers = { 'Content-Type': 'application/json' }
+  const input = { username, password: '***' }
+
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: JSON.stringify({ username, password }),
+  })
+
+  if (!response.ok) {
+    const error = new Error(response.status === 409 ? 'USERNAME_EXISTS' : 'REGISTER_FAILED')
+    await logApiError({ module: 'auth', action: 'register', request: { url, method, headers, input }, response, error })
+    throw error
+  }
+
+  return response.json()
+}
