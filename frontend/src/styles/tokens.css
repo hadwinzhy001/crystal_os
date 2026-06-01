@@ -74,6 +74,8 @@
   --dashboard-red: #ff4d57;
   --dashboard-sidebar-bg: rgba(255, 255, 255, 0.25);
   --dashboard-control-bg: rgba(255, 255, 255, 0.78);
+  --dashboard-session-bar-bg: rgba(255, 255, 255, 0.7);
+  --dashboard-session-module-bg: rgba(255, 255, 255, 0.58);
   --dashboard-user-bubble-bg: #f1f1f1;
   --dashboard-thinking-dot-bg: #111827;
   --dashboard-icon-muted: #65709a;
@@ -126,6 +128,8 @@
   --dashboard-red: #ff626b;
   --dashboard-sidebar-bg: rgba(8, 14, 25, 0.34);
   --dashboard-control-bg: rgba(10, 17, 30, 0.7);
+  --dashboard-session-bar-bg: rgba(12, 19, 34, 0.72);
+  --dashboard-session-module-bg: rgba(9, 16, 29, 0.78);
   --dashboard-user-bubble-bg: #2f2f2f;
   --dashboard-thinking-dot-bg: rgba(255, 255, 255, 0.88);
   --dashboard-icon-muted: #9aa6c0;
