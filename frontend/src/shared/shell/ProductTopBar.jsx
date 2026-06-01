@@ -15,10 +15,12 @@ export default function ProductTopBar({
   return (
     <Box component="header" className="flex h-[var(--dashboard-topbar-height)] items-center justify-between gap-[18px] px-6 max-[1024px]:px-4">
       <Stack className="min-w-0" gap={0}>
-        <Title order={1} className={`m-0 ${dashboardText.pageTitle}`}>
-          {title}{showGreetingIcon ? <span aria-hidden="true"> 👋</span> : null}
-        </Title>
-        {subtitle ? <Text className={`m-0 mt-1 ${dashboardText.pageSubtitle}`}>{subtitle}</Text> : null}
+        <Group className="min-w-0 gap-3 max-[768px]:flex-wrap">
+          <Title order={1} className={`m-0 ${dashboardText.pageTitle}`}>
+            {title}{showGreetingIcon ? <span aria-hidden="true"> 👋</span> : null}
+          </Title>
+          {subtitle ? <Text className={`m-0 ${dashboardText.pageSubtitle}`}>{subtitle}</Text> : null}
+        </Group>
       </Stack>
 
       <Group className="flex-none gap-3">
