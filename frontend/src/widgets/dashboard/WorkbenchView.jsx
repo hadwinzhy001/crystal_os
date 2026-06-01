@@ -64,8 +64,14 @@ function formatRelativeSessionTime(value) {
   return formatSessionTime(value)
 }
 
-function sessionTitle(session) {
-  return session?.title || session?.last_message || session?.id?.slice(0, 8) || ''
+function isEmptySession(session, defaultTitle = '') {
+  const title = String(session?.title || '').trim()
+  return (!title || title === defaultTitle) && !session?.last_message && !session?.last_message_at
+}
+
+function sessionTitle(session, fallbackTitle = '') {
+  if (!session) return ''
+  return session.title || session.last_message || (isEmptySession(session, fallbackTitle) ? fallbackTitle : session.id?.slice(0, 8)) || ''
 }
 
 function sessionState(session) {
@@ -97,13 +103,14 @@ function WorkbenchSessionModule({
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const spaceById = useMemo(() => new Map(spaces.map((space) => [space.id, space])), [spaces])
+  const defaultSessionTitle = t('workbench.sessions.defaultTitle')
   const filteredSessions = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return sessions
     return sessions.filter((session) => {
       const space = spaceById.get(session.space_id)
       const haystack = [
-        sessionTitle(session),
+        sessionTitle(session, defaultSessionTitle),
         space?.name,
         space?.title,
         session.space_id,
@@ -113,7 +120,7 @@ function WorkbenchSessionModule({
       ].filter(Boolean).join(' ').toLowerCase()
       return haystack.includes(needle)
     })
-  }, [query, sessions, spaceById])
+  }, [defaultSessionTitle, query, sessions, spaceById])
 
   return (
     <Box className={styles.sessionModule} aria-label={t('workbench.sessions.moduleLabel')}>
@@ -161,7 +168,7 @@ function WorkbenchSessionModule({
                   type="button"
                   onClick={() => onSelectSession(session.id)}
                 >
-                  <Text className={styles.sessionListTitle}>{sessionTitle(session)}</Text>
+                  <Text className={styles.sessionListTitle}>{sessionTitle(session, defaultSessionTitle)}</Text>
                   <Group className={styles.sessionListMetaRow} gap={6} wrap="nowrap">
                     {spaceLabel ? <Text className={styles.sessionSpaceName}>{spaceLabel}</Text> : null}
                     {timeLabel ? <Text className={styles.sessionListSubMeta}>{timeLabel}</Text> : null}
@@ -493,7 +500,13 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
 
   async function createSession() {
     if (responding) return
-    await startSession()
+    const defaultSessionTitle = t('workbench.sessions.defaultTitle')
+    const reusableSession = sessions.find((session) => session.space_id === spaceId && isEmptySession(session, defaultSessionTitle))
+    if (reusableSession) {
+      selectSession(reusableSession.id)
+      return
+    }
+    await startSession({ title: defaultSessionTitle })
   }
 
   function openActiveSpace() {

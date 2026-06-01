@@ -69,6 +69,7 @@ const resources = {
         sessions: {
           active: 'Active',
           activeSummary: 'Continuing {{title}}',
+          defaultTitle: 'New chat',
           emptySummary: 'Start a new session or continue recent work.',
           endSession: 'Delete session',
           moduleLabel: 'Workbench sessions',
@@ -656,6 +657,7 @@ const resources = {
         sessions: {
           active: '进行中',
           activeSummary: '继续 {{title}}',
+          defaultTitle: '新聊天',
           emptySummary: '新建会话，或继续最近的工作。',
           endSession: '删除会话',
           moduleLabel: '工作台会话',
