@@ -29,7 +29,7 @@ const resources = {
       nav: {
         sources: 'Sources',
         agent: 'Agent',
-        context: 'Context',
+        context: 'Context Lineage',
         home: 'Home',
         more: 'More',
         workbench: 'Workbench',
@@ -651,7 +651,7 @@ const resources = {
       nav: {
         sources: '输入',
         agent: '智能体',
-        context: '上下文',
+        context: '上下文血缘',
         home: '首页',
         more: '更多',
         workbench: '工作台',
