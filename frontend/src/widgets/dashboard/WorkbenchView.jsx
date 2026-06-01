@@ -544,7 +544,7 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
           responding={responding}
           spaceName={activeSpaceName}
         />
-        <ScrollArea className={styles.chatScrollArea} viewportRef={viewportRef} type="never">
+        <ScrollArea className={styles.chatScrollArea} viewportRef={viewportRef} type="auto">
           {messages.length === 0 ? (
             <Stack className={styles.chatEmpty} gap={24} align="center">
               <Text component="h1" className={styles.chatEmptyTitle}>{t('workbench.emptyReadyTitle')}</Text>
