@@ -5,6 +5,7 @@ from platform_services.harness.codex.schemas import (
     CodexChatResponse,
     CodexCommandRequest,
     CodexCommandResponse,
+    CodexGoalResponse,
     CodexMessageListResponse,
     CodexMessageResponse,
     CodexSessionCreateRequest,
@@ -15,9 +16,18 @@ from platform_services.harness.codex.session import CodexServiceError, codex_ses
 from platform_services.harness.codex import store
 
 
-def _session_response(session, running: bool = True) -> CodexSessionResponse:
+def _session_state(session, running: bool) -> str:
+    if running:
+        return "running"
+    if session.last_message_role == "error" or session.last_message_status == "failed":
+        return "failed"
+    return "succeeded"
+
+
+def _session_response(session, running: bool = False) -> CodexSessionResponse:
     return CodexSessionResponse(
         id=session.id,
+        workbench_id=session.workbench_id,
         space_id=session.space_id,
         agent_id=session.agent_id,
         thread_id=session.thread_id,
@@ -26,6 +36,9 @@ def _session_response(session, running: bool = True) -> CodexSessionResponse:
         created_at=session.created_at,
         updated_at=session.updated_at,
         running=running,
+        state=_session_state(session, running),
+        last_message=session.last_message_content,
+        last_message_at=session.last_message_at,
     )
 
 
@@ -55,12 +68,12 @@ def end_session(owner_id: str, session_id: str) -> dict[str, bool]:
 
 
 def list_messages(owner_id: str, session_id: str) -> CodexMessageListResponse:
-    codex_session_manager.get_session(owner_id, session_id)
-    messages = store.list_messages(owner_id, session_id)
+    session = codex_session_manager.get_session(owner_id, session_id)
+    messages = store.list_messages(owner_id, session.workbench_id)
     return CodexMessageListResponse(messages=[
         CodexMessageResponse(
             id=message["id"],
-            session_id=message["session_id"],
+            session_id=session.id,
             role=message["role"],
             content=message["content"],
             status=message["status"],
@@ -70,6 +83,11 @@ def list_messages(owner_id: str, session_id: str) -> CodexMessageListResponse:
         )
         for message in messages
     ])
+
+
+def read_goal(owner_id: str, session_id: str) -> CodexGoalResponse:
+    payload = codex_session_manager.read_session_goal(owner_id, session_id)
+    return CodexGoalResponse(goal=payload.get("goal") if isinstance(payload, dict) else None)
 
 
 def send_message(owner_id: str, session_id: str, request: CodexChatRequest) -> CodexChatResponse:

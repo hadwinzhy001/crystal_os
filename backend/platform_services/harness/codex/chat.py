@@ -8,6 +8,7 @@ from typing import Any
 from openai_codex import SkillInput, TextInput
 
 from platform_services.harness.codex.schemas import CodexApprovalMode
+from platform_services.harness.codex import store
 from platform_services.harness.codex.session import CodexServiceError
 from platform_services.model_pricing import attach_cost_estimate
 
@@ -34,10 +35,12 @@ def run_chat(
     session = session_manager.get_session(owner_id, session_id)
     session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
+    recovery_inputs = _build_recovery_inputs(session_manager, session, owner_id, skill_names)
     run_result = session_manager.run_thread(
         owner_id=owner_id,
         session_id=session_id,
         inputs=inputs,
+        recovery_inputs=recovery_inputs,
         approval_mode=approval_mode,
     )
     payload = _sdk_result_payload(run_result.result)
@@ -71,11 +74,13 @@ def stream_chat(
     session = session_manager.get_session(owner_id, session_id)
     session_manager.record_message(owner_id=owner_id, session_id=session_id, role="user", content=message.strip())
     inputs = _build_inputs(session_manager, session.space_id, message, skill_names)
+    recovery_inputs = _build_recovery_inputs(session_manager, session, owner_id, skill_names)
     return _stream_chat_events(
         session_manager,
         owner_id=owner_id,
         session_id=session_id,
         inputs=inputs,
+        recovery_inputs=recovery_inputs,
         approval_mode=approval_mode,
     )
 
@@ -86,6 +91,7 @@ def _stream_chat_events(
     owner_id: str,
     session_id: str,
     inputs: list[Any],
+    recovery_inputs: list[Any] | None,
     approval_mode: CodexApprovalMode,
 ):
     events: list[Any] = []
@@ -97,6 +103,7 @@ def _stream_chat_events(
             owner_id=owner_id,
             session_id=session_id,
             inputs=inputs,
+            recovery_inputs=recovery_inputs,
             approval_mode=approval_mode,
         )
         for event in _iter_with_heartbeat(stream):
@@ -186,6 +193,38 @@ def _build_inputs(
 
     inputs.append(TextInput(text=message.strip()))
     return inputs
+
+
+def _build_recovery_inputs(session_manager, session, owner_id: str, skill_names: list[str]) -> list[Any]:
+    inputs = []
+    for raw_name in skill_names:
+        skill = session_manager.resolve_skill(session.space_id, raw_name)
+        inputs.append(SkillInput(name=skill.name, path=str(skill.path)))
+
+    messages = store.list_messages(owner_id, session.workbench_id)
+    lines = []
+    for message in messages[-24:]:
+        role = message.get("role")
+        content = str(message.get("content") or "").strip()
+        if role not in {"user", "assistant"} or not content:
+            continue
+        label = "User" if role == "user" else "Assistant"
+        lines.append(f"{label}: {_truncate_context_text(content)}")
+
+    transcript = "\n\n".join(lines)
+    inputs.append(TextInput(text=(
+        "The underlying Codex thread for this Crystal OS workbench session was recreated, "
+        "so the persisted transcript is provided as context. Continue the conversation by "
+        "answering the latest user message in the transcript.\n\n"
+        f"{transcript}"
+    ).strip()))
+    return inputs
+
+
+def _truncate_context_text(value: str, max_length: int = 6000) -> str:
+    if len(value) <= max_length:
+        return value
+    return f"{value[:max_length]}\n...[truncated]"
 
 
 def _sdk_result_payload(result: Any) -> dict[str, Any]:

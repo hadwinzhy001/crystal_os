@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Button, Group, ScrollArea, Select, Stack, Text, ThemeIcon } from '@mantine/core'
-import { IconRefresh, IconSparkles } from '@tabler/icons-react'
+import { ActionIcon, Box, Button, Group, Menu, ScrollArea, Stack, Text, TextInput, ThemeIcon } from '@mantine/core'
+import { IconArrowUpRight, IconDots, IconPlus, IconSearch, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
 import AIChatComposer from '../../shared/ui/AIChatComposer'
 import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
@@ -33,6 +34,221 @@ function assistantLabelForSpace(spaces, spaceId, fallback, formatSpaceAssistant)
   const space = spaces.find((item) => item.id === spaceId)
   const name = space?.name || spaceId || fallback
   return name ? formatSpaceAssistant(name) : fallback
+}
+
+function formatSessionTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function formatRelativeSessionTime(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  const time = date.getTime()
+  if (Number.isNaN(time)) return ''
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - time) / 1000))
+  if (diffSeconds < 60) return `${diffSeconds || 1}s ago`
+  const diffMinutes = Math.floor(diffSeconds / 60)
+  if (diffMinutes < 60) return `${diffMinutes}m ago`
+  const diffHours = Math.floor(diffMinutes / 60)
+  if (diffHours < 24) return `${diffHours}h ago`
+  const diffDays = Math.floor(diffHours / 24)
+  if (diffDays < 7) return `${diffDays}d ago`
+  return formatSessionTime(value)
+}
+
+function sessionTitle(session) {
+  return session?.title || session?.last_message || session?.id?.slice(0, 8) || ''
+}
+
+function sessionState(session) {
+  if (session?.running || session?.state === 'running') return 'running'
+  if (session?.state === 'failed') return 'failed'
+  return 'succeeded'
+}
+
+function spaceLabelForSession(spaces, session) {
+  const spaceId = session?.space_id
+  const space = spaces.find((item) => item.id === spaceId || item.biz_id === spaceId)
+  return space?.name || space?.title || spaceId || session?.agent_id || ''
+}
+
+function spaceLabelForId(spaces, spaceId) {
+  const space = spaces.find((item) => item.id === spaceId || item.biz_id === spaceId)
+  return space?.name || space?.title || spaceId || ''
+}
+
+function WorkbenchSessionModule({
+  activeSessionId,
+  disabled,
+  onDeleteSession,
+  onNewSession,
+  onSelectSession,
+  sessions,
+  spaces,
+}) {
+  const { t } = useTranslation()
+  const [query, setQuery] = useState('')
+  const spaceById = useMemo(() => new Map(spaces.map((space) => [space.id, space])), [spaces])
+  const filteredSessions = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return sessions
+    return sessions.filter((session) => {
+      const space = spaceById.get(session.space_id)
+      const haystack = [
+        sessionTitle(session),
+        space?.name,
+        space?.title,
+        session.space_id,
+        session.agent_id,
+        session.id,
+        session.thread_id,
+      ].filter(Boolean).join(' ').toLowerCase()
+      return haystack.includes(needle)
+    })
+  }, [query, sessions, spaceById])
+
+  return (
+    <Box className={styles.sessionModule} aria-label={t('workbench.sessions.moduleLabel')}>
+      <Group className={styles.sessionModuleHeader} justify="space-between" align="center" gap={12}>
+        <Text className={styles.sessionModuleTitle}>{t('workbench.sessions.title')}</Text>
+        <Group gap={6} wrap="nowrap">
+          <Button
+            className={styles.sessionNewButton}
+            disabled={disabled}
+            leftSection={<IconPlus size={15} stroke={1.8} />}
+            onClick={onNewSession}
+            variant="subtle"
+          >
+            {t('workbench.newSession')}
+          </Button>
+        </Group>
+      </Group>
+
+      <TextInput
+        aria-label={t('workbench.sessions.searchLabel')}
+        className={styles.sessionSearch}
+        disabled={disabled}
+        leftSection={<IconSearch size={17} stroke={1.8} />}
+        placeholder={t('workbench.sessions.searchPlaceholder')}
+        rightSection={<span className={styles.sessionSearchShortcut}>⌘K</span>}
+        value={query}
+        onChange={(event) => setQuery(event.currentTarget.value)}
+      />
+
+      <ScrollArea className={styles.sessionListScroll} type="never">
+        <Stack className={styles.sessionList} gap={0}>
+          {filteredSessions.length ? filteredSessions.map((session) => {
+            const isActive = session.id === activeSessionId
+            const state = sessionState(session)
+            const spaceLabel = spaceLabelForSession(spaces, session)
+            const timeLabel = formatRelativeSessionTime(session.last_message_at || session.updated_at || session.created_at)
+            return (
+              <Group className={`${styles.sessionListItem} ${isActive ? styles.sessionListItemActive : ''}`} gap={12} key={session.id} wrap="nowrap">
+                <Box className={`${styles.sessionStateDot} ${styles[`sessionStateDot${state[0].toUpperCase()}${state.slice(1)}`]}`} />
+                <Box
+                  aria-current={isActive ? 'true' : undefined}
+                  className={styles.sessionListButton}
+                  component="button"
+                  disabled={disabled}
+                  type="button"
+                  onClick={() => onSelectSession(session.id)}
+                >
+                  <Text className={styles.sessionListTitle}>{sessionTitle(session)}</Text>
+                  <Group className={styles.sessionListMetaRow} gap={6} wrap="nowrap">
+                    {spaceLabel ? <Text className={styles.sessionSpaceName}>{spaceLabel}</Text> : null}
+                    {timeLabel ? <Text className={styles.sessionListSubMeta}>{timeLabel}</Text> : null}
+                  </Group>
+                </Box>
+                <Menu position="bottom-end" shadow="md" withinPortal>
+                  <Menu.Target>
+                    <ActionIcon
+                      aria-label={t('workbench.sessions.endSession')}
+                      className={styles.sessionMoreButton}
+                      disabled={disabled}
+                      variant="subtle"
+                    >
+                      <IconDots size={18} stroke={1.8} />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item color="red" onClick={() => onDeleteSession(session.id)}>
+                      {t('workbench.sessions.endSession')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              </Group>
+            )
+          }) : (
+            <Box className={styles.sessionListEmpty}>
+              {t('workbench.sessions.noSessions')}
+            </Box>
+          )}
+        </Stack>
+      </ScrollArea>
+    </Box>
+  )
+}
+
+function SessionContextBar({
+  activeGoal,
+  activeSession,
+  disabled,
+  onOpenSpace,
+  responding,
+  spaceName,
+}) {
+  const { t } = useTranslation()
+  const status = responding || activeSession?.running || activeSession?.state === 'running'
+    ? t('workbench.contextBar.statusRunning')
+    : activeSession?.state === 'failed'
+      ? t('workbench.contextBar.statusFailed')
+      : t('workbench.contextBar.statusIdle')
+  const goal = activeGoal?.objective || t('workbench.contextBar.noGoal')
+  const goalStatus = activeGoal?.status
+    ? t(`workbench.contextBar.goalStatus.${activeGoal.status}`, { defaultValue: activeGoal.status })
+    : status
+
+  return (
+    <Group className={styles.sessionContextBar} justify="space-between" gap={12} wrap="nowrap">
+      <Group className={styles.sessionContextMeta} gap={0} wrap="nowrap">
+        <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+          <Box className={styles.sessionContextDot} />
+          <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.linkedSpace')}</Text>
+          <Text component="span" className={styles.sessionContextValue}>{spaceName || t('workbench.contextBar.noSpace')}</Text>
+        </Group>
+        <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+          <Box className={styles.sessionContextDot} />
+          <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.goal')}</Text>
+          <Text component="span" className={styles.sessionContextValue}>{goal}</Text>
+        </Group>
+        <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+          <Box className={styles.sessionContextDot} />
+          <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.status')}</Text>
+          <Text component="span" className={styles.sessionContextValue}>{goalStatus}</Text>
+        </Group>
+      </Group>
+
+      <Group gap={10} wrap="nowrap">
+        <Button
+          className={styles.sessionContextOpenButton}
+          disabled={disabled || !spaceName}
+          rightSection={<IconArrowUpRight size={15} stroke={1.8} />}
+          variant="default"
+          onClick={onOpenSpace}
+        >
+          {t('workbench.contextBar.openSpace')}
+        </Button>
+      </Group>
+    </Group>
+  )
 }
 
 function TokenUsage({ usage }) {
@@ -190,21 +406,25 @@ export function ChatTypingIndicator({ assistantName }) {
 
 export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [addInputOpened, setAddInputOpened] = useState(false)
   const [draft, setDraft] = useState('')
   const [typingVisible, setTypingVisible] = useState(false)
   const viewportRef = useRef(null)
   const typingStartedAtRef = useRef(0)
   const {
+    activeGoal,
+    activeSession,
     activeSessionId,
+    deleteSession,
     messages,
-    resetWorkbench,
     responding,
     selectSession,
     selectSpace,
     sendMessage: sendHarnessMessage,
     sessions,
     spaceId,
+    startSession,
   } = useHarnessWorkbench({
     token,
     initialSpaceId: spaces[0]?.id || DEFAULT_HARNESS_SPACE_ID,
@@ -224,20 +444,8 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
     () => assistantLabelForSpace(spaces, spaceId, t('workbench.assistantName'), (name) => t('workbench.spaceAssistantName', { name })),
     [spaceId, spaces, t],
   )
+  const activeSpaceName = useMemo(() => spaceLabelForId(spaces, activeSession?.space_id || spaceId), [activeSession?.space_id, spaceId, spaces])
   const shouldShowTyping = responding && messages[messages.length - 1]?.role === 'user'
-
-  const spaceOptions = useMemo(() => {
-    const options = spaces.map((space) => ({ value: space.id, label: space.name || space.id }))
-    if (!options.some((option) => option.value === spaceId)) {
-      options.unshift({ value: spaceId, label: spaceId })
-    }
-    return options
-  }, [spaceId, spaces])
-
-  const sessionOptions = useMemo(() => sessions.map((session) => ({
-    value: session.id,
-    label: session.title || session.id,
-  })), [sessions])
 
   useEffect(() => {
     viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' })
@@ -275,6 +483,33 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
     await sendHarnessMessage(content, { mode: 'stream' })
   }
 
+  async function deleteActiveSession(sessionId) {
+    if (!sessionId || responding) return
+    await deleteSession(sessionId)
+  }
+
+  async function createSession() {
+    if (responding) return
+    await startSession()
+  }
+
+  function openActiveSpace() {
+    const targetSpaceId = activeSession?.space_id || spaceId
+    if (targetSpaceId) navigate(`/spaces/${encodeURIComponent(targetSpaceId)}`)
+  }
+
+  const sessionModule = (
+    <WorkbenchSessionModule
+      activeSessionId={activeSessionId}
+      disabled={responding}
+      onDeleteSession={deleteActiveSession}
+      onNewSession={createSession}
+      onSelectSession={selectSession}
+      sessions={sessions}
+      spaces={spaces}
+    />
+  )
+
   return (
     <Box component="section" className={styles.chatWorkspace} aria-label={t('nav.workbench')}>
       <AddInputModal
@@ -283,7 +518,16 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
         onClose={() => setAddInputOpened(false)}
         onSubmitFile={onUploadSource}
       />
+      <Box className={styles.sessionRail}>{sessionModule}</Box>
       <Box className={styles.chatShell}>
+        <SessionContextBar
+          activeGoal={activeGoal}
+          activeSession={activeSession}
+          disabled={responding}
+          onOpenSpace={openActiveSpace}
+          responding={responding}
+          spaceName={activeSpaceName}
+        />
         <ScrollArea className={styles.chatScrollArea} viewportRef={viewportRef} type="never">
           {messages.length === 0 ? (
             <Stack className={styles.chatEmpty} gap={24} align="center">
@@ -314,36 +558,6 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
 
         {messages.length > 0 ? (
           <Stack className={styles.chatComposerWrap} gap={10}>
-            <Group gap={8} wrap="wrap">
-              <Select
-                aria-label={t('workbench.spaceLabel')}
-                data={spaceOptions}
-                disabled={responding}
-                value={spaceId}
-                onChange={(value) => {
-                  selectSpace(value || DEFAULT_HARNESS_SPACE_ID)
-                }}
-              />
-              <Select
-                clearable
-                data={sessionOptions}
-                disabled={responding}
-                aria-label={t('workbench.sessionLabel')}
-                placeholder={t('workbench.newSession')}
-                value={activeSessionId || null}
-                onChange={(value) => {
-                  selectSession(value || '')
-                }}
-              />
-              <Button
-                leftSection={<IconRefresh size={16} stroke={1.8} />}
-                variant="light"
-                disabled={responding}
-                onClick={resetWorkbench}
-              >
-                {t('workbench.newWorkbench')}
-              </Button>
-            </Group>
             <AIChatComposer
               addLabel={t('workbench.addAttachment')}
               disabled={responding}

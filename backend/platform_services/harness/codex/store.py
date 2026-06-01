@@ -1,6 +1,7 @@
 import json
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
@@ -21,6 +22,10 @@ def serialize_session_row(row) -> dict:
         "expires_at": _isoformat(row[8]),
         "created_at": _isoformat(row[9]),
         "updated_at": _isoformat(row[10]),
+        "last_message_role": row[11] if len(row) > 11 else None,
+        "last_message_status": row[12] if len(row) > 12 else None,
+        "last_message_content": row[13] if len(row) > 13 else None,
+        "last_message_at": _isoformat(row[14]) if len(row) > 14 and row[14] else None,
     }
 
 
@@ -36,23 +41,44 @@ def cleanup_expired_sessions() -> int:
 
 def list_sessions(owner_id: str, *, space_id: str | None = None, agent_id: str | None = None) -> list[dict]:
     cleanup_expired_sessions()
-    clauses = ["owner_id = %s", "status = 'active'", "expires_at >= NOW()"]
+    clauses = ["workbench_sessions.owner_id = %s", "workbench_sessions.status = 'active'", "workbench_sessions.expires_at >= NOW()"]
     params: list[Any] = [owner_id]
     if space_id:
-        clauses.append("space_id = %s")
+        clauses.append("workbench_sessions.space_id = %s")
         params.append(space_id)
     if agent_id:
-        clauses.append("agent_id = %s")
+        clauses.append("workbench_sessions.agent_id = %s")
         params.append(agent_id)
 
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
-                SELECT id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at
+                SELECT workbench_sessions.id,
+                       workbench_sessions.owner_id,
+                       workbench_sessions.space_id,
+                       workbench_sessions.agent_id,
+                       workbench_sessions.codex_thread_id,
+                       workbench_sessions.workspace_path,
+                       workbench_sessions.title,
+                       workbench_sessions.status,
+                       workbench_sessions.expires_at,
+                       workbench_sessions.created_at,
+                       workbench_sessions.updated_at,
+                       latest.role,
+                       latest.status,
+                       latest.content,
+                       latest.created_at
                 FROM workbench_sessions
+                LEFT JOIN LATERAL (
+                    SELECT role, status, content, created_at
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ) latest ON TRUE
                 WHERE {' AND '.join(clauses)}
-                ORDER BY updated_at DESC
+                ORDER BY workbench_sessions.updated_at DESC
                 """,
                 params,
             )
@@ -66,17 +92,19 @@ def create_session(
     agent_id: str,
     workspace_path: str,
     title: str | None,
+    thread_id: str | None = None,
 ) -> dict:
     cleanup_expired_sessions()
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO workbench_sessions (owner_id, space_id, agent_id, workspace_path, title)
-                VALUES (%s, %s, %s, %s, %s)
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at
+                INSERT INTO workbench_sessions (owner_id, space_id, agent_id, codex_thread_id, workspace_path, title)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
                 """,
-                (owner_id, space_id, agent_id, workspace_path, title),
+                (owner_id, space_id, agent_id, thread_id, workspace_path, title),
             )
             row = cur.fetchone()
         conn.commit()
@@ -85,18 +113,45 @@ def create_session(
 
 def get_session(owner_id: str, session_id: str) -> dict | None:
     cleanup_expired_sessions()
+    clauses = ["workbench_sessions.owner_id = %s", "workbench_sessions.status = 'active'", "workbench_sessions.expires_at >= NOW()"]
+    params: list[Any] = [owner_id]
+    if _is_uuid(session_id):
+        clauses.append("(workbench_sessions.id = %s OR workbench_sessions.codex_thread_id = %s)")
+        params.extend([session_id, session_id])
+    else:
+        clauses.append("workbench_sessions.codex_thread_id = %s")
+        params.append(session_id)
+
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
-                SELECT id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at
+                f"""
+                SELECT workbench_sessions.id,
+                       workbench_sessions.owner_id,
+                       workbench_sessions.space_id,
+                       workbench_sessions.agent_id,
+                       workbench_sessions.codex_thread_id,
+                       workbench_sessions.workspace_path,
+                       workbench_sessions.title,
+                       workbench_sessions.status,
+                       workbench_sessions.expires_at,
+                       workbench_sessions.created_at,
+                       workbench_sessions.updated_at,
+                       latest.role,
+                       latest.status,
+                       latest.content,
+                       latest.created_at
                 FROM workbench_sessions
-                WHERE id = %s
-                  AND owner_id = %s
-                  AND status = 'active'
-                  AND expires_at >= NOW()
+                LEFT JOIN LATERAL (
+                    SELECT role, status, content, created_at
+                    FROM workbench_messages
+                    WHERE session_id = workbench_sessions.id
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                ) latest ON TRUE
+                WHERE {' AND '.join(clauses)}
                 """,
-                (session_id, owner_id),
+                params,
             )
             row = cur.fetchone()
             return serialize_session_row(row) if row else None
@@ -112,7 +167,8 @@ def touch_session(owner_id: str, session_id: str) -> dict | None:
                     expires_at = NOW() + INTERVAL '3 months'
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
                 """,
                 (session_id, owner_id),
             )
@@ -132,7 +188,8 @@ def set_session_thread(owner_id: str, session_id: str, thread_id: str) -> dict |
                     expires_at = NOW() + INTERVAL '3 months'
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at
+                RETURNING id, owner_id, space_id, agent_id, codex_thread_id, workspace_path, title, status, expires_at, created_at, updated_at,
+                          NULL::text, NULL::text, NULL::text, NULL::timestamptz
                 """,
                 (thread_id, session_id, owner_id),
             )
@@ -213,6 +270,14 @@ def serialize_message_row(row) -> dict:
         "raw_payload": row[7] or {},
         "created_at": _isoformat(row[8]),
     }
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(str(value))
+        return True
+    except ValueError:
+        return False
 
 
 def _isoformat(value: Any) -> str:

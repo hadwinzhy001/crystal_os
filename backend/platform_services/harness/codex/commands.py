@@ -6,7 +6,7 @@ from typing import Any
 
 from core.config import CODEX_SDK_MODEL
 
-CODEX_RPC_COMMANDS = ("/status", "/help", "/skills", "/model", "/sessions")
+CODEX_RPC_COMMANDS = ("/status", "/help", "/skills", "/model", "/sessions", "/goal")
 
 
 def is_command_message(message: str) -> bool:
@@ -78,6 +78,8 @@ class CodexCommandDispatcher:
         handler = command_handlers.get(command)
         if handler is not None:
             return {"command": command, "result": handler(session_id)}
+        if command == "/goal" or command.startswith("/goal "):
+            return {"command": command, "result": self._goal_payload(session_id, command)}
 
         return {
             "command": command,
@@ -269,7 +271,49 @@ class CodexCommandDispatcher:
                 {"command": "/skills", "sdk": [], "raw_rpc": ["skills/list", "plugin/list", "app/list"]},
                 {"command": "/model", "sdk": ["models"], "raw_rpc": ["config/read"]},
                 {"command": "/sessions", "sdk": ["thread_list"], "raw_rpc": ["thread/loaded/list"]},
+                {"command": "/goal", "sdk": [], "raw_rpc": ["thread/goal/get", "thread/goal/set", "thread/goal/clear"]},
             ],
+        }
+
+    def _goal_payload(self, session_id: str, command: str) -> dict[str, Any]:
+        args = command.removeprefix("/goal").strip()
+        if not args:
+            return {
+                "action": "get",
+                **_to_serializable(self.session_manager.read_session_goal(self.owner_id, session_id)),
+            }
+
+        lowered = args.lower()
+        if lowered in {"clear", "reset", "unset"}:
+            return {
+                "action": "clear",
+                **_to_serializable(self.session_manager.clear_session_goal(self.owner_id, session_id)),
+            }
+
+        status_prefix = "status "
+        if lowered.startswith(status_prefix):
+            status_value = args[len(status_prefix):].strip()
+            if status_value not in {"active", "paused", "complete", "budgetLimited"}:
+                return {
+                    "error": "INVALID_GOAL_STATUS",
+                    "allowed_statuses": ["active", "paused", "complete", "budgetLimited"],
+                }
+            return {
+                "action": "set_status",
+                **_to_serializable(self.session_manager.set_session_goal(
+                    self.owner_id,
+                    session_id,
+                    status=status_value,
+                )),
+            }
+
+        return {
+            "action": "set",
+            **_to_serializable(self.session_manager.set_session_goal(
+                self.owner_id,
+                session_id,
+                objective=args,
+            )),
         }
 
     def _sessions_payload(self, session_id: str) -> dict[str, Any]:

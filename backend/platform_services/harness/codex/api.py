@@ -6,6 +6,7 @@ from platform_services.harness.codex.schemas import (
     CodexChatResponse,
     CodexCommandRequest,
     CodexCommandResponse,
+    CodexGoalResponse,
     CodexMessageListResponse,
     CodexSessionCreateRequest,
     CodexSessionListResponse,
@@ -37,6 +38,10 @@ def create_adapter_router(auth_dependency) -> APIRouter:
     @adapter_router.get("/sessions/{session_id}/messages", response_model=CodexMessageListResponse)
     def list_codex_session_messages(session_id: str, current_user: dict = Depends(auth_dependency)):
         return _call_service(lambda: service.list_messages(current_user["id"], session_id))
+
+    @adapter_router.get("/sessions/{session_id}/goal", response_model=CodexGoalResponse)
+    def read_codex_session_goal(session_id: str, current_user: dict = Depends(auth_dependency)):
+        return _call_service(lambda: service.read_goal(current_user["id"], session_id))
 
     @adapter_router.post("/sessions/{session_id}/messages", response_model=CodexChatResponse, response_model_exclude_none=True)
     def chat_with_codex_session(

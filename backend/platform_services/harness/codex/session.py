@@ -25,6 +25,7 @@ class CodexServiceError(RuntimeError):
 class CodexSession:
     """后端内存中的 Codex 会话元数据。"""
 
+    workbench_id: str
     id: str
     owner_id: str
     space_id: str
@@ -34,6 +35,10 @@ class CodexSession:
     title: str | None
     created_at: str
     updated_at: str
+    last_message_role: str | None = None
+    last_message_status: str | None = None
+    last_message_content: str | None = None
+    last_message_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -62,11 +67,12 @@ class CodexSessionManager:
         self._lock = threading.RLock()
         self._codex = None
         self._active_session_ids: set[str] = set()
+        self._running_session_ids: set[str] = set()
 
     def session_status(self) -> tuple[bool, set[str]]:
-        """返回 SDK client 是否已初始化，以及当前进程访问过的 session ID。"""
+        """返回 SDK client 是否已初始化，以及当前正在执行中的 Codex session ID。"""
         with self._lock:
-            return self._codex is not None, set(self._active_session_ids)
+            return self._codex is not None, set(self._running_session_ids)
 
     def runtime_version(self) -> str | None:
         """返回底层 CLI 版本号。"""
@@ -87,15 +93,23 @@ class CodexSessionManager:
         return [_session_from_record(record) for record in store.list_sessions(owner_id, space_id=space_id, agent_id=agent_id)]
 
     def create_session(self, *, owner_id: str, space_id: str, agent_id: str = "codex", title: str | None = None) -> CodexSession:
-        """为指定 owner/space/agent 创建一个持久化 Harness session。"""
+        """创建一个持久化 Harness session，并立即绑定底层 Codex thread id。"""
         with self._lock:
+            self._ensure_client()
             workspace = self.get_or_create_workspace(space_id)
+            model = self._current_model_unlocked()
+            thread = self._codex.thread_start(
+                model=model,
+                cwd=str(workspace),
+                approval_mode=ApprovalMode.deny_all,
+            )
             record = store.create_session(
                 owner_id=owner_id,
                 space_id=space_id,
                 agent_id=agent_id.strip() or "codex",
                 title=title.strip() if title and title.strip() else None,
                 workspace_path=str(workspace),
+                thread_id=thread.id,
             )
             session = _session_from_record(record)
             self._active_session_ids.add(session.id)
@@ -121,6 +135,7 @@ class CodexSessionManager:
         owner_id: str,
         session_id: str,
         inputs: list[Any],
+        recovery_inputs: list[Any] | None = None,
         approval_mode: CodexApprovalMode,
     ) -> CodexThreadRunResult:
         """向指定 session 的 thread 发送 inputs，并返回 SDK 原始结果。"""
@@ -129,19 +144,43 @@ class CodexSessionManager:
             session = self.get_session(owner_id, session_id)
             workspace = Path(session.workspace_path)
             sdk_approval_mode = ApprovalMode.auto_review if approval_mode == "auto_review" else ApprovalMode.deny_all
-            thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
+            run_inputs = inputs
+            try:
+                thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
+            except Exception as error:
+                if not self._is_missing_rollout_error(error):
+                    raise
+                session, thread, model = self._replace_thread_for_session(session, approval_mode=sdk_approval_mode)
+                run_inputs = recovery_inputs or inputs
+            self._mark_session_running(session)
 
         started = monotonic()
-        result = thread.run(
-            inputs,
-            cwd=str(workspace),
-            approval_mode=sdk_approval_mode,
-        )
-        duration_ms = int((monotonic() - started) * 1000)
-        with self._lock:
-            self._touch_session(owner_id, session.id)
-            session = self.get_session(owner_id, session.id)
-            return CodexThreadRunResult(session=session, result=result, duration_ms=duration_ms, model=model)
+        try:
+            try:
+                result = thread.run(
+                    run_inputs,
+                    cwd=str(workspace),
+                    approval_mode=sdk_approval_mode,
+                )
+            except Exception as error:
+                if not self._is_missing_rollout_error(error):
+                    raise
+                with self._lock:
+                    session, thread, model = self._replace_thread_for_session(session, approval_mode=sdk_approval_mode)
+                    self._mark_session_running(session)
+                result = thread.run(
+                    recovery_inputs or inputs,
+                    cwd=str(workspace),
+                    approval_mode=sdk_approval_mode,
+                )
+            duration_ms = int((monotonic() - started) * 1000)
+            with self._lock:
+                self._touch_session(owner_id, session.id)
+                session = self.get_session(owner_id, session.id)
+                return CodexThreadRunResult(session=session, result=result, duration_ms=duration_ms, model=model)
+        finally:
+            with self._lock:
+                self._mark_session_stopped(session)
 
     def stream_thread(
         self,
@@ -149,6 +188,7 @@ class CodexSessionManager:
         owner_id: str,
         session_id: str,
         inputs: list[Any],
+        recovery_inputs: list[Any] | None = None,
         approval_mode: CodexApprovalMode,
     ):
         """向指定 session 的 thread 发送 inputs，并流式返回 SDK notifications。"""
@@ -157,21 +197,43 @@ class CodexSessionManager:
             session = self.get_session(owner_id, session_id)
             workspace = Path(session.workspace_path)
             sdk_approval_mode = ApprovalMode.auto_review if approval_mode == "auto_review" else ApprovalMode.deny_all
-            thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
-            turn = thread.turn(
-                inputs,
-                cwd=str(workspace),
-                approval_mode=sdk_approval_mode,
-            )
+            turn_inputs = inputs
+            try:
+                thread, model = self._thread_for_session(session, approval_mode=sdk_approval_mode)
+            except Exception as error:
+                if not self._is_missing_rollout_error(error):
+                    raise
+                session, thread, model = self._replace_thread_for_session(session, approval_mode=sdk_approval_mode)
+                turn_inputs = recovery_inputs or inputs
+            try:
+                turn = thread.turn(
+                    turn_inputs,
+                    cwd=str(workspace),
+                    approval_mode=sdk_approval_mode,
+                )
+            except Exception as error:
+                if not self._is_missing_rollout_error(error):
+                    raise
+                session, thread, model = self._replace_thread_for_session(session, approval_mode=sdk_approval_mode)
+                turn = thread.turn(
+                    recovery_inputs or inputs,
+                    cwd=str(workspace),
+                    approval_mode=sdk_approval_mode,
+                )
+            self._mark_session_running(session)
 
         started = monotonic()
-        yield {"model": model}
-        for event in turn.stream():
-            yield event
-        duration_ms = int((monotonic() - started) * 1000)
-        with self._lock:
-            self._touch_session(owner_id, session.id)
-        yield {"duration_ms": duration_ms, "model": model}
+        try:
+            yield {"model": model}
+            for event in turn.stream():
+                yield event
+            duration_ms = int((monotonic() - started) * 1000)
+            with self._lock:
+                self._touch_session(owner_id, session.id)
+            yield {"duration_ms": duration_ms, "model": model}
+        finally:
+            with self._lock:
+                self._mark_session_stopped(session)
 
     def end_session(self, owner_id: str | None = None, session_id: str | None = None) -> None:
         """结束指定 session；不传 session_id 时仅关闭 SDK client。"""
@@ -182,8 +244,10 @@ class CodexSessionManager:
 
             if owner_id is None:
                 raise CodexServiceError("owner_id is required to end a session")
-            store.end_session(owner_id, session_id)
-            self._active_session_ids.discard(session_id)
+            session = self.get_session(owner_id, session_id)
+            store.end_session(owner_id, session.workbench_id)
+            self._active_session_ids.discard(session.id)
+            self._active_session_ids.discard(session.workbench_id)
 
     def _ensure_client(self) -> None:
         """确保默认 SDK client 已初始化。"""
@@ -209,6 +273,7 @@ class CodexSessionManager:
             self._codex.close()
         self._codex = None
         self._active_session_ids.clear()
+        self._running_session_ids.clear()
 
     def app_server_rpc(self, method: str, params: dict[str, Any] | None = None) -> Any:
         """调用 Codex app-server 原始 RPC；供本地 command 查询状态使用。"""
@@ -249,14 +314,51 @@ class CodexSessionManager:
         with self._lock:
             self._ensure_client()
             session = self.get_session(owner_id, session_id)
-            thread = self._thread_for_session(session, approval_mode=ApprovalMode.deny_all)
+            thread, _model = self._thread_for_session(session, approval_mode=ApprovalMode.deny_all)
         return thread.read()
+
+    def read_session_goal(self, owner_id: str, session_id: str) -> Any:
+        session = self._goal_session(owner_id, session_id)
+        return self.app_server_rpc("thread/goal/get", {"threadId": session.thread_id})
+
+    def set_session_goal(
+        self,
+        owner_id: str,
+        session_id: str,
+        *,
+        objective: str | None = None,
+        status: str | None = None,
+        token_budget: int | None = None,
+    ) -> Any:
+        session = self._goal_session(owner_id, session_id)
+        params: dict[str, Any] = {"threadId": session.thread_id}
+        if objective is not None:
+            params["objective"] = objective
+        if status is not None:
+            params["status"] = status
+        if token_budget is not None:
+            params["tokenBudget"] = token_budget
+        return self.app_server_rpc("thread/goal/set", params)
+
+    def clear_session_goal(self, owner_id: str, session_id: str) -> Any:
+        session = self._goal_session(owner_id, session_id)
+        return self.app_server_rpc("thread/goal/clear", {"threadId": session.thread_id})
 
     def list_threads(self, *, limit: int | None = None, use_state_db_only: bool | None = None) -> Any:
         with self._lock:
             self._ensure_client()
             codex = self._codex
         return codex.thread_list(limit=limit, use_state_db_only=use_state_db_only)
+
+    def _goal_session(self, owner_id: str, session_id: str) -> CodexSession:
+        with self._lock:
+            self._ensure_client()
+            session = self.get_session(owner_id, session_id)
+            if session.thread_id:
+                return session
+            thread, _model = self._thread_for_session(session, approval_mode=ApprovalMode.deny_all)
+            updated = self._set_session_thread(owner_id, session.workbench_id, thread.id)
+            return updated or session
 
     def _thread_for_session(self, session: CodexSession, *, approval_mode):
         workspace = Path(session.workspace_path)
@@ -275,8 +377,34 @@ class CodexSessionManager:
             cwd=str(workspace),
             approval_mode=approval_mode,
         )
-        self._set_session_thread(session.owner_id, session.id, thread.id)
+        session = self._set_session_thread(session.owner_id, session.workbench_id, thread.id)
+        if session is not None:
+            return self._codex.thread_resume(
+                session.thread_id,
+                model=model,
+                cwd=str(workspace),
+                approval_mode=approval_mode,
+            ), model
         return thread, model
+
+    def _replace_thread_for_session(self, session: CodexSession, *, approval_mode) -> tuple[CodexSession, Any, str]:
+        workspace = Path(session.workspace_path)
+        model = self._current_model_unlocked()
+        old_thread_id = session.thread_id
+        thread = self._codex.thread_start(
+            model=model,
+            cwd=str(workspace),
+            approval_mode=approval_mode,
+        )
+        updated_session = self._set_session_thread(session.owner_id, session.workbench_id, thread.id) or session
+        if old_thread_id:
+            self._active_session_ids.discard(old_thread_id)
+            self._running_session_ids.discard(old_thread_id)
+        return updated_session, thread, model
+
+    def _is_missing_rollout_error(self, error: Exception) -> bool:
+        message = str(error).lower()
+        return "no rollout found for thread id" in message
 
     def _current_model_unlocked(self) -> str:
         client = getattr(self._codex, "_client", None)
@@ -319,11 +447,28 @@ class CodexSessionManager:
         ]
 
     def _touch_session(self, owner_id: str, session_id: str) -> None:
-        store.touch_session(owner_id, session_id)
+        session = self.get_session(owner_id, session_id)
+        store.touch_session(owner_id, session.workbench_id)
 
-    def _set_session_thread(self, owner_id: str, session_id: str, thread_id: str) -> None:
-        store.set_session_thread(owner_id, session_id, thread_id)
-        self._active_session_ids.add(session_id)
+    def _set_session_thread(self, owner_id: str, session_id: str, thread_id: str) -> CodexSession | None:
+        record = store.set_session_thread(owner_id, session_id, thread_id)
+        session = _session_from_record(record) if record else None
+        self._active_session_ids.add(thread_id)
+        if session is not None:
+            self._active_session_ids.add(session.id)
+        return session
+
+    def _mark_session_running(self, session: CodexSession) -> None:
+        self._running_session_ids.add(session.id)
+        self._running_session_ids.add(session.workbench_id)
+        if session.thread_id:
+            self._running_session_ids.add(session.thread_id)
+
+    def _mark_session_stopped(self, session: CodexSession) -> None:
+        self._running_session_ids.discard(session.id)
+        self._running_session_ids.discard(session.workbench_id)
+        if session.thread_id:
+            self._running_session_ids.discard(session.thread_id)
 
     def record_message(
         self,
@@ -337,16 +482,17 @@ class CodexSessionManager:
         raw_payload: Any | None = None,
     ) -> dict:
         """保存 Workbench 消息，并刷新 session 保留期。"""
+        session = self.get_session(owner_id, session_id)
         message = store.create_message(
             owner_id=owner_id,
-            session_id=session_id,
+            session_id=session.workbench_id,
             role=role,
             content=content,
             status=status,
             duration_ms=duration_ms,
             raw_payload=raw_payload,
         )
-        store.touch_session(owner_id, session_id)
+        store.touch_session(owner_id, session.workbench_id)
         return message
 
     def workspace_root(self) -> Path:
@@ -367,16 +513,23 @@ class CodexSessionManager:
 
 
 def _session_from_record(record: dict) -> CodexSession:
+    thread_id = record["thread_id"]
+    workbench_id = record["id"]
     return CodexSession(
-        id=record["id"],
+        workbench_id=workbench_id,
+        id=workbench_id,
         owner_id=record["owner_id"],
         space_id=record["space_id"],
         agent_id=record["agent_id"],
-        thread_id=record["thread_id"],
+        thread_id=thread_id,
         workspace_path=record["workspace_path"],
         title=record["title"],
         created_at=record["created_at"],
         updated_at=record["updated_at"],
+        last_message_role=record.get("last_message_role"),
+        last_message_status=record.get("last_message_status"),
+        last_message_content=record.get("last_message_content"),
+        last_message_at=record.get("last_message_at"),
     )
 
 

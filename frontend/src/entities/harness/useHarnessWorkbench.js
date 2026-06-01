@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import i18n from '../../i18n'
-import { HarnessRequestError, workbenchHarness, createHarnessSession, listHarnessMessages, listHarnessSessions, streamHarnessWorkbench } from './harnessApi'
+import { HarnessRequestError, workbenchHarness, createHarnessSession, endHarnessSession, getHarnessGoal, listHarnessMessages, listHarnessSessions, runHarnessCommand, streamHarnessWorkbench } from './harnessApi'
 
 export const DEFAULT_HARNESS_AGENT_ID = 'harness'
 export const DEFAULT_HARNESS_APPROVAL_MODE = 'deny_all'
@@ -167,6 +167,30 @@ function formatHarnessReply(data) {
   return data?.final_response || JSON.stringify(data ?? null, null, 2)
 }
 
+function normalizeHarnessGoal(value) {
+  const goal = value?.goal || value?.result?.goal || value?.payload?.goal || null
+  if (!goal || typeof goal !== 'object') return null
+  return {
+    ...goal,
+    threadId: goal.threadId || goal.thread_id || '',
+    tokenBudget: goal.tokenBudget ?? goal.token_budget ?? null,
+    tokensUsed: goal.tokensUsed ?? goal.tokens_used ?? 0,
+    timeUsedSeconds: goal.timeUsedSeconds ?? goal.time_used_seconds ?? 0,
+  }
+}
+
+function formatCommandReply(command, result) {
+  if (command === '/goal' || command.startsWith('/goal ')) {
+    if (result?.error) return JSON.stringify(result, null, 2)
+    if (result?.cleared) return i18n.t('workbench.harness.goalCleared')
+    const goal = normalizeHarnessGoal(result)
+    if (!goal) return i18n.t('workbench.harness.goalEmpty')
+    const status = goal.status ? ` (${goal.status})` : ''
+    return `${i18n.t('workbench.harness.goalUpdated')}: ${goal.objective || ''}${status}`
+  }
+  return JSON.stringify(result ?? null, null, 2)
+}
+
 function parseRawPayload(value) {
   if (!value || typeof value !== 'string') return value
   try {
@@ -274,6 +298,7 @@ export function useHarnessWorkbench({
   const [agentId, setAgentId] = useState(initialAgentId)
   const [approvalMode, setApprovalMode] = useState(initialApprovalMode)
   const [skillNames, setSkillNames] = useState(initialSkillNames)
+  const [goalsBySessionId, setGoalsBySessionId] = useState({})
   const [responding, setResponding] = useState(false)
   const [status, setStatus] = useState(null)
   const onAuthErrorRef = useRef(onAuthError)
@@ -286,6 +311,7 @@ export function useHarnessWorkbench({
     () => sessions.find((session) => session.id === activeSessionId) || null,
     [activeSessionId, sessions],
   )
+  const activeGoal = activeSessionId ? goalsBySessionId[activeSessionId] || null : null
 
   const updateMessage = useCallback((id, patchOrUpdater) => {
     setMessages((current) => current.map((message) => {
@@ -312,6 +338,11 @@ export function useHarnessWorkbench({
       const nextSessions = data.sessions || data || []
       setStatus(data)
       setSessions(nextSessions)
+      setActiveSessionId((current) => {
+        if (!current || nextSessions.some((session) => session.id === current)) return current
+        const matchedSession = nextSessions.find((session) => session.thread_id === current || session.workbench_id === current)
+        return matchedSession?.id || current
+      })
       return nextSessions
     } catch (error) {
       handleError(error, i18n.t('workbench.harness.sessionsFailed'))
@@ -343,6 +374,7 @@ export function useHarnessWorkbench({
   const resetWorkbench = useCallback(() => {
     setActiveSessionId('')
     setMessages([])
+    setGoalsBySessionId({})
   }, [])
 
   const loadSessionMessages = useCallback(async (sessionId) => {
@@ -361,34 +393,85 @@ export function useHarnessWorkbench({
     }
   }, [handleError, token])
 
+  const refreshGoal = useCallback(async (sessionId) => {
+    if (!token || !sessionId) return null
+    try {
+      const data = await getHarnessGoal(token, sessionId)
+      const goal = normalizeHarnessGoal(data)
+      setGoalsBySessionId((current) => ({ ...current, [sessionId]: goal }))
+      return goal
+    } catch (error) {
+      handleError(error, i18n.t('workbench.harness.goalFailed'))
+      throw error
+    }
+  }, [handleError, token])
+
   const selectSession = useCallback((sessionId) => {
     setActiveSessionId(sessionId || '')
     if (sessionId) {
       loadSessionMessages(sessionId)
+      refreshGoal(sessionId)
     } else {
       setMessages([])
     }
-  }, [loadSessionMessages])
+  }, [loadSessionMessages, refreshGoal])
 
   const selectSpace = useCallback((nextSpaceId) => {
     setSpaceId(nextSpaceId || DEFAULT_HARNESS_SPACE_ID)
     setActiveSessionId('')
     setMessages([])
+    setGoalsBySessionId({})
   }, [])
+
+  const deleteSession = useCallback(async (sessionId) => {
+    if (!token || !sessionId) return false
+
+    try {
+      await endHarnessSession(token, sessionId)
+      setSessions((current) => current.filter((session) => session.id !== sessionId))
+      if (activeSessionId === sessionId) {
+        setActiveSessionId('')
+        setMessages([])
+        setGoalsBySessionId((current) => {
+          const next = { ...current }
+          delete next[sessionId]
+          return next
+        })
+      }
+      return true
+    } catch (error) {
+      handleError(error, i18n.t('workbench.harness.sessionsFailed'))
+      throw error
+    }
+  }, [activeSessionId, handleError, token])
+
+  const startSession = useCallback(async ({ title = null } = {}) => {
+    if (!token) return null
+
+    try {
+      const session = await createHarnessSession(token, {
+        space_id: spaceId,
+        agent_id: agentId,
+        title,
+      })
+      setActiveSessionId(session.id)
+      setMessages([])
+      setGoalsBySessionId((current) => ({ ...current, [session.id]: null }))
+      setSessions((current) => current.some((item) => item.id === session.id) ? current : [session, ...current])
+      return session
+    } catch (error) {
+      handleError(error, i18n.t('workbench.harness.sessionsFailed'))
+      throw error
+    }
+  }, [agentId, handleError, spaceId, token])
 
   const ensureSession = useCallback(async (content) => {
     if (activeSessionId) return activeSessionId
 
-    const session = await createHarnessSession(token, {
-      space_id: spaceId,
-      agent_id: agentId,
-      title: content?.slice(0, 80) || null,
-    })
+    const session = await startSession({ title: content?.slice(0, 80) || null })
 
-    setActiveSessionId(session.id)
-    setSessions((current) => current.some((item) => item.id === session.id) ? current : [session, ...current])
     return session.id
-  }, [activeSessionId, agentId, spaceId, token])
+  }, [activeSessionId, startSession])
 
   const sendPlainMessage = useCallback(async (sessionId, content) => {
     const data = await workbenchHarness(token, sessionId, {
@@ -568,6 +651,16 @@ export function useHarnessWorkbench({
           const method = notification?.method
           const payload = notification?.payload || {}
 
+          if (method === 'thread/goal/updated') {
+            setGoalsBySessionId((current) => ({ ...current, [sessionId]: normalizeHarnessGoal(payload) }))
+            return
+          }
+
+          if (method === 'thread/goal/cleared') {
+            setGoalsBySessionId((current) => ({ ...current, [sessionId]: null }))
+            return
+          }
+
           if (method === 'turn/started') {
             turnId = payload.turn?.id || turnId
             turnStartedAtMs = payload.started_at_ms || Date.now()
@@ -701,28 +794,56 @@ export function useHarnessWorkbench({
     setResponding(true)
     setMessages((current) => [...current, { id: createHarnessMessageId('user'), role: 'user', content: trimmed }])
 
+    let currentSessionId = activeSessionId
     try {
       const sessionId = await ensureSession(trimmed)
+      currentSessionId = sessionId
+      if (trimmed.startsWith('/')) {
+        const data = await runHarnessCommand(token, sessionId, { command: trimmed })
+        const goal = normalizeHarnessGoal(data)
+        if (trimmed === '/goal' || trimmed.startsWith('/goal ')) {
+          setGoalsBySessionId((current) => ({
+            ...current,
+            [sessionId]: data?.result?.cleared ? null : goal,
+          }))
+        }
+        setMessages((current) => [...current, {
+          id: createHarnessMessageId('assistant-command'),
+          role: 'assistant',
+          content: formatCommandReply(data?.command || trimmed, data?.result),
+        }])
+        return
+      }
+      setSessions((current) => current.map((session) => (
+        session.id === sessionId ? { ...session, running: true, state: 'running' } : session
+      )))
       if (mode === 'plain') {
         await sendPlainMessage(sessionId, trimmed)
       } else {
         await sendStreamingMessage(sessionId, trimmed)
       }
-      await refreshSessions()
     } catch (error) {
       const message = handleError(error, i18n.t('workbench.harness.chatFailed'))
       setMessages((current) => [...current, { id: createHarnessMessageId('error'), role: 'error', content: message }])
     } finally {
+      try {
+        await refreshSessions()
+        if (currentSessionId) await refreshGoal(currentSessionId)
+      } catch {
+        // refreshSessions already renders the user-facing notification.
+      }
       setResponding(false)
     }
-  }, [ensureSession, handleError, refreshSessions, responding, sendPlainMessage, sendStreamingMessage])
+  }, [activeSessionId, ensureSession, handleError, refreshGoal, refreshSessions, responding, sendPlainMessage, sendStreamingMessage, token])
 
   return {
     activeSession,
     activeSessionId,
+    activeGoal,
     agentId,
     approvalMode,
     messages,
+    deleteSession,
     refreshSessions,
     resetWorkbench,
     responding,
@@ -736,6 +857,7 @@ export function useHarnessWorkbench({
     setSkillNames,
     skillNames,
     spaceId,
+    startSession,
     status,
   }
 }

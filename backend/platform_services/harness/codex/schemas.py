@@ -3,6 +3,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 CodexApprovalMode = Literal["deny_all", "auto_review"]
+CodexSessionState = Literal["running", "succeeded", "failed"]
 
 
 class CodexSessionCreateRequest(BaseModel):
@@ -13,6 +14,7 @@ class CodexSessionCreateRequest(BaseModel):
 
 class CodexSessionResponse(BaseModel):
     id: str
+    workbench_id: str | None = None
     space_id: str
     agent_id: str
     thread_id: str | None = None
@@ -21,6 +23,9 @@ class CodexSessionResponse(BaseModel):
     created_at: str
     updated_at: str
     running: bool
+    state: CodexSessionState = "succeeded"
+    last_message: str | None = None
+    last_message_at: str | None = None
 
 
 class CodexSessionListResponse(BaseModel):
@@ -42,6 +47,10 @@ class CodexMessageResponse(BaseModel):
 
 class CodexMessageListResponse(BaseModel):
     messages: list[CodexMessageResponse]
+
+
+class CodexGoalResponse(BaseModel):
+    goal: Any | None = None
 
 
 class CodexChatRequest(BaseModel):
