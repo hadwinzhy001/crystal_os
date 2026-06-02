@@ -1,7 +1,9 @@
-import { Badge, Box, Group, Stack, Switch, Text, Title } from '@mantine/core'
+import { Badge, Box, Group, Stack, Text, Title } from '@mantine/core'
 import { IconSparkles } from '@tabler/icons-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
+import OnOffSwitch from '../../shared/ui/OnOffSwitch'
 import { workspaceStyles as styles } from '../../widgets/workspace/workspaceStyles'
 
 const SYSTEM_SKILLS = [
@@ -34,6 +36,9 @@ const SYSTEM_SKILLS = [
 
 export default function SkillPage() {
   const { t } = useTranslation()
+  const [enabledSkills, setEnabledSkills] = useState(() => (
+    Object.fromEntries(SYSTEM_SKILLS.map((skill) => [skill.id, true]))
+  ))
 
   return (
     <Box component="section" className={styles.coreWorkspace} aria-label={t('skills.aria')}>
@@ -72,13 +77,15 @@ export default function SkillPage() {
                       <Text className="m-0 text-[13px] leading-5 text-dashboard-muted">{t(skill.descriptionKey)}</Text>
                     </Stack>
                   </Group>
-                  <Switch
+                  <OnOffSwitch
                     aria-label={t('skills.enabledAria', { name: skill.title })}
-                    checked
-                    className="flex-none"
-                    label={t('skills.enabled')}
-                    readOnly
-                    size="sm"
+                    checked={enabledSkills[skill.id] ?? true}
+                    onChange={(checked) => {
+                      setEnabledSkills((current) => ({
+                        ...current,
+                        [skill.id]: checked,
+                      }))
+                    }}
                   />
                 </Group>
               </Box>
