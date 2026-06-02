@@ -21,6 +21,7 @@ class CodexSessionResponse(BaseModel):
     workspace_path: str
     sandbox: str = "workspace_write"
     approval_mode: str = "deny_all"
+    memory_enabled: bool = True
     title: str | None = None
     created_at: str
     updated_at: str

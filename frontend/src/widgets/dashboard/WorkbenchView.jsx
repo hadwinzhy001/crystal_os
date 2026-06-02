@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Box, Button, Group, Menu, ScrollArea, Stack, Text, TextInput, ThemeIcon } from '@mantine/core'
-import { IconArrowUpRight, IconDots, IconPlus, IconSearch, IconSparkles } from '@tabler/icons-react'
+import { IconArrowUpRight, IconChevronDown, IconCopy, IconDots, IconInfoCircle, IconPlus, IconSearch, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
@@ -98,6 +98,12 @@ function spaceLabelForSession(spaces, session) {
 function spaceLabelForId(spaces, spaceId) {
   const space = spaces.find((item) => item.id === spaceId || item.biz_id === spaceId)
   return space?.name || space?.title || spaceId || ''
+}
+
+function copyText(value) {
+  const text = String(value || '')
+  if (!text || !navigator?.clipboard?.writeText) return
+  navigator.clipboard.writeText(text).catch(() => {})
 }
 
 function WorkbenchSessionModule({
@@ -232,6 +238,13 @@ function SessionContextBar({
   const goalStatus = activeGoal?.status
     ? t(`workbench.contextBar.goalStatus.${activeGoal.status}`, { defaultValue: activeGoal.status })
     : status
+  const hasLinkedSpace = Boolean(spaceName && activeSession)
+  const memoryLabel = activeSession?.memory_enabled === false
+    ? t('space.memory.disabled')
+    : t('space.memory.enabled')
+  const approvalLabel = t(`space.approvalMode.${activeSession?.approval_mode || 'deny_all'}`, { defaultValue: activeSession?.approval_mode || 'deny_all' })
+  const sandboxLabel = t(`space.sandbox.${activeSession?.sandbox || 'workspace_write'}`, { defaultValue: activeSession?.sandbox || 'workspace_write' })
+  const cwd = activeSession?.workspace_path || ''
 
   return (
     <Group className={styles.sessionContextBar} justify="space-between" gap={12} wrap="nowrap">
@@ -251,18 +264,64 @@ function SessionContextBar({
           <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.status')}</Text>
           <Text component="span" className={styles.sessionContextValue}>{goalStatus}</Text>
         </Group>
+        {hasLinkedSpace ? (
+          <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+            <Box className={styles.sessionContextDot} />
+            <Text component="span" className={styles.sessionContextLabel}>{t('space.info.memory')}</Text>
+            <Text component="span" className={styles.sessionContextValue}>{memoryLabel}</Text>
+          </Group>
+        ) : null}
       </Group>
 
       <Group gap={10} wrap="nowrap">
-        <Button
-          className={styles.sessionContextOpenButton}
-          disabled={disabled || !spaceName}
-          rightSection={<IconArrowUpRight size={15} stroke={1.8} />}
-          variant="default"
-          onClick={onOpenSpace}
-        >
-          {t('workbench.contextBar.openSpace')}
-        </Button>
+        {hasLinkedSpace ? (
+          <Menu position="bottom-end" width={360} shadow="md">
+            <Menu.Target>
+              <Button
+                className={styles.sessionContextMoreButton}
+                leftSection={<IconInfoCircle size={15} stroke={1.8} />}
+                rightSection={<IconChevronDown size={14} stroke={1.8} />}
+                variant="default"
+              >
+                {t('workbench.contextBar.more')}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown className={styles.sessionContextMenu}>
+              <Box className={styles.sessionContextInfoRow}>
+                <Text className={styles.sessionContextInfoLabel}>{t('space.info.approvalMode')}</Text>
+                <Text className={styles.sessionContextInfoValue}>{approvalLabel}</Text>
+              </Box>
+              <Box className={styles.sessionContextInfoRow}>
+                <Text className={styles.sessionContextInfoLabel}>{t('space.info.sandbox')}</Text>
+                <Text className={styles.sessionContextInfoValue}>{sandboxLabel}</Text>
+              </Box>
+              <Box className={styles.sessionContextInfoRow}>
+                <Text className={styles.sessionContextInfoLabel}>{t('space.info.codexCwd')}</Text>
+                <Group className={styles.sessionContextCwdValue} gap={8} wrap="nowrap">
+                  <Text className={styles.sessionContextInfoValue} title={cwd}>{cwd || t('space.info.unset')}</Text>
+                  <ActionIcon
+                    aria-label={t('workbench.contextBar.copyCwd')}
+                    className={styles.sessionContextCopyButton}
+                    disabled={!cwd}
+                    size={26}
+                    variant="subtle"
+                    onClick={() => copyText(cwd)}
+                  >
+                    <IconCopy size={14} stroke={1.8} />
+                  </ActionIcon>
+                </Group>
+              </Box>
+              <Menu.Item
+                className={styles.sessionContextMenuItem}
+                disabled={disabled}
+                rightSection={<IconArrowUpRight size={15} stroke={1.8} />}
+                onClick={onOpenSpace}
+              >
+                {t('workbench.contextBar.openSpace')}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        ) : null}
       </Group>
     </Group>
   )

@@ -34,6 +34,7 @@ def _session_response(session, running: bool = False) -> CodexSessionResponse:
         workspace_path=session.workspace_path,
         sandbox=session.sandbox,
         approval_mode=session.approval_mode,
+        memory_enabled=session.memory_enabled,
         title=session.title,
         created_at=session.created_at,
         updated_at=session.updated_at,
