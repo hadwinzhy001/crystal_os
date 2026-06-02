@@ -16,7 +16,7 @@ Crystal OS 是一个本地优先的 AI 工作空间。当前仓库包含前端�
 - Frontend：React 19、Vite、Mantine 9、mantine-datatable、Tailwind CSS
 - Backend：Python 3.12、FastAPI、Pydantic v2、psycopg 3
 - Runtime：Docker Compose、PostgreSQL 16
-- AI Runtime：`openai-codex-cli-bin` / Codex Python SDK `0.135.0`
+- AI Runtime：`openai-codex-cli-bin` / Codex Python SDK `0.136.0`
 
 ## 目录结构
 
@@ -56,7 +56,7 @@ DEFAULT_ADMIN_PASSWORD=1234abcd
 
 ENABLE_DEV_DB=true
 CODEX_SDK_MODEL=gpt-5.5
-CODEX_CLI_VERSION=0.135.0
+CODEX_CLI_VERSION=0.136.0
 
 OSS_BUCKET=
 OSS_ENDPOINT=
@@ -204,7 +204,7 @@ Workbench 会为 Space 创建或复用 workspace：
 crystal-os-workspace/spaces/<space-slug>/
 ```
 
-Codex SDK 0.135.0 支持在 thread/turn 级别设置 `approval_mode`、`sandbox`、`model`、`service_tier` 等参数。当前后端默认通过 workspace cwd 运行，并按 Space/session 保存 thread 映射。
+Codex SDK 0.136.0 支持在 thread/turn 级别设置 `approval_mode`、`sandbox`、`model`、`service_tier` 等参数。当前后端默认通过 workspace cwd 运行，并按 Space/session 保存 thread 映射。
 
 相关代码：
 

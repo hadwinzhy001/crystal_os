@@ -8,7 +8,7 @@ from pathlib import Path
 from time import monotonic
 from typing import Any
 
-from openai_codex import AppServerConfig, ApprovalMode, Codex, Sandbox
+from openai_codex import ApprovalMode, Codex, CodexConfig, Sandbox
 
 from core.config import CODEX_BIN, CODEX_SDK_MODEL, WORKSPACE_ROOT
 from platform_services.harness.codex.schemas import CodexApprovalMode
@@ -293,7 +293,7 @@ class CodexSessionManager:
         }
         if CODEX_BIN.strip():
             config_kwargs["codex_bin"] = CODEX_BIN.strip()
-        config = AppServerConfig(**config_kwargs)
+        config = CodexConfig(**config_kwargs)
         codex = Codex(config=config)
 
         # 本地开发优先使用挂载的 auth.json；如果注入 OPENAI_API_KEY，则显式登录一次。

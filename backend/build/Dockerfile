@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG BACKEND_BASE_IMAGE=crystal-os-codex-base:codex-0.135.0
+ARG BACKEND_BASE_IMAGE=crystal-os-codex-base:codex-0.136.0
 FROM ${BACKEND_BASE_IMAGE} AS runtime
 
 WORKDIR /app
