@@ -206,7 +206,7 @@ function usageFromPayload(payload) {
     || payload?.tokenUsage
     || payload?.result?.usage
     || payload?.raw_payload?.usage
-  const last = usageSource?.last || null
+  const last = usageSource?.last || usageSource?.total || null
   const id = payload?.id
     || payload?.turn_id
     || payload?.turnId
@@ -227,7 +227,7 @@ function usageFromPayload(payload) {
 function extractHarnessUsage(value) {
   const payload = parseRawPayload(value)
   const directUsage = usageFromPayload(payload) || usageFromPayload(payload?.payload)
-  if (directUsage) return directUsage
+  if (directUsage?.last) return directUsage
 
   const events = Array.isArray(payload?.events) ? payload.events : []
   for (let index = events.length - 1; index >= 0; index -= 1) {
@@ -236,16 +236,17 @@ function extractHarnessUsage(value) {
       || usageFromPayload(event?.payload)
       || usageFromPayload(event?.payload?.turn)
       || usageFromPayload(event?.payload?.item)
-    if (nestedUsage) {
+    if (nestedUsage?.last) {
       return {
+        ...(directUsage || {}),
         ...nestedUsage,
-        model: nestedUsage.model || payload?.model || '',
-        costEstimate: nestedUsage.costEstimate || payload?.cost_estimate || null,
+        model: nestedUsage.model || directUsage?.model || payload?.model || '',
+        costEstimate: nestedUsage.costEstimate || directUsage?.costEstimate || payload?.cost_estimate || null,
       }
     }
   }
 
-  return null
+  return directUsage || null
 }
 
 function hydratePersistedMessage(message) {

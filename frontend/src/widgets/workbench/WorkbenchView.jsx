@@ -30,12 +30,6 @@ export function buildMessageGroups(messages) {
   return groups
 }
 
-function assistantLabelForSpace(spaces, spaceId, fallback, formatSpaceAssistant) {
-  const space = spaces.find((item) => item.id === spaceId)
-  const name = space?.name || spaceId || fallback
-  return name ? formatSpaceAssistant(name) : fallback
-}
-
 function formatSessionTime(value) {
   if (!value) return ''
   const date = new Date(value)
@@ -329,7 +323,7 @@ function SessionContextBar({
   )
 }
 
-function TokenUsage({ usage }) {
+function TokenUsage({ usage, meta = '' }) {
   const { t } = useTranslation()
   const last = usage?.last || null
   if (!last || typeof last !== 'object') return null
@@ -348,16 +342,17 @@ function TokenUsage({ usage }) {
   const estimatedCost = Number.isFinite(usage.costEstimate?.total_cost)
     ? `$${usage.costEstimate.total_cost.toFixed(4)}`
     : ''
-  const estimatedCurrency = usage.costEstimate?.currency || ''
-  const estimatedCostLabel = estimatedCost ? t('workbench.estimatedCost', { amount: estimatedCost }) : ''
-  const estimatedCostSummary = estimatedCost
-    ? t('workbench.estimatedCost', { amount: [estimatedCost, estimatedCurrency].filter(Boolean).join(' ') })
-    : ''
+  const timeCost = String(meta || '').replace(/^(Total|共)\s+/i, '').trim()
+  const summaryParts = [
+    timeCost ? `Time Cost: ${timeCost}` : '',
+    total ? `${t('workbench.tokenUsage')}: ${total}` : '',
+    estimatedCost ? `Est: ${estimatedCost}` : '',
+  ].filter(Boolean)
 
   return (
     <details className={styles.chatUsage}>
       <summary className={styles.chatUsageSummary}>
-        {[t('workbench.tokenUsage'), total, estimatedCostSummary || estimatedCostLabel].filter(Boolean).join(' · ')}
+        {summaryParts.join(' · ')}
       </summary>
       {usage.model ? <Box className={styles.chatUsageId}>model: {usage.model}</Box> : null}
       {usage.id ? <Box className={styles.chatUsageId}>id: {usage.id}</Box> : null}
@@ -373,14 +368,14 @@ function TokenUsage({ usage }) {
   )
 }
 
-function ChatBubble({ assistantName, message, isUser, showUsage = true }) {
+function ChatBubble({ message, isUser, showUsage = true, usageMeta = '' }) {
   const isError = message.role === 'error'
 
   return (
     <Stack gap={5}>
       <Box className={`${styles.chatBubble} ${isUser ? styles.chatBubbleUser : styles.chatBubbleAssistant} ${isError ? 'border-red-300 bg-red-50 text-red-900' : ''}`}>
         <MarkdownContent content={message.content || '...'} />
-        {!isUser && !isError && showUsage ? <TokenUsage usage={message.usage} /> : null}
+        {!isUser && !isError && showUsage ? <TokenUsage usage={message.usage} meta={usageMeta} /> : null}
       </Box>
     </Stack>
   )
@@ -433,12 +428,14 @@ function ChatProgressRow({ isRunning, message }) {
   )
 }
 
-export function ChatMessageGroup({ assistantName, group, runningEventId }) {
+export function ChatMessageGroup({ group, runningEventId }) {
   const isUser = group.role === 'user'
   const assistantMeta = group.messages.find((message) => message.turnMeta)?.turnMeta || group.messages.find((message) => message.meta)?.meta || ''
-  const lastUsageMessageId = !isUser
-    ? [...group.messages].reverse().find((message) => message.role !== 'event' && message.role !== 'error')?.id
-    : ''
+  const lastUsageMessage = !isUser
+    ? [...group.messages].reverse().find((message) => message.role !== 'event' && message.role !== 'error')
+    : null
+  const lastUsageMessageId = lastUsageMessage?.id || ''
+  const usageMeta = lastUsageMessage?.turnMeta || lastUsageMessage?.meta || assistantMeta
 
   return (
     <Group className={`${styles.chatMessage} ${isUser ? styles.chatMessageUser : ''}`} align="flex-start">
@@ -448,32 +445,23 @@ export function ChatMessageGroup({ assistantName, group, runningEventId }) {
         </ThemeIcon>
       ) : null}
       <Stack className={styles.chatBubbleStack} gap={8}>
-        {!isUser ? (
-          <Group className={styles.chatAuthorLine} gap={8}>
-            <Text className={styles.chatAuthor}>{assistantName}</Text>
-            {assistantMeta ? <Text className={styles.chatMeta}>{assistantMeta}</Text> : null}
-          </Group>
-        ) : null}
         {group.messages.map((message) => (
           message.role === 'event'
             ? <ChatProgressRow isRunning={message.id === runningEventId} message={message} key={message.id} />
-            : <ChatBubble assistantName={assistantName} isUser={isUser} message={message} showUsage={message.id === lastUsageMessageId} key={message.id} />
+            : <ChatBubble isUser={isUser} message={message} showUsage={message.id === lastUsageMessageId} usageMeta={usageMeta} key={message.id} />
         ))}
       </Stack>
     </Group>
   )
 }
 
-export function ChatTypingIndicator({ assistantName }) {
+export function ChatTypingIndicator() {
   return (
     <Group className={styles.chatMessage} align="flex-start">
       <ThemeIcon className={styles.chatAvatar} variant="light">
         <IconSparkles size={18} stroke={1.8} />
       </ThemeIcon>
       <Stack className={styles.chatBubbleStack} gap={8}>
-        <Group className={styles.chatAuthorLine} gap={8}>
-          <Text className={styles.chatAuthor}>{assistantName}</Text>
-        </Group>
         <Group className={styles.chatThinkingRow} align="center">
           <Box className={styles.chatThinkingDot} />
         </Group>
@@ -518,10 +506,6 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
   const runningEventId = useMemo(() => visibleMessages.findLast?.((message) => message.role === 'event' && message.status === 'running')?.id
     || [...visibleMessages].reverse().find((message) => message.role === 'event' && message.status === 'running')?.id
     || '', [visibleMessages])
-  const assistantName = useMemo(
-    () => assistantLabelForSpace(spaces, spaceId, t('workbench.assistantName'), (name) => t('workbench.spaceAssistantName', { name })),
-    [spaceId, spaces, t],
-  )
   const activeSpaceName = useMemo(
     () => (activeSession ? spaceLabelForId(spaces, activeSession.space_id) : ''),
     [activeSession, spaces],
@@ -636,9 +620,9 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
           ) : (
             <Stack className={styles.chatMessages} gap={18}>
               {messageGroups.map((group) => (
-                <ChatMessageGroup assistantName={assistantName} group={group} key={group.id} runningEventId={runningEventId} />
+                <ChatMessageGroup group={group} key={group.id} runningEventId={runningEventId} />
               ))}
-              {typingVisible ? <ChatTypingIndicator assistantName={assistantName} /> : null}
+              {typingVisible ? <ChatTypingIndicator /> : null}
             </Stack>
           )}
         </ScrollArea>
