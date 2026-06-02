@@ -274,14 +274,21 @@ const en = {
     },
   },
   skills: {
-    aria: 'System skills',
-    description: 'System skills are bundled with Codex and available by default.',
+    aria: 'Skills',
+    description: 'Manage bundled system skills and skills created in this Space.',
     enabled: 'Enabled',
     enabledAria: '{{name}} enabled',
     systemBadge: 'Default on',
     systemLabel: 'System',
     systemSource: 'System skills reference openai/skills skills/.system and are enabled by default for Codex sessions.',
+    spaceEmptyDescription: 'Skills created for the current Space will appear here once connected.',
+    spaceEmptyTitle: 'No Space skills yet',
+    spaceLabel: 'Space',
     title: 'Skills',
+    tabs: {
+      space: 'Space',
+      system: 'System',
+    },
     system: {
       imagegen: {
         description: 'Generate or edit raster images for photos, illustrations, textures, sprites, mockups, or transparent cutouts.',

@@ -274,14 +274,21 @@ const zh = {
     },
   },
   skills: {
-    aria: '系统技能',
-    description: '系统技能随 Codex 内置提供，默认启用。',
+    aria: '技能',
+    description: '管理系统内置技能，以及当前 Space 自己创建的技能。',
     enabled: '已启用',
     enabledAria: '{{name}} 已启用',
     systemBadge: '默认开启',
     systemLabel: '系统',
     systemSource: '系统技能参考 openai/skills 的 skills/.system 目录，并默认对 Codex sessions 启用。',
+    spaceEmptyDescription: '当前 Space 创建的技能接入后会显示在这里。',
+    spaceEmptyTitle: '还没有 Space 技能',
+    spaceLabel: 'Space',
     title: '技能',
+    tabs: {
+      space: 'Space',
+      system: 'System',
+    },
     system: {
       imagegen: {
         description: '生成或编辑图片素材，包括照片、插画、纹理、精灵、mockup 和透明背景素材。',
