@@ -18,7 +18,13 @@ export function getHarnessErrorMessage(error) {
 
 export function formatHarnessDuration(value) {
   if (value === null || value === undefined) return i18n.t('workbench.harness.streaming')
-  if (value < 1000) return `${value}ms`
+  if (value < 1000) return `${Math.max(0.1, value / 1000).toFixed(1)}s`
+  if (value >= 60000) {
+    const totalSeconds = Math.floor(value / 1000)
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
+    return seconds ? `${minutes}m ${seconds}s` : `${minutes}m`
+  }
   return `${(value / 1000).toFixed(1)}s`
 }
 
@@ -525,8 +531,8 @@ export function useHarnessWorkbench({
     }
     const startTurnTimer = () => {
       if (turnTimer) return
-      updateTurnMeta(formatHarnessDuration(0))
-      turnTimer = window.setInterval(() => updateTurnMeta(formatHarnessDuration(Date.now() - turnStartedAtMs)), 1000)
+      updateTurnMeta(formatHarnessDuration(100))
+      turnTimer = window.setInterval(() => updateTurnMeta(formatHarnessDuration(Date.now() - turnStartedAtMs)), 100)
     }
     const updateRunningMeta = (entry) => {
       if (!entry?.startedAtMs) return

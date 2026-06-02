@@ -45,7 +45,7 @@ const zh = {
   workbench: {
     addAttachment: '添加文件等',
     composerLabel: '给 Crystal OS 发消息',
-    emptyInputPlaceholder: '有问题，尽管问',
+    emptyInputPlaceholder: '在这个空间里提问...',
     emptyReadyTitle: '准备好了，随时开始',
     inputPlaceholder: '输入任何问题...',
     newSession: '新会话',
@@ -56,6 +56,8 @@ const zh = {
       defaultSpace: '空间',
       label: '选择空间',
       menuTitle: '空间',
+      switchSpace: '切换空间',
+      workingIn: 'Working in',
     },
     sessions: {
       defaultTitle: '新聊天',

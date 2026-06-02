@@ -4,19 +4,15 @@ This directory is mounted into containers as `/workspace`.
 
 Layout:
 
-- `global/`: long-lived workspace for the global Codex assistant.
-- `global/analysis/`: per-upload analysis workspaces owned by the global assistant, e.g. `global/analysis/{job_id}/`.
-- `global/skills/`: global assistant skills, such as upload analysis and source classification.
-- `spaces/`: per-space Codex workspaces, e.g. `spaces/{space_id}/`.
-- `spaces/_template/`: template for new Space workspaces.
-- `shared/skills/`: shared Codex skills available to all Space assistants, such as backend/frontend coding skills.
+- `.codex-auth.json`: optional seed auth file mounted from the host and copied into each owner's Codex home on first use.
+- `owners/`: per-owner workspace roots, e.g. `owners/{owner_id}/`.
+- `owners/{owner_id}/.codex/`: that owner's `CODEX_HOME`, used for Codex auth, config, state, logs, sessions, skills, and cache.
+- `owners/{owner_id}/spaces/{space_id}/`: per-space Codex working directory.
 
-Skill loading:
+Per-space workspace shape:
 
-- Global skills: `/workspace/global/skills/{skill_name}/SKILL.md`.
-- Shared Space skills: `/workspace/shared/skills/{skill_name}/SKILL.md`.
-- Space-private skills: `/workspace/spaces/{space_id}/skills/{skill_name}/SKILL.md`.
-- A Codex turn can receive both as separate `SkillInput` entries while using `/workspace/spaces/{space_id}` as `cwd`.
+- `context/`: Space-local context files and summaries.
+- `memory/`: Space-local durable memory/cache managed by the app.
+- `skills/`: Space-private Codex skills, e.g. `skills/{skill_name}/SKILL.md`.
 
-Only this template structure should be committed. Runtime files created under these
-folders are ignored by Git.
+Runtime owner and Space files are created under `owners/` and should not be committed.

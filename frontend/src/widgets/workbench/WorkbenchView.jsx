@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActionIcon, Box, Button, Group, Menu, ScrollArea, Stack, Text, TextInput, ThemeIcon } from '@mantine/core'
-import { IconArrowUpRight, IconChevronDown, IconCopy, IconDots, IconInfoCircle, IconPlus, IconSearch, IconSparkles } from '@tabler/icons-react'
+import { ActionIcon, Box, Button, Group, Menu, ScrollArea, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core'
+import { IconArrowUpRight, IconCheck, IconChevronDown, IconCopy, IconDots, IconInfoCircle, IconPlus, IconSearch, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
@@ -92,6 +92,10 @@ function spaceLabelForSession(spaces, session) {
 function spaceLabelForId(spaces, spaceId) {
   const space = spaces.find((item) => item.id === spaceId || item.biz_id === spaceId)
   return space?.name || space?.title || spaceId || ''
+}
+
+function spaceIdForOption(space) {
+  return space?.id || space?.biz_id || space?.value || ''
 }
 
 function copyText(value) {
@@ -211,6 +215,66 @@ function WorkbenchSessionModule({
         </Stack>
       </ScrollArea>
     </Box>
+  )
+}
+
+function SpaceComposerSelector({
+  disabled,
+  onSelectSpace,
+  spaceId,
+  spaces,
+}) {
+  const { t } = useTranslation()
+  const currentSpaceName = spaceLabelForId(spaces, spaceId) || t('workbench.spaceSelector.defaultSpace')
+  const hasSpaces = spaces.length > 0
+
+  return (
+    <Menu
+      classNames={{ dropdown: styles.chatSpaceSelectorDropdown, item: styles.chatSpaceSelectorItem, label: styles.chatSpaceSelectorLabel }}
+      disabled={disabled || !hasSpaces}
+      position="top-start"
+      shadow="md"
+      width={240}
+      withinPortal
+    >
+      <Menu.Target>
+        <UnstyledButton
+          aria-label={t('workbench.spaceSelector.label')}
+          className={styles.chatSpaceSelectorTarget}
+          disabled={disabled || !hasSpaces}
+        >
+          <Group gap={12} justify="center" wrap="nowrap">
+            <Group className={styles.chatSpaceSelectorButton} gap={8} wrap="nowrap">
+              <Text component="span" className={styles.chatSpaceSelectorPrefix}>{t('workbench.spaceSelector.workingIn')}</Text>
+              <Text component="span" className={styles.chatSpaceSelectorButtonLabel}>{currentSpaceName}</Text>
+              <IconChevronDown size={14} stroke={1.8} />
+            </Group>
+            <Text component="span" className={styles.chatSpaceSelectorSwitch}>{t('workbench.spaceSelector.switchSpace')}</Text>
+          </Group>
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{t('workbench.spaceSelector.menuTitle')}</Menu.Label>
+        {spaces.map((space) => {
+          const optionId = spaceIdForOption(space)
+          const label = space?.name || space?.title || optionId
+          const selected = optionId === spaceId
+          return (
+            <Menu.Item
+              className={selected ? styles.chatSpaceSelectorItemActive : ''}
+              disabled={!optionId}
+              key={optionId || label}
+              leftSection={selected ? <IconCheck size={15} stroke={1.9} /> : <Box className="h-[15px] w-[15px]" />}
+              onClick={() => {
+                if (optionId && optionId !== spaceId) onSelectSpace(optionId)
+              }}
+            >
+              <Text component="span" className="block truncate">{label}</Text>
+            </Menu.Item>
+          )
+        })}
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
@@ -385,6 +449,9 @@ function ChatProgressRow({ isRunning, message }) {
   const [title, ...detailLines] = String(message.content || '...').split('\n')
   const details = detailLines.map((line) => line.trim()).filter(Boolean)
   const [primaryDetail, ...nestedDetails] = details
+  const progressMeta = message.turnMeta || message.meta || ''
+  const progressTitleText = (title || '...').trim()
+  const progressTitle = progressMeta ? `${progressTitleText} (${progressMeta})` : progressTitleText
   const commandTitle = String(title || '').match(/^(Ran|Run|Failed|Declined)\s+(.+)$/)
   const isCommandProgress = Boolean(commandTitle)
   const dotClass = commandTitle?.[1] === 'Failed'
@@ -404,7 +471,7 @@ function ChatProgressRow({ isRunning, message }) {
               <InlineCode className={styles.chatProgressCommand}>{commandTitle[2]}</InlineCode>
             </span>
           ) : (
-            <MarkdownContent content={title || '...'} />
+            <MarkdownContent content={progressTitle || '...'} />
           )}
         </Box>
         {primaryDetail ? (
@@ -485,6 +552,7 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
     deleteSession,
     messages,
     responding,
+    resetWorkbench,
     selectSession,
     selectSpace,
     sendMessage: sendHarnessMessage,
@@ -555,13 +623,8 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
 
   async function createSession() {
     if (responding) return
-    const defaultSessionTitle = t('workbench.sessions.defaultTitle')
-    const reusableSession = sessions.find((session) => session.space_id === spaceId && isEmptySession(session, defaultSessionTitle))
-    if (reusableSession) {
-      selectSession(reusableSession.id)
-      return
-    }
-    await startSession({ title: defaultSessionTitle })
+    setDraft('')
+    resetWorkbench()
   }
 
   function openActiveSpace() {
@@ -603,6 +666,12 @@ export default function WorkbenchView({ token, spaces = [], onUploadSource }) {
           {messages.length === 0 ? (
             <Stack className={styles.chatEmpty} gap={24} align="center">
               <Text component="h1" className={styles.chatEmptyTitle}>{t('workbench.emptyReadyTitle')}</Text>
+              <SpaceComposerSelector
+                disabled={responding}
+                onSelectSpace={selectSpace}
+                spaceId={spaceId}
+                spaces={spaces}
+              />
               <AIChatComposer
                 addLabel={t('workbench.addAttachment')}
                 addTooltipPosition="top"

@@ -45,7 +45,7 @@ const en = {
   workbench: {
     addAttachment: 'Add files and more',
     composerLabel: 'Message Crystal OS',
-    emptyInputPlaceholder: 'Ask anything',
+    emptyInputPlaceholder: 'Ask anything in this space...',
     emptyReadyTitle: 'Ready when you are',
     inputPlaceholder: 'Ask anything...',
     newSession: 'New session',
@@ -56,6 +56,8 @@ const en = {
       defaultSpace: 'Space',
       label: 'Select space',
       menuTitle: 'Spaces',
+      switchSpace: 'Switch space',
+      workingIn: 'Working in',
     },
     sessions: {
       defaultTitle: 'New chat',
