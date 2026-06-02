@@ -10,7 +10,7 @@ from platform_services.workspace import (
 
 def serialize_space(row):
     """把数据库行转换成 API 返回的 Space 字典。"""
-    return {
+    space = {
         "id": str(row[0]),
         "name": row[1],
         "slug": row[2],
@@ -24,6 +24,10 @@ def serialize_space(row):
         "created_at": row[10].isoformat(),
         "updated_at": row[11].isoformat(),
     }
+    if len(row) > 13:
+        space["owner_id"] = str(row[12])
+        space["owner_name"] = row[13]
+    return space
 
 
 def make_unique_space_slug(cur, owner_id: str, name: str, exclude_space_id: str | None = None) -> str:
@@ -54,10 +58,12 @@ def list_user_spaces(owner_id: str):
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
-                FROM spaces
-                WHERE owner_id = %s
-                ORDER BY created_at ASC
+                SELECT s.id, s.name, s.slug, s.description, s.codex_cwd, s.codex_sandbox, s.codex_approval_mode, s.codex_memory_enabled,
+                       s.icon, s.status, s.created_at, s.updated_at, u.id, u.username
+                FROM spaces s
+                JOIN users u ON u.id = s.owner_id
+                WHERE s.owner_id = %s
+                ORDER BY s.created_at ASC
                 """,
                 (owner_id,),
             )
@@ -96,7 +102,8 @@ def create_user_space(
                 SET codex_cwd = %s
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
+                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled,
+                          icon, status, created_at, updated_at, owner_id, (SELECT username FROM users WHERE users.id = spaces.owner_id)
                 """,
                 (cwd, space_id, owner_id),
             )
@@ -118,7 +125,8 @@ def update_user_space(owner_id: str, space_id: str, name: str):
                     updated_at = NOW()
                 WHERE id = %s
                   AND owner_id = %s
-                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled, icon, status, created_at, updated_at
+                RETURNING id, name, slug, description, codex_cwd, codex_sandbox, codex_approval_mode, codex_memory_enabled,
+                          icon, status, created_at, updated_at, owner_id, (SELECT username FROM users WHERE users.id = spaces.owner_id)
                 """,
                 (name, slug, space_id, owner_id),
             )

@@ -7,6 +7,8 @@ import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 export default function SpaceEmptyView({ space, onBack }) {
   const { t } = useTranslation()
   const infoRows = [
+    [t('space.info.ownerName'), space.owner_name || t('space.info.unset')],
+    [t('space.info.ownerId'), space.owner_id || t('space.info.unset')],
     [t('space.info.id'), space.id],
     [t('space.info.slug'), space.slug],
     [t('space.info.codexCwd'), space.codex_cwd || t('space.info.unset')],
