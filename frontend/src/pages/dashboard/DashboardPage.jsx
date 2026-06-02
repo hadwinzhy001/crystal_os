@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import DashboardShell from '../../widgets/dashboard/DashboardShell'
+import DashboardShell from '../../widgets/shell/DashboardShell'
 
 const DASHBOARD_LOADING_MS = 650
 

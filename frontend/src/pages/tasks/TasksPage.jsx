@@ -1,4 +1,4 @@
-import CoreView from '../../widgets/dashboard/CoreView'
+import CoreView from '../../widgets/tasks/CoreView'
 
 export default function TasksPage() {
   return <CoreView />

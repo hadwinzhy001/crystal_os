@@ -1,6 +1,6 @@
-import DashboardSectionPlaceholder from '../../widgets/dashboard/DashboardSectionPlaceholder'
-import RightTaskPanel from '../../widgets/dashboard/RightTaskPanel'
-import { dashboardSections } from '../../widgets/dashboard/dashboardMockData'
+import DashboardSectionPlaceholder from '../../widgets/home/DashboardSectionPlaceholder'
+import RightTaskPanel from '../../widgets/home/RightTaskPanel'
+import { dashboardSections } from '../../widgets/workspace/demoData'
 import { ProductWorkspaceLayout } from '../../shared/shell/ProductWorkspace'
 
 export default function HomePage({ loading = false }) {

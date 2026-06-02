@@ -6,8 +6,8 @@ import { useNavigate } from 'react-router-dom'
 import { DEFAULT_HARNESS_SPACE_ID, useHarnessWorkbench } from '../../entities/harness/useHarnessWorkbench'
 import AIChatComposer from '../../shared/ui/AIChatComposer'
 import MarkdownContent, { InlineCode } from '../../shared/ui/MarkdownContent'
-import { AddInputModal } from './SourcesView'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { AddInputModal } from '../sources/SourcesView'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 export function buildMessageGroups(messages) {
   const groups = []
@@ -254,22 +254,24 @@ function SessionContextBar({
           <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.linkedSpace')}</Text>
           <Text component="span" className={styles.sessionContextValue}>{spaceName || t('workbench.contextBar.noSpace')}</Text>
         </Group>
-        <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
-          <Box className={styles.sessionContextDot} />
-          <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.goal')}</Text>
-          <Text component="span" className={styles.sessionContextValue}>{goal}</Text>
-        </Group>
-        <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
-          <Box className={styles.sessionContextDot} />
-          <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.status')}</Text>
-          <Text component="span" className={styles.sessionContextValue}>{goalStatus}</Text>
-        </Group>
         {hasLinkedSpace ? (
-          <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
-            <Box className={styles.sessionContextDot} />
-            <Text component="span" className={styles.sessionContextLabel}>{t('space.info.memory')}</Text>
-            <Text component="span" className={styles.sessionContextValue}>{memoryLabel}</Text>
-          </Group>
+          <>
+            <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+              <Box className={styles.sessionContextDot} />
+              <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.goal')}</Text>
+              <Text component="span" className={styles.sessionContextValue}>{goal}</Text>
+            </Group>
+            <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+              <Box className={styles.sessionContextDot} />
+              <Text component="span" className={styles.sessionContextLabel}>{t('workbench.contextBar.status')}</Text>
+              <Text component="span" className={styles.sessionContextValue}>{goalStatus}</Text>
+            </Group>
+            <Group className={styles.sessionContextItem} gap={8} wrap="nowrap">
+              <Box className={styles.sessionContextDot} />
+              <Text component="span" className={styles.sessionContextLabel}>{t('space.info.memory')}</Text>
+              <Text component="span" className={styles.sessionContextValue}>{memoryLabel}</Text>
+            </Group>
+          </>
         ) : null}
       </Group>
 

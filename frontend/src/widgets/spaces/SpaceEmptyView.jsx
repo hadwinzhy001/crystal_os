@@ -2,7 +2,7 @@ import { Box, Button, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@man
 import { IconBox, IconChevronLeft, IconPlus } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 export default function SpaceEmptyView({ space, onBack }) {
   const { t } = useTranslation()

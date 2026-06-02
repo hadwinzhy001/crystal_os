@@ -2,8 +2,8 @@ import { Badge, Box, Group, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title 
 import { IconCpu2, IconPackage, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
-import { coreTaskCards } from './dashboardMockData'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { coreTaskCards } from '../workspace/demoData'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 const statusTone = {
   packaging: 'blue',

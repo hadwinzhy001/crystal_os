@@ -2,8 +2,8 @@ import { Badge, Box, Group, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { IconUsers } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
-import { coreTeamCards } from './dashboardMockData'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { coreTeamCards } from '../workspace/demoData'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 export default function TeamView() {
   const { t } = useTranslation()

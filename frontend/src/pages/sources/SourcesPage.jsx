@@ -1,4 +1,4 @@
-import SourcesView from '../../widgets/dashboard/SourcesView'
+import SourcesView from '../../widgets/sources/SourcesView'
 
 export default function SourcesPage({
   onDeleteSource,

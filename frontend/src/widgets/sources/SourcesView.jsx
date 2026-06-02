@@ -36,7 +36,7 @@ import { useTranslation } from 'react-i18next'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
 import { createSpaceSelectOptions } from '../../entities/space/spaceSelectOptions'
 import { AppDataTableActions } from '../../shared/ui/AppDataTable'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 const PAGE_SIZE_OPTIONS = ['15', '20', '30']
 const INPUT_MODES = ['file', 'url', 'text']

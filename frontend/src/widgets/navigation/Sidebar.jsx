@@ -39,7 +39,7 @@ import logoImage from '../../assets/crystal-logo.svg'
 import { sortSpacesByCreatedAt } from '../../entities/space/spaceSelectOptions'
 import { ProductNavItem, ProductNavSection } from '../../shared/shell/ProductNavigation'
 import ConfirmDeleteModal from '../../shared/ui/ConfirmDeleteModal'
-import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from './dashboardMockData'
+import { agentNavItems, primaryNavItems, spaceIconOptions, systemNavItems } from '../workspace/demoData'
 import { DashboardIcon } from './iconMap'
 import { productSidebarStyles as styles } from '../../shared/shell/productShellStyles'
 

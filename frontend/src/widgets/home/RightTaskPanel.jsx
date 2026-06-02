@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
 import { AppSkeleton, AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
 import { globalInteraction, dashboardText } from '../../shared/ui/uiTokens'
-import { taskGroups } from './dashboardMockData'
+import { taskGroups } from '../workspace/demoData'
 
 const groupToneClasses = {
   amber: 'border-[#ffb020] bg-[#ffb020]',

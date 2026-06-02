@@ -3,8 +3,8 @@ import { Badge, Box, Button, Group, Select, Stack, Text, ThemeIcon, Title } from
 import { IconGitBranch, IconNetwork, IconRoute } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
-import { lineageEdges, lineageNodes } from './dashboardMockData'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { lineageEdges, lineageNodes } from '../workspace/demoData'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 const nodeTone = {
   Context: 'green',

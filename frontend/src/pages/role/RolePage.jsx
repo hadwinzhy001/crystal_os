@@ -1,4 +1,4 @@
-import RoleView from '../../widgets/dashboard/RoleView'
+import RoleView from '../../widgets/role/RoleView'
 
 export default function RolePage() {
   return <RoleView />

@@ -2,8 +2,8 @@ import { Badge, Box, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@m
 import { IconUserCog } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import AppCard from '../../shared/ui/AppCard'
-import { coreRoleCards } from './dashboardMockData'
-import { workspaceStyles as styles } from './workspaceStyles'
+import { coreRoleCards } from '../workspace/demoData'
+import { workspaceStyles as styles } from '../workspace/workspaceStyles'
 
 const statusTone = {
   active: 'green',

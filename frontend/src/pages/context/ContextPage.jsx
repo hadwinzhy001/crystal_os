@@ -1,4 +1,4 @@
-import LineageView from '../../widgets/dashboard/LineageView'
+import LineageView from '../../widgets/context/LineageView'
 
 export default function ContextPage() {
   return <LineageView />

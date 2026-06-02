@@ -1,7 +1,7 @@
 import { Box } from '@mantine/core'
-import DashboardSectionPlaceholder from '../../widgets/dashboard/DashboardSectionPlaceholder'
-import { skillSection } from '../../widgets/dashboard/dashboardMockData'
-import { workspaceStyles as styles } from '../../widgets/dashboard/workspaceStyles'
+import DashboardSectionPlaceholder from '../../widgets/home/DashboardSectionPlaceholder'
+import { skillSection } from '../../widgets/workspace/demoData'
+import { workspaceStyles as styles } from '../../widgets/workspace/workspaceStyles'
 
 export default function SkillPage() {
   return (
