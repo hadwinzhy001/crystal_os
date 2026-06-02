@@ -1,19 +1,17 @@
 import { Suspense, lazy } from 'react'
 import { Box } from '@mantine/core'
-import DashboardSectionPlaceholder from './DashboardSectionPlaceholder'
-import RightTaskPanel from './RightTaskPanel'
-import { ProductWorkspaceLayout, productPageFrame } from '../../shared/shell/ProductWorkspace'
+import { productPageFrame } from '../../shared/shell/ProductWorkspace'
 import { AppSkeletonBlock } from '../../shared/ui/AppSkeleton'
-import { dashboardSections, skillSection } from './dashboardMockData'
-import { workspaceStyles as styles } from './workspaceStyles'
 
-const SourcesView = lazy(() => import('./SourcesView'))
-const WorkbenchView = lazy(() => import('./WorkbenchView'))
-const CoreView = lazy(() => import('./CoreView'))
-const LineageView = lazy(() => import('./LineageView'))
-const RoleView = lazy(() => import('./RoleView'))
-const SpaceEmptyView = lazy(() => import('./SpaceEmptyView'))
-const TeamView = lazy(() => import('./TeamView'))
+const ContextPage = lazy(() => import('../../pages/context/ContextPage'))
+const HomePage = lazy(() => import('../../pages/home/HomePage'))
+const RolePage = lazy(() => import('../../pages/role/RolePage'))
+const SkillPage = lazy(() => import('../../pages/skill/SkillPage'))
+const SourcesPage = lazy(() => import('../../pages/sources/SourcesPage'))
+const SpacePage = lazy(() => import('../../pages/spaces/SpacePage'))
+const TasksPage = lazy(() => import('../../pages/tasks/TasksPage'))
+const TeamPage = lazy(() => import('../../pages/team/TeamPage'))
+const WorkbenchPage = lazy(() => import('../../pages/workbench/WorkbenchPage'))
 
 function WorkspaceFallback() {
   return (
@@ -27,7 +25,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'workbench') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <WorkbenchView token={token} spaces={spaces} onUploadSource={onUploadSource} />
+        <WorkbenchPage token={token} spaces={spaces} onUploadSource={onUploadSource} />
       </Suspense>
     )
   }
@@ -35,7 +33,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'sources') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <SourcesView
+        <SourcesPage
           onDownloadSource={onDownloadSource}
           onDownloadSources={onDownloadSources}
           onDeleteSource={onDeleteSource}
@@ -51,7 +49,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'tasks') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <CoreView />
+        <TasksPage />
       </Suspense>
     )
   }
@@ -59,7 +57,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'team') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <TeamView />
+        <TeamPage />
       </Suspense>
     )
   }
@@ -67,7 +65,7 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'context') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <LineageView />
+        <ContextPage />
       </Suspense>
     )
   }
@@ -75,33 +73,30 @@ export default function Workspace({ activeView = 'home', loading = false, spaces
   if (activeView === 'role') {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <RoleView />
+        <RolePage />
       </Suspense>
     )
   }
 
   if (activeView === 'skill') {
     return (
-      <Box component="section" className={styles.coreWorkspace} aria-label="Skill">
-        <DashboardSectionPlaceholder section={skillSection} />
-      </Box>
+      <Suspense fallback={<WorkspaceFallback />}>
+        <SkillPage />
+      </Suspense>
     )
   }
 
   if (selectedSpace) {
     return (
       <Suspense fallback={<WorkspaceFallback />}>
-        <SpaceEmptyView space={selectedSpace} onBack={onNavigateBack} />
+        <SpacePage selectedSpace={selectedSpace} onNavigateBack={onNavigateBack} />
       </Suspense>
     )
   }
 
   return (
-    <ProductWorkspaceLayout loading={loading} rightPanel={<RightTaskPanel loading={loading} />}>
-      {/* TODO: 对应 tmp/prd/dashboard/04-workspace.md，业务 API 接入后用真实 Dashboard widget 替换占位区。 */}
-      {dashboardSections.map((section) => (
-        <DashboardSectionPlaceholder section={section} key={section.id} />
-      ))}
-    </ProductWorkspaceLayout>
+    <Suspense fallback={<WorkspaceFallback />}>
+      <HomePage loading={loading} />
+    </Suspense>
   )
 }
