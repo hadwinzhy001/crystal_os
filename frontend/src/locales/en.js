@@ -273,6 +273,33 @@ const en = {
       description: 'Reusable capabilities available to Agents and Agent Teams.',
     },
   },
+  skills: {
+    aria: 'System skills',
+    description: 'System skills are bundled with Codex and available by default.',
+    enabled: 'Enabled',
+    enabledAria: '{{name}} enabled',
+    systemBadge: 'Default on',
+    systemLabel: 'System',
+    systemSource: 'System skills reference openai/skills skills/.system and are enabled by default for Codex sessions.',
+    title: 'Skills',
+    system: {
+      imagegen: {
+        description: 'Generate or edit raster images for photos, illustrations, textures, sprites, mockups, or transparent cutouts.',
+      },
+      openaiDocs: {
+        description: 'Use current OpenAI and Codex documentation for API, model, migration, and product guidance.',
+      },
+      pluginCreator: {
+        description: 'Create and scaffold Codex plugins with manifests, optional folders, and marketplace metadata.',
+      },
+      skillCreator: {
+        description: 'Guide creation or updates of reusable Codex skills and their workflow instructions.',
+      },
+      skillInstaller: {
+        description: 'Install curated skills from openai/skills or other repository paths into CODEX_HOME.',
+      },
+    },
+  },
   tasks: {
     panelTitle: 'To Handle',
     viewGroup: 'View all ({{count}})',

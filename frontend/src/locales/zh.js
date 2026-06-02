@@ -273,6 +273,33 @@ const zh = {
       description: 'Agent 和 Agent Team 可复用的能力集合。',
     },
   },
+  skills: {
+    aria: '系统技能',
+    description: '系统技能随 Codex 内置提供，默认启用。',
+    enabled: '已启用',
+    enabledAria: '{{name}} 已启用',
+    systemBadge: '默认开启',
+    systemLabel: '系统',
+    systemSource: '系统技能参考 openai/skills 的 skills/.system 目录，并默认对 Codex sessions 启用。',
+    title: '技能',
+    system: {
+      imagegen: {
+        description: '生成或编辑图片素材，包括照片、插画、纹理、精灵、mockup 和透明背景素材。',
+      },
+      openaiDocs: {
+        description: '查询最新 OpenAI 与 Codex 文档，用于 API、模型、迁移和产品能力判断。',
+      },
+      pluginCreator: {
+        description: '创建和脚手架化 Codex 插件，包括 manifest、可选目录和 marketplace 元数据。',
+      },
+      skillCreator: {
+        description: '指导创建或更新可复用的 Codex skill 及其工作流说明。',
+      },
+      skillInstaller: {
+        description: '从 openai/skills curated 列表或其他仓库路径安装技能到 CODEX_HOME。',
+      },
+    },
+  },
   tasks: {
     panelTitle: '待我处理',
     viewGroup: '查看全部 ({{count}})',
