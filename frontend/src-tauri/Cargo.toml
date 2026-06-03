@@ -1,0 +1,20 @@
+[package]
+name = "crystal-os-desktop"
+version = "0.1.0"
+description = "Crystal OS desktop shell"
+authors = ["Crystal OS"]
+edition = "2021"
+
+[lib]
+name = "crystal_os_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "crystal-os-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

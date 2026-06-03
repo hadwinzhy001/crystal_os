@@ -7,6 +7,11 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
+    "build:desktop": "vite build --mode desktop",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:build:mac": "tauri build --bundles dmg",
+    "desktop:build:windows": "tauri build --bundles msi",
     "preview": "vite preview --host 0.0.0.0 --port 5173"
   },
   "dependencies": {
@@ -26,6 +31,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.9.3",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.5.0",
     "postcss": "^8.5.14",
