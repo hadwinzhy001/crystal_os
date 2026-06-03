@@ -48,11 +48,28 @@ The `.app` and `.dmg` bundles are emitted under `frontend/src-tauri/target/relea
 
 macOS release signing and notarization require an Apple Developer certificate and should be added before public distribution.
 
-## CI builds
+## GitLab CI builds
 
-The workflow `.github/workflows/desktop-build.yml` builds Windows and macOS artifacts from GitHub Actions. Run it manually and provide `api_base`, for example:
+The workflow `.gitlab-ci.yml` defines manual desktop build jobs:
+
+- `desktop:windows` emits an MSI artifact.
+- `desktop:macos` emits a DMG artifact.
+
+Before running either job, set the GitLab CI variable:
+
+```text
+DESKTOP_API_BASE=https://api.your-domain.com
+```
+
+The jobs require platform runners:
+
+- `desktop:windows`: a Windows runner with Node, Corepack, Rust and WebView2 build prerequisites.
+- `desktop:macos`: a macOS runner with Node, Corepack, Rust and Xcode command-line tools.
+
+## GitHub Actions builds
+
+The workflow `.github/workflows/desktop-build.yml` is also available for GitHub mirrors. Run it manually and provide `api_base`, for example:
 
 ```text
 https://api.your-domain.com
 ```
-

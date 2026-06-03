@@ -1,0 +1,39 @@
+stages:
+  - desktop
+
+.desktop_build:
+  stage: desktop
+  variables:
+    VITE_API_BASE: "$DESKTOP_API_BASE"
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10.29.3 --activate
+    - cd frontend
+    - pnpm install --frozen-lockfile
+  rules:
+    - when: manual
+
+desktop:windows:
+  extends: .desktop_build
+  tags:
+    - windows
+  script:
+    - pnpm desktop:build:windows
+  artifacts:
+    name: "crystal-os-windows-$CI_COMMIT_SHORT_SHA"
+    expire_in: 14 days
+    paths:
+      - frontend/src-tauri/target/release/bundle/msi/*.msi
+
+desktop:macos:
+  extends: .desktop_build
+  tags:
+    - macos
+  script:
+    - pnpm desktop:build:mac
+  artifacts:
+    name: "crystal-os-macos-$CI_COMMIT_SHORT_SHA"
+    expire_in: 14 days
+    paths:
+      - frontend/src-tauri/target/release/bundle/dmg/*.dmg
+
