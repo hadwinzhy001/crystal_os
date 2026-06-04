@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -45,6 +45,28 @@ const env = {
   DESKTOP_API_BASE: apiBase,
 }
 
+function logDirectory(path, label) {
+  console.log(`\n==> ${label}: ${path}`)
+
+  if (!existsSync(path)) {
+    console.log('Directory does not exist.')
+    return
+  }
+
+  const entries = readdirSync(path)
+  if (entries.length === 0) {
+    console.log('Directory is empty.')
+    return
+  }
+
+  for (const entry of entries) {
+    const fullPath = join(path, entry)
+    const stats = statSync(fullPath)
+    const type = stats.isDirectory() ? 'dir ' : 'file'
+    console.log(`${type} ${String(stats.size).padStart(10)} ${entry}`)
+  }
+}
+
 function run(command, args) {
   console.log(`Running: ${command} ${args.join(' ')}`)
 
@@ -67,6 +89,9 @@ function run(command, args) {
 
 function copyArtifacts(target) {
   const sourceDir = resolve(frontendDir, 'src-tauri', 'target', target, 'release', 'bundle', 'dmg')
+  logDirectory(resolve(frontendDir, 'src-tauri', 'target', target, 'release', 'bundle'), 'Bundle output root')
+  logDirectory(sourceDir, 'DMG output')
+
   if (!existsSync(sourceDir)) {
     console.error(`DMG output directory not found: ${sourceDir}`)
     process.exit(1)
@@ -90,6 +115,17 @@ function copyArtifacts(target) {
 }
 
 console.log(`Building Crystal OS macOS DMG with VITE_API_BASE=${apiBase}`)
+console.log(`Root directory: ${rootDir}`)
+console.log(`Frontend directory: ${frontendDir}`)
+console.log(`Release directory: ${releaseDir}`)
+console.log(`Node: ${process.version}`)
+console.log(`Platform: ${process.platform} ${process.arch}`)
+
+run('node', ['--version'])
+run('pnpm', ['--version'])
+run('rustc', ['--version'])
+run('cargo', ['--version'])
+run('pnpm', ['exec', 'tauri', '--version'])
 
 for (const target of requestedTargets) {
   console.log(`\n==> Building macOS target ${target}`)

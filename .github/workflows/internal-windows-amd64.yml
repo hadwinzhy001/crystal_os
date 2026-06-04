@@ -1,0 +1,70 @@
+name: Internal Windows AMD64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - desktop-tauri-cloud-shell
+
+jobs:
+  windows-amd64:
+    name: Windows AMD64 MSI
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.29.3
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Print build environment
+        shell: pwsh
+        run: |
+          Write-Host "runner.os=$env:RUNNER_OS"
+          Write-Host "runner.arch=$env:RUNNER_ARCH"
+          Write-Host "github.ref=$env:GITHUB_REF"
+          Write-Host "github.sha=$env:GITHUB_SHA"
+          node --version
+          pnpm --version
+          rustc --version
+          cargo --version
+          rustup target list --installed
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build internal Windows AMD64 MSI
+        run: node scripts/build-windows-internal.mjs amd64
+
+      - name: Upload MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: crystal-os-windows-amd64-internal
+          path: release/*.msi
+          if-no-files-found: error
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crystal-os-windows-amd64-build-diagnostics
+          path: |
+            frontend/src-tauri/target/**/*.log
+            frontend/src-tauri/target/**/bundle/**/*.wxs
+            frontend/src-tauri/target/**/bundle/**/*.wixpdb
+            frontend/src-tauri/target/**/bundle/**/*.msi
+            release/*
+          if-no-files-found: warn
