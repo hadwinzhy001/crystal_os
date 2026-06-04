@@ -3,13 +3,13 @@ stages:
 
 .desktop_build:
   stage: desktop
-  variables:
-    VITE_API_BASE: "$DESKTOP_API_BASE"
   before_script:
     - corepack enable
     - corepack prepare pnpm@10.29.3 --activate
     - cd frontend
     - pnpm install --frozen-lockfile
+    - pnpm desktop:check-env
+    - cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
   rules:
     - when: manual
 
@@ -36,4 +36,3 @@ desktop:macos:
     expire_in: 14 days
     paths:
       - frontend/src-tauri/target/release/bundle/dmg/*.dmg
-

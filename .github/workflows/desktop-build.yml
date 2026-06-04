@@ -37,6 +37,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate desktop configuration
+        run: pnpm desktop:check-env
+        env:
+          VITE_API_BASE: ${{ inputs.api_base }}
+
+      - name: Resolve Rust dependencies
+        run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+
       - name: Build Windows app
         run: pnpm desktop:build:windows
         env:
@@ -45,7 +53,7 @@ jobs:
       - name: Upload Windows MSI
         uses: actions/upload-artifact@v4
         with:
-          name: crystal-os-windows-msi
+          name: crystal-os-windows-msi-${{ github.run_number }}
           path: frontend/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
 
@@ -77,6 +85,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate desktop configuration
+        run: pnpm desktop:check-env
+        env:
+          VITE_API_BASE: ${{ inputs.api_base }}
+
+      - name: Resolve Rust dependencies
+        run: cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+
       - name: Build macOS app
         run: pnpm desktop:build:mac
         env:
@@ -85,7 +101,6 @@ jobs:
       - name: Upload macOS DMG
         uses: actions/upload-artifact@v4
         with:
-          name: crystal-os-macos-dmg
+          name: crystal-os-macos-dmg-${{ github.run_number }}
           path: frontend/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
-

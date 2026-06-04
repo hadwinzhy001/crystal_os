@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
-    "build:desktop": "vite build --mode desktop",
+    "desktop:check-env": "node scripts/check-desktop-env.mjs",
+    "build:desktop": "node scripts/build-desktop.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "desktop:build:mac": "tauri build --bundles dmg",
