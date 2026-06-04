@@ -5,6 +5,7 @@ __pycache__/
 .DS_Store
 node_modules/
 frontend/dist/
+release/
 tmp/prd/source/*.png
 crystal-os-workspace/**
 !crystal-os-workspace/README.md

@@ -50,6 +50,49 @@ pnpm desktop:build:mac
 
 The `.app` and `.dmg` bundles are emitted under `frontend/src-tauri/target/release/bundle/`.
 
+Internal macOS builds can be run from the repository root with the default backend `http://10.89.1.69:8000`:
+
+```bash
+node scripts/build-mac-internal.mjs
+```
+
+The script copies generated DMG files into the repository root `release/` directory. `release/` is ignored by Git.
+
+Release filenames include the app version, build time, platform, and architecture:
+
+```text
+release/Crystal-OS-0.1.0-20260604-1138-macos-arm64.dmg
+release/Crystal-OS-0.1.0-20260604-1138-macos-amd64.dmg
+```
+
+By default this builds both Apple Silicon and Intel targets. To build only one target:
+
+```bash
+node scripts/build-mac-internal.mjs arm64
+node scripts/build-mac-internal.mjs amd64
+```
+
+Internal Windows builds can be run from the repository root with the same default backend:
+
+```bash
+node scripts/build-windows-internal.mjs
+```
+
+The script copies generated MSI files into the repository root `release/` directory. `release/` is ignored by Git.
+
+Release filenames include the app version, build time, platform, and architecture:
+
+```text
+release/Crystal-OS-0.1.0-20260604-1138-windows-amd64.msi
+release/Crystal-OS-0.1.0-20260604-1138-windows-arm64.msi
+```
+
+The Windows script defaults to `amd64`. To build Windows ARM64:
+
+```bash
+node scripts/build-windows-internal.mjs arm64
+```
+
 ## Internal installation notes
 
 These packages are intended for trusted internal users.

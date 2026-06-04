@@ -12,7 +12,11 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "desktop:build:mac": "tauri build --bundles dmg",
+    "desktop:build:mac:internal": "node ../scripts/build-mac-internal.mjs",
+    "desktop:build:mac:internal:arm64": "node ../scripts/build-mac-internal.mjs arm64",
+    "desktop:build:mac:internal:amd64": "node ../scripts/build-mac-internal.mjs amd64",
     "desktop:build:windows": "tauri build --bundles msi",
+    "desktop:build:windows:internal": "node ../scripts/build-windows-internal.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 5173"
   },
   "dependencies": {
